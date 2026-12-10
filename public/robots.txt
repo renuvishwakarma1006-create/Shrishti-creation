@@ -1,4 +1,5 @@
+
 User-agent: *
 Allow: /
 
-Sitemap: https://shrishti-creation-krxvau6xi-shrishti-creation-point.vercel.app/sitemap.xml
+Sitemap: https://shrishti-creation.vercel.app/sitemap.xml
