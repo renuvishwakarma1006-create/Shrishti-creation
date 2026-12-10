@@ -14,9 +14,14 @@
 
 * { box-sizing: border-box; }
 html { scroll-behavior: smooth; }
-body { margin: 0; min-width: 320px; }
+body { margin: 0; min-width: 320px; overflow-x: hidden; }
 button, input { font: inherit; }
 button { cursor: pointer; }
+
+::selection { background: #e42b52; color: #fff; }
+:focus-visible { outline: 2px solid #e42b52; outline-offset: 2px; }
+.editor-shell :focus-visible { outline-color: #ffaf70; }
+img, video, canvas { max-width: 100%; }
 
 .font-display { font-family: 'DM Sans', sans-serif; }
 .font-serif { font-family: 'DM Serif Display', serif; }
