@@ -4,6 +4,11 @@ set -u
 BIN=/usr/lib/postgresql/16/bin; D=/var/tmp/pgtask2/data; S=/var/tmp/pgtask2/sock
 HERE=$(cd "$(dirname "$0")" && pwd); SQL="$HERE/.."
 PORT=55432
+# guard: live scripts must not contain characters that Markdown rendering tends to escape
+for f in task2a_additive task2a_rollback task2a_precheck task2a_fingerprint task2a_verify task2b_lockdown task2b_rollback; do
+  if grep -q '[\\~*]' "$HERE/../$f.sql"; then echo "FAIL forbidden character (backslash, tilde or star) in $f.sql"; fi
+done
+[ -z "$(grep -l '[\\~*]' $HERE/../task2[ab]_*.sql 2>/dev/null)" ] && echo "PASS no backslash, tilde or star in any live script"
 export PGOPTIONS='-c check_function_bodies=off'
 $BIN/pg_ctl -D $D -m immediate stop >/dev/null 2>&1
 rm -rf /var/tmp/pgtask2; mkdir -p $D $S

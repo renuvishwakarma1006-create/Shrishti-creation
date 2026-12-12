@@ -8,18 +8,18 @@
 -- are live.
 --
 -- Security model
---  * The share token is the capability. Reads need the token; writes need the
+--  - The share token is the capability. Reads need the token; writes need the
 --    project id AND the token to match.
---  * One generic error ("not authorised", 42501) for every failure of the
+--  - One generic error ("not authorised", 42501) for every failure of the
 --    token check — unknown id, wrong token, token already owned by another
 --    project — so a guess cannot confirm that a token exists.
---  * Explicit column lists (never `setof design_projects`), so the (large)
+--  - Explicit column lists (never `setof design_projects`), so the (large)
 --    `document` and any future column cannot leak through the read function.
---  * save_design_project: a NULL argument means "keep the stored value", so a
+--  - save_design_project: a NULL argument means "keep the stored value", so a
 --    caller that only changes the notes cannot wipe the document.
---  * search_path = '' and fully-qualified names throughout.
---  * Size/shape caps. (SQL cannot rate-limit; see the risk notes.)
---  * The preview image is NOT written here: only the `design-preview` Edge
+--  - search_path = '' and fully-qualified names throughout.
+--  - Size/shape caps. (SQL cannot rate-limit; see the risk notes.)
+--  - The preview image is NOT written here: only the `design-preview` Edge
 --    Function (service role) may set preview_data_url.
 -- ============================================================================
 
@@ -43,7 +43,7 @@ security definer
 set search_path = ''
 as $$
   select p.id, p.share_token, p.customer_name, p.product_id, p.template_id,
-         -- Never return the (up to ~2.3 MB) inline base64 image from the lookup: an inline preview
+         -- Never return the (up to about 2.3 MB) inline base64 image from the lookup: an inline preview
          -- is reported as the marker 'inline:' and fetched on demand with get_design_preview_by_token.
          -- 'storage:<path>' markers and legacy https links are returned as they are (tiny).
          case when p.preview_data_url like 'data:%' then 'inline:' else p.preview_data_url end,
@@ -51,7 +51,7 @@ as $$
          p.created_at, p.updated_at
   from public.design_projects p
   where p_token is not null
-    and p_token ~ '^[A-Za-z0-9_-]{6,80}$'
+    and p_token similar to '[A-Za-z0-9_-]{6,80}'
     and p.share_token = p_token
   limit 1;
 $$;
@@ -68,7 +68,7 @@ as $$
   select p.preview_data_url
   from public.design_projects p
   where p_token is not null
-    and p_token ~ '^[A-Za-z0-9_-]{6,80}$'
+    and p_token similar to '[A-Za-z0-9_-]{6,80}'
     and p.share_token = p_token
     and p.preview_data_url like 'data:image/%'
   limit 1;
@@ -95,16 +95,16 @@ declare
   v_existing_token text;
 begin
   -- Shape checks. These also use the generic error so nothing is revealed.
-  if p_id is null or p_token is null or p_token !~ '^[A-Za-z0-9_-]{6,80}$' then
+  if p_id is null or p_token is null or not (p_token similar to '[A-Za-z0-9_-]{6,80}') then
     raise exception 'not authorised' using errcode = '42501';
   end if;
 
-  -- Caps (real data today: name <= 6, notes <= 9 chars, document <= ~12.8 MB).
+  -- Caps (real data today: name <= 6, notes <= 9 chars, document <= about 12.8 MB).
   if length(p_customer_name) > 200
      or length(p_product_id) > 100
      or length(p_template_id) > 100
      or length(p_notes) > 5000
-     or octet_length(p_document::text) > 20 * 1024 * 1024
+     or octet_length(p_document::text) > 20971520
      or octet_length(p_print_selection::text) > 50000 then
     raise exception 'design too large' using errcode = '54000';
   end if;

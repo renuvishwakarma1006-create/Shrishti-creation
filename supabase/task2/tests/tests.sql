@@ -127,6 +127,26 @@ reset role;
 select public.chk('isolation: B untouched', (select notes<>'pwn' from public.design_projects where customer_name='cust5'));
 select public.chk('existing 21 legacy rows still all resolve after review changes', (select count(*)=21 from public.design_projects p cross join lateral (select 1 from public.get_design_project_by_token(p.share_token)) x where p.customer_name like 'cust%'));
 
+-- ---- token-shape boundary checks (SIMILAR TO must behave exactly like the old anchored regex)
+select public.chk('shape: 5 chars rejected / 6 chars accepted by the lookup',
+  (select count(1) from public.design_projects where length(share_token)=5)=0
+  and public.try($$select count(1) from public.get_design_project_by_token('abcde')$$)='ok'
+  and (select count(1) from public.get_design_project_by_token('abcde'))=0);
+select public.chk('shape: trailing newline, space, dot, slash, percent, underscore-only wildcard and unicode never match',
+  (select count(1) from public.get_design_project_by_token((select share_token from public.design_projects limit 1) || E'\n'))=0
+  and (select count(1) from public.get_design_project_by_token((select share_token from public.design_projects limit 1) || ' '))=0
+  and (select count(1) from public.get_design_project_by_token((select share_token from public.design_projects limit 1) || '.'))=0
+  and (select count(1) from public.get_design_project_by_token('%' || substr((select share_token from public.design_projects limit 1),2)))=0
+  and (select count(1) from public.get_design_project_by_token(repeat('_',10)))=0
+  and (select count(1) from public.get_design_project_by_token('tok' || chr(233) || 'nnnnnn'))=0);
+select public.chk('shape: 80-char accepted by save, 81-char refused',
+  public.try($$select * from public.save_design_project('66666666-6666-6666-6666-666666666601', repeat('b',80))$$)='ok'
+  and public.try($$select * from public.save_design_project('66666666-6666-6666-6666-666666666602', repeat('b',81))$$)='42501:not authorised');
+select public.chk('shape: control characters, quotes and semicolons in a token refused',
+  public.try($$select * from public.save_design_project('66666666-6666-6666-6666-666666666603', 'abcdefghijklmnopqrstuv;--')$$)='42501:not authorised'
+  and public.try($$select * from public.save_design_project('66666666-6666-6666-6666-666666666604', 'abcdefghijklmnopqrstuv''x')$$)='42501:not authorised');
+select public.chk('size cap constant is exactly 20 MiB', (select prosrc like '%> 20971520%' from pg_proc where proname='save_design_project'));
+
 -- ============ PHASE 2: apply 2B
 \i ../task2b_lockdown.sql
 insert into storage.objects(bucket_id,name) values ('design-previews','a/preview.png'),('public-assets','logo.png');
