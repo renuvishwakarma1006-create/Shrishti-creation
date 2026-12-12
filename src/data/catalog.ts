@@ -1,4 +1,4 @@
-import { studioImage } from '@/lib/images';
+import { productMockup } from '@/lib/mockups';
 import type { Category, PrintOptionGroup, Product } from '@/lib/types';
 
 /**
@@ -615,7 +615,7 @@ export const products: Product[] = categorySeeds.flatMap((seed) => {
       name: item,
       categoryId: seed.id,
       description: override.description ?? seed.describe(item),
-      image: studioImage(seed.prompts[index % seed.prompts.length], 'landscape_4_3'),
+      image: productMockup(item, seed.id),
       tags: override.tags ?? seed.tags,
       sizes,
       paperTypes,

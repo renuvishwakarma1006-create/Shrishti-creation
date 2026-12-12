@@ -12,8 +12,13 @@ export type ImageSize =
   | 'landscape_4_3'
   | 'landscape_16_9';
 
-const endpoint = 'https://coresg-normal.trae.ai/api/ide/v1/text_to_image';
+import { mockupDataUri } from '@/lib/mockups';
 
-export function studioImage(prompt: string, size: ImageSize = 'landscape_4_3'): string {
-  return `${endpoint}?prompt=${encodeURIComponent(prompt)}&image_size=${size}`;
+/**
+ * Self-hosted artwork: every image is a generated SVG mockup chosen from the description,
+ * so the site never depends on a third-party image host. Swap this helper when the studio
+ * supplies real photography (e.g. Supabase Storage public URLs).
+ */
+export function studioImage(prompt: string, _size: ImageSize = 'landscape_4_3'): string {
+  return mockupDataUri(prompt);
 }
