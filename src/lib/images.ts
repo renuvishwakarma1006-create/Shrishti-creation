@@ -19,6 +19,7 @@ import { mockupDataUri } from '@/lib/mockups';
  * so the site never depends on a third-party image host. Swap this helper when the studio
  * supplies real photography (e.g. Supabase Storage public URLs).
  */
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
 export function studioImage(prompt: string, _size: ImageSize = 'landscape_4_3'): string {
   return mockupDataUri(prompt);
 }
