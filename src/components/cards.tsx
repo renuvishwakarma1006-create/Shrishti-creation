@@ -7,7 +7,7 @@ import type { Category, DesignTemplate, Product } from '@/lib/types';
 
 export function ProductCard({ product, category }: { product: Product; category?: Category }) {
   return (
-    <Link to={`/products/${product.id}`} className="group block text-left">
+    <Link to={`/products/${product.id}`} className="group card-3d block text-left">
       <div className="relative aspect-[1.03] overflow-hidden rounded-[1.25rem] bg-[#eee8df]">
         <img
           src={product.image}
@@ -46,7 +46,7 @@ export function ProductCard({ product, category }: { product: Product; category?
 export function TemplateCard({ template, productName }: { template: DesignTemplate; productName?: string }) {
   const editableCount = template.elements.filter((element) => element.editable).length;
   return (
-    <div className="group flex flex-col text-left">
+    <div className="group card-3d flex flex-col text-left">
       <Link to={`/templates/${template.id}`} className="block">
         <div className="relative aspect-[0.86] overflow-hidden rounded-[1.25rem] bg-[#eee8df]">
           <img
@@ -92,7 +92,7 @@ export function CategoryCard({ category, count }: { category: Category; count: n
             <ArrowUpRight size={16} />
           </span>
         </div>
-        <h3 className="mt-6 font-display text-xl font-semibold leading-tight tracking-[-0.04em]">{category.name}</h3>
+        <h3 className="mt-6 font-display text-xl font-semibold leading-tight tracking-[-0.02em]">{category.name}</h3>
         <p className="mt-3 text-sm leading-6 text-[#777981]">{category.description}</p>
       </div>
       <span className="mt-6 flex items-center gap-2 text-xs font-bold text-[#e42b52]">Browse category</span>

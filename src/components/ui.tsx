@@ -48,9 +48,11 @@ export function StepGuide({ current }: { current?: number }) {
 
 export function BrandMark({ compact = false, className = '' }: { compact?: boolean; className?: string }) {
   return (
-    <span className={`inline-flex overflow-hidden rounded-xl bg-white px-2 py-1 ${compact ? 'h-12 w-[148px]' : 'h-16 w-[196px]'} ${className}`}>
-      <img src="/image.png" alt="Shrishti Creation Point" className="h-full w-full object-contain" />
-    </span>
+    <img
+      src="/logo.png"
+      alt="Shrishti Creation Point"
+      className={`w-auto object-contain ${compact ? 'h-[80px] sm:h-[108px]' : 'h-32'} ${className}`}
+    />
   );
 }
 

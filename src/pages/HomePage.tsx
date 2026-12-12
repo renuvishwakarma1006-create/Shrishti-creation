@@ -1,3 +1,4 @@
+import { useRef, type PointerEvent } from 'react';
 import { ArrowRight, ArrowUpRight, Camera, CheckCircle2, Frame, Megaphone, MessageCircle, Palette, PenTool, Quote, Printer, Shirt, Sparkles } from 'lucide-react';
 import { Link, useRouter } from '@/lib/router';
 import { activeCategories, activeProducts, activeTemplates, featuredProducts, useCatalog } from '@/lib/store';
@@ -7,6 +8,8 @@ import { CategoryCard, TemplateCard } from '@/components/cards';
 import { whatsappLink } from '@/lib/whatsapp';
 import { mockupDataUri } from '@/lib/mockups';
 
+const heroPhone = mockupDataUri('digital invitation', { kind: 'digital-invite', palette: 'gold' });
+const heroBox = mockupDataUri('packaging box', { kind: 'box', palette: 'emerald' });
 const heroMain = mockupDataUri('wedding invitation', { kind: 'invite', palette: 'coral' });
 const heroCard = mockupDataUri('business card', { kind: 'card', palette: 'navy' });
 const heroPoster = mockupDataUri('offer poster', { kind: 'poster', palette: 'gold' });
@@ -21,8 +24,52 @@ const services = [
   { icon: Shirt, title: 'Custom merchandise', text: 'T-shirts, mugs, caps and gifting items printed with your design or celebration theme.' },
 ];
 
+/** Layered 3D product stage; layers float at different depths and follow the pointer. */
+function Hero3D() {
+  const sceneRef = useRef<HTMLDivElement>(null);
+  const move = (event: PointerEvent<HTMLDivElement>) => {
+    const node = sceneRef.current;
+    if (!node) return;
+    const box = event.currentTarget.getBoundingClientRect();
+    const x = (event.clientX - box.left) / box.width - 0.5;
+    const y = (event.clientY - box.top) / box.height - 0.5;
+    node.style.transform = `rotateY(${x * 16}deg) rotateX(${-y * 12}deg)`;
+  };
+  const reset = () => { if (sceneRef.current) sceneRef.current.style.transform = ''; };
+  return (
+    <div className="stage-3d relative mx-auto aspect-square w-full max-w-[600px] animate-fade-up [animation-delay:120ms]" onPointerMove={move} onPointerLeave={reset}>
+      <div className="glow-coral absolute -inset-10" />
+      <div ref={sceneRef} className="scene absolute inset-0">
+        <div className="absolute inset-[6%] rounded-[2.5rem] bg-gradient-to-br from-[#ffd9bd] via-[#ffaf70]/70 to-[#e42b52]/80" style={{ transform: 'translateZ(-80px) rotate(-4deg)' }} />
+        <div className="layer-3d float-a" style={{ left: '2%', top: '10%', width: '70%', aspectRatio: '4/3', transform: 'translateZ(70px)' }}>
+          <img src={heroMain} alt="Wedding invitation suite designed by Shrishti Creation Point" />
+        </div>
+        <div className="layer-3d float-b" style={{ right: '-2%', top: '2%', width: '42%', aspectRatio: '4/3', transform: 'translateZ(140px)' }}>
+          <img src={heroPoster} alt="Poster design" />
+        </div>
+        <div className="layer-3d float-b" style={{ left: '-3%', bottom: '8%', width: '44%', aspectRatio: '4/3', transform: 'translateZ(170px)' }}>
+          <img src={heroCard} alt="Business card design" />
+        </div>
+        <div className="layer-3d float-a" style={{ right: '4%', top: '38%', width: '46%', aspectRatio: '4/3', transform: 'translateZ(110px)' }}>
+          <img src={heroPhone} alt="Digital invitation design" />
+        </div>
+        <div className="layer-3d float-b" style={{ right: '14%', bottom: '2%', width: '36%', aspectRatio: '4/3', transform: 'translateZ(190px)' }}>
+          <img src={heroBox} alt="Packaging design" />
+        </div>
+        <div className="absolute bottom-[26%] left-[34%] flex items-center gap-3 rounded-2xl bg-white px-4 py-3 shadow-[0_18px_44px_rgba(42,31,24,0.18)]" style={{ transform: 'translateZ(210px)' }}>
+          <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[#fff1e6] text-[#e42b52]"><PenTool size={17} /></div>
+          <div>
+            <p className="text-xs font-bold">Ideas welcome</p>
+            <p className="mt-0.5 text-[10px] text-[#777981]">Big or beautifully simple</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export default function HomePage() {
-  const { database, notice, source } = useCatalog();
+  const { database } = useCatalog();
   const { navigate } = useRouter();
   const settings = database.settings;
   const categories = activeCategories(database);
@@ -32,21 +79,15 @@ export default function HomePage() {
 
   return (
     <>
-      {source === 'sample' ? (
-        <div className="border-b border-[#f0d9c4] bg-[#fff6ee] px-5 py-3 text-center text-[11px] font-semibold leading-5 text-[#8a5a33] sm:px-8">
-          {notice}
-        </div>
-      ) : null}
-
-      <Section className="pb-16 pt-14 sm:pt-20 lg:pb-24 lg:pt-28">
+      <Section className="pb-16 pt-8 sm:pt-12 lg:pb-24 lg:pt-14">
         <Container>
-          <div className="grid items-center gap-14 lg:grid-cols-[1.02fr_0.98fr] lg:gap-20">
+          <div className="grid items-center gap-10 lg:grid-cols-[1fr_1fr] lg:gap-20">
             <div className="animate-fade-up">
               <Eyebrow>Design studio · Shujalpur</Eyebrow>
-              <h1 className="max-w-3xl font-display text-[clamp(3rem,7vw,6.4rem)] font-semibold leading-[0.92] tracking-[-0.07em] text-[#1e2024]">
+              <h1 className="max-w-3xl font-display text-[clamp(2.6rem,5.2vw,5rem)] font-semibold leading-[1.02] tracking-[-0.03em] text-[#1e2024]">
                 Creative designs.<br />
                 <span className="text-[#e42b52]">Professional</span> printing.<br />
-                <em className="font-serif font-normal tracking-[-0.05em]">Your vision, our creation.</em>
+                <em className="font-serif text-[0.8em] font-normal tracking-normal">Your vision, our creation.</em>
               </h1>
               <p className="mt-8 max-w-xl text-base leading-7 text-[#686a70] sm:text-lg">
                 From the first sketch to the final print, we make ideas feel real. Thoughtful graphic design and
@@ -71,31 +112,7 @@ export default function HomePage() {
               </div>
             </div>
 
-            <div className="relative mx-auto w-full max-w-[560px] animate-fade-up [animation-delay:120ms]">
-              <div className="absolute -right-6 -top-8 hidden h-28 w-28 rounded-full border border-[#e42b52]/20 sm:block" />
-              <div className="absolute -bottom-10 -left-10 h-40 w-40 rounded-full bg-[#f8c188]/40 blur-3xl" />
-              <div className="relative aspect-[0.95] overflow-hidden rounded-[2rem] bg-[#eee8df] shadow-[0_30px_80px_rgba(42,31,24,0.14)]">
-                <img src={heroMain} alt="Wedding invitation suite designed by Shrishti Creation Point" className="h-full w-full object-cover" />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#1e2024]/60 via-transparent to-transparent" />
-                <div className="absolute left-6 top-6 rounded-full border border-white/70 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.18em] text-white">Made with intention</div>
-                <div className="absolute bottom-6 left-6 right-6 text-white">
-                  <p className="font-serif text-4xl italic leading-none sm:text-5xl">Beautifully<br />considered.</p>
-                </div>
-              </div>
-              <div className="float-a absolute -left-4 top-[58%] hidden w-36 overflow-hidden rounded-2xl bg-white p-1.5 shadow-[0_18px_44px_rgba(42,31,24,0.18)] sm:block lg:-left-12 lg:w-44">
-                <img src={heroCard} alt="Business card design" className="aspect-[4/3] w-full rounded-xl object-cover" />
-              </div>
-              <div className="float-b absolute -right-3 top-8 hidden w-32 overflow-hidden rounded-2xl bg-white p-1.5 shadow-[0_18px_44px_rgba(42,31,24,0.18)] sm:block lg:-right-10 lg:w-40">
-                <img src={heroPoster} alt="Poster design" className="aspect-[4/3] w-full rounded-xl object-cover" />
-              </div>
-              <div className="absolute -bottom-6 right-2 flex items-center gap-3 rounded-2xl bg-white px-4 py-3 shadow-[0_14px_40px_rgba(42,31,24,0.12)] sm:-right-6">
-                <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[#fff1e6] text-[#e42b52]"><PenTool size={17} /></div>
-                <div>
-                  <p className="text-xs font-bold">Ideas welcome</p>
-                  <p className="mt-0.5 text-[10px] text-[#777981]">Big or beautifully simple</p>
-                </div>
-              </div>
-            </div>
+            <Hero3D />
           </div>
         </Container>
       </Section>
@@ -135,7 +152,7 @@ export default function HomePage() {
           <div className="flex flex-col justify-between gap-6 sm:flex-row sm:items-end">
             <div>
               <Eyebrow>Browse by category</Eyebrow>
-              <h2 className="max-w-xl font-display text-4xl font-semibold leading-[0.98] tracking-[-0.06em] sm:text-5xl">
+              <h2 className="max-w-xl font-display text-4xl font-semibold leading-[0.98] tracking-[-0.03em] sm:text-5xl">
                 {totalProducts}+ services,<br /><em className="font-serif font-normal">organised simply.</em>
               </h2>
             </div>
@@ -160,7 +177,7 @@ export default function HomePage() {
           <div className="flex flex-col justify-between gap-8 lg:flex-row lg:items-end">
             <div>
               <Eyebrow light>Popular right now</Eyebrow>
-              <h2 className="max-w-2xl font-display text-4xl font-semibold leading-[0.98] tracking-[-0.06em] sm:text-5xl">
+              <h2 className="max-w-2xl font-display text-4xl font-semibold leading-[0.98] tracking-[-0.03em] sm:text-5xl">
                 A catalogue built<br /><em className="font-serif font-normal text-[#ffaf70]">around your world.</em>
               </h2>
             </div>
@@ -197,7 +214,7 @@ export default function HomePage() {
           <div className="flex flex-col justify-between gap-6 sm:flex-row sm:items-end">
             <div>
               <Eyebrow>Services</Eyebrow>
-              <h2 className="max-w-xl font-display text-4xl font-semibold leading-[0.98] tracking-[-0.06em] sm:text-5xl">
+              <h2 className="max-w-xl font-display text-4xl font-semibold leading-[0.98] tracking-[-0.03em] sm:text-5xl">
                 Everything your idea needs,<br /><em className="font-serif font-normal text-[#e42b52]">under one roof.</em>
               </h2>
             </div>
@@ -214,7 +231,7 @@ export default function HomePage() {
                 <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#fff0e6] text-[#e42b52] transition group-hover:bg-[#e42b52] group-hover:text-white">
                   <service.icon size={20} />
                 </span>
-                <h3 className="mt-6 font-display text-xl font-semibold tracking-[-0.04em]">{service.title}</h3>
+                <h3 className="mt-6 font-display text-xl font-semibold tracking-[-0.02em]">{service.title}</h3>
                 <p className="mt-3 text-sm leading-6 text-[#777981]">{service.text}</p>
               </div>
             ))}
@@ -226,7 +243,7 @@ export default function HomePage() {
         <Container className="grid gap-12 lg:grid-cols-[0.8fr_1.2fr] lg:items-end">
           <div>
             <Eyebrow>Ready-made directions</Eyebrow>
-            <h2 className="max-w-md font-display text-4xl font-semibold leading-[0.98] tracking-[-0.06em] sm:text-5xl">
+            <h2 className="max-w-md font-display text-4xl font-semibold leading-[0.98] tracking-[-0.03em] sm:text-5xl">
               Start with a template.<br /><em className="font-serif font-normal text-[#e42b52]">Make it yours.</em>
             </h2>
             <p className="mt-6 max-w-md text-base leading-7 text-[#686a70]">
@@ -251,7 +268,7 @@ export default function HomePage() {
         <Container className="grid gap-10 lg:grid-cols-[0.7fr_1.3fr]">
           <div>
             <Eyebrow>Simple by design</Eyebrow>
-            <h2 className="max-w-sm font-display text-4xl font-semibold leading-[0.98] tracking-[-0.06em] sm:text-5xl">
+            <h2 className="max-w-sm font-display text-4xl font-semibold leading-[0.98] tracking-[-0.03em] sm:text-5xl">
               From idea to<br /><em className="font-serif font-normal">in-hand.</em>
             </h2>
           </div>
@@ -259,7 +276,7 @@ export default function HomePage() {
             {howItWorks.map((step) => (
               <div key={step.step} className="rounded-2xl bg-white p-5">
                 <span className="text-xs font-black text-[#e42b52]">{step.step}</span>
-                <h3 className="mt-8 font-display text-lg font-semibold tracking-[-0.04em]">{step.title}</h3>
+                <h3 className="mt-8 font-display text-lg font-semibold tracking-[-0.02em]">{step.title}</h3>
                 <p className="mt-2 text-sm leading-6 text-[#777981]">{step.text}</p>
               </div>
             ))}
@@ -272,7 +289,7 @@ export default function HomePage() {
           <div className="flex flex-col justify-between gap-6 sm:flex-row sm:items-end">
             <div>
               <Eyebrow>Selected work</Eyebrow>
-              <h2 className="max-w-xl font-display text-4xl font-semibold leading-[0.98] tracking-[-0.06em] sm:text-5xl">
+              <h2 className="max-w-xl font-display text-4xl font-semibold leading-[0.98] tracking-[-0.03em] sm:text-5xl">
                 The details make<br /><em className="font-serif font-normal">the difference.</em>
               </h2>
             </div>
@@ -288,7 +305,7 @@ export default function HomePage() {
                   <div className="absolute inset-0 bg-gradient-to-t from-[#1e2024]/80 via-[#1e2024]/5 to-transparent" />
                   <div className="absolute bottom-0 left-0 right-0 p-6 text-white">
                     <p className="mb-2 text-[10px] font-bold uppercase tracking-[0.2em] text-[#ffbe82]">{item.type}</p>
-                    <h3 className="font-display text-2xl font-semibold leading-tight tracking-[-0.04em]">{item.title}</h3>
+                    <h3 className="font-display text-2xl font-semibold leading-tight tracking-[-0.02em]">{item.title}</h3>
                   </div>
                 </div>
               </article>
@@ -301,7 +318,7 @@ export default function HomePage() {
         <Container className="grid items-center gap-14 lg:grid-cols-[1fr_0.85fr]">
           <div>
             <Eyebrow>Why Shrishti Creation Point</Eyebrow>
-            <h2 className="max-w-xl font-display text-4xl font-semibold leading-[0.98] tracking-[-0.06em] sm:text-5xl">
+            <h2 className="max-w-xl font-display text-4xl font-semibold leading-[0.98] tracking-[-0.03em] sm:text-5xl">
               Small studio care.<br /><em className="font-serif font-normal text-[#e42b52]">Big visual energy.</em>
             </h2>
             <p className="mt-7 max-w-lg text-base leading-7 text-[#686a70]">
@@ -337,7 +354,7 @@ export default function HomePage() {
           <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
             <div>
               <Eyebrow>Words from the studio</Eyebrow>
-              <h2 className="font-display text-4xl font-semibold leading-[0.98] tracking-[-0.06em] sm:text-5xl">
+              <h2 className="font-display text-4xl font-semibold leading-[0.98] tracking-[-0.03em] sm:text-5xl">
                 A few kind words,<br /><em className="font-serif font-normal">for now.</em>
               </h2>
             </div>
@@ -366,7 +383,7 @@ export default function HomePage() {
         <Container className="flex flex-col justify-between gap-8 sm:flex-row sm:items-center">
           <div>
             <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-[#6e3024]">Have something in mind?</p>
-            <h2 className="mt-3 max-w-2xl font-display text-4xl font-semibold leading-[0.95] tracking-[-0.06em] text-[#1e2024] sm:text-5xl">
+            <h2 className="mt-3 max-w-2xl font-display text-4xl font-semibold leading-[0.95] tracking-[-0.03em] text-[#1e2024] sm:text-5xl">
               Let&apos;s turn your idea<br /><em className="font-serif font-normal">into something tangible.</em>
             </h2>
           </div>
@@ -380,7 +397,7 @@ export default function HomePage() {
         <Container className="grid gap-12 lg:grid-cols-[0.8fr_1.2fr]">
           <div>
             <Eyebrow>Good to know</Eyebrow>
-            <h2 className="max-w-sm font-display text-4xl font-semibold leading-[0.98] tracking-[-0.06em] sm:text-5xl">
+            <h2 className="max-w-sm font-display text-4xl font-semibold leading-[0.98] tracking-[-0.03em] sm:text-5xl">
               Questions,<br /><em className="font-serif font-normal text-[#e42b52]">answered.</em>
             </h2>
             <LinkButton variant="outline" href="#/faq" className="mt-7">

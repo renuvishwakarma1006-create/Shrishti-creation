@@ -55,7 +55,7 @@ export default function PreviewPage({ token }: { token: string }) {
           </div>
 
           <div>
-            <h1 className="font-display text-4xl font-semibold leading-[1] tracking-[-0.06em] sm:text-5xl">
+            <h1 className="font-display text-4xl font-semibold leading-[1] tracking-[-0.03em] sm:text-5xl">
               {template?.name ?? 'Custom design'}
             </h1>
             <p className="mt-3 text-sm text-[#777981]">

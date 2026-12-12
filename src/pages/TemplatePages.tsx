@@ -34,7 +34,7 @@ export function TemplatesPage() {
         <Container>
           <Eyebrow>Browse templates</Eyebrow>
           <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
-            <h1 className="max-w-3xl font-display text-4xl font-semibold leading-[0.98] tracking-[-0.06em] sm:text-5xl lg:text-6xl">
+            <h1 className="max-w-3xl font-display text-4xl font-semibold leading-[0.98] tracking-[-0.03em] sm:text-5xl lg:text-6xl">
               Ready-made directions.<br /><em className="font-serif font-normal text-[#e42b52]">Made editable.</em>
             </h1>
             <p className="max-w-sm text-sm leading-6 text-[#686a70]">
@@ -103,7 +103,7 @@ export function TemplatesPage() {
           ].map((item) => (
             <div key={item.title} className="rounded-2xl border border-white/10 bg-white/[0.03] p-6">
               <item.icon size={20} className="text-[#ffaf70]" />
-              <h3 className="mt-5 font-display text-xl font-semibold tracking-[-0.04em]">{item.title}</h3>
+              <h3 className="mt-5 font-display text-xl font-semibold tracking-[-0.02em]">{item.title}</h3>
               <p className="mt-3 text-sm leading-6 text-white/55">{item.text}</p>
             </div>
           ))}
@@ -166,7 +166,7 @@ export function TemplateDetailPage() {
 
           <div>
             <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#e42b52]">Template preview</p>
-            <h1 className="mt-4 font-display text-4xl font-semibold leading-[1] tracking-[-0.06em] sm:text-5xl">{template.name}</h1>
+            <h1 className="mt-4 font-display text-4xl font-semibold leading-[1] tracking-[-0.03em] sm:text-5xl">{template.name}</h1>
             <p className="mt-3 text-sm text-[#777981]">{template.style}{product ? ` · for ${product.name}` : ''}</p>
 
             <div className="mt-8 rounded-2xl bg-[#f5f1eb] p-5">
@@ -215,7 +215,7 @@ export function TemplateDetailPage() {
         <Section className="bg-[#f5f1eb] pt-16">
           <Container>
             <div className="flex items-end justify-between gap-4">
-              <h2 className="font-display text-3xl font-semibold tracking-[-0.05em]">More directions{product ? ` for ${product.name}` : ''}</h2>
+              <h2 className="font-display text-3xl font-semibold tracking-[-0.03em]">More directions{product ? ` for ${product.name}` : ''}</h2>
               {product ? <Link to={`/products/${product.id}`} className="text-xs font-bold text-[#e42b52]">Back to product</Link> : null}
             </div>
             <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">

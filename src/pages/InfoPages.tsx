@@ -19,7 +19,7 @@ export function PortfolioPage() {
         <Container>
           <Eyebrow>Our portfolio</Eyebrow>
           <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
-            <h1 className="max-w-3xl font-display text-4xl font-semibold leading-[0.98] tracking-[-0.06em] sm:text-5xl lg:text-6xl">
+            <h1 className="max-w-3xl font-display text-4xl font-semibold leading-[0.98] tracking-[-0.03em] sm:text-5xl lg:text-6xl">
               Work we are<br /><em className="font-serif font-normal text-[#e42b52]">glad to show.</em>
             </h1>
             <p className="max-w-sm text-sm leading-6 text-[#686a70]">
@@ -64,7 +64,7 @@ export function PortfolioPage() {
                   <div className="absolute inset-0 bg-gradient-to-t from-[#1e2024]/80 via-[#1e2024]/5 to-transparent" />
                   <div className="absolute bottom-0 left-0 right-0 p-6 text-white">
                     <p className="mb-2 text-[10px] font-bold uppercase tracking-[0.2em] text-[#ffbe82]">{item.type}</p>
-                    <h3 className={`${index === 0 ? 'text-3xl' : 'text-2xl'} font-display font-semibold leading-tight tracking-[-0.04em]`}>{item.title}</h3>
+                    <h3 className={`${index === 0 ? 'text-3xl' : 'text-2xl'} font-display font-semibold leading-tight tracking-[-0.02em]`}>{item.title}</h3>
                   </div>
                 </div>
               </article>
@@ -75,7 +75,7 @@ export function PortfolioPage() {
 
       <section className="bg-[#ffaf70] px-5 py-16 sm:px-8 lg:px-10">
         <Container className="flex flex-col justify-between gap-8 sm:flex-row sm:items-center">
-          <h2 className="max-w-xl font-display text-3xl font-semibold leading-[1] tracking-[-0.05em] text-[#1e2024] sm:text-4xl">
+          <h2 className="max-w-xl font-display text-3xl font-semibold leading-[1] tracking-[-0.03em] text-[#1e2024] sm:text-4xl">
             Want your project to look like this?
           </h2>
           <LinkButton variant="dark" href={whatsappLink(settings, 'Hello, I saw your portfolio and would like to discuss a project.')} external>
@@ -102,7 +102,7 @@ export function AboutPage() {
         <Container className="grid items-center gap-14 lg:grid-cols-[1.05fr_0.95fr]">
           <div>
             <Eyebrow>About the studio</Eyebrow>
-            <h1 className="max-w-2xl font-display text-4xl font-semibold leading-[0.98] tracking-[-0.06em] sm:text-5xl lg:text-6xl">
+            <h1 className="max-w-2xl font-display text-4xl font-semibold leading-[0.98] tracking-[-0.03em] sm:text-5xl lg:text-6xl">
               A small studio with a<br /><em className="font-serif font-normal text-[#e42b52]">big visual energy.</em>
             </h1>
             <p className="mt-7 max-w-lg text-base leading-7 text-[#686a70]">
@@ -124,7 +124,7 @@ export function AboutPage() {
             <div className="mt-10 grid grid-cols-3 gap-4">
               {stats.map((stat) => (
                 <div key={stat.label}>
-                  <p className="font-display text-3xl font-semibold tracking-[-0.05em] text-[#ffaf70]">{stat.value}</p>
+                  <p className="font-display text-3xl font-semibold tracking-[-0.03em] text-[#ffaf70]">{stat.value}</p>
                   <p className="mt-1 text-[10px] font-semibold uppercase tracking-[0.12em] text-white/45">{stat.label}</p>
                 </div>
               ))}
@@ -136,7 +136,7 @@ export function AboutPage() {
       <Section className="bg-[#f5f1eb] py-16">
         <Container>
           <Eyebrow>What we stand for</Eyebrow>
-          <h2 className="max-w-2xl font-display text-3xl font-semibold tracking-[-0.05em] sm:text-4xl">
+          <h2 className="max-w-2xl font-display text-3xl font-semibold tracking-[-0.03em] sm:text-4xl">
             Care in the details, honesty in the advice.
           </h2>
           <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
@@ -201,7 +201,7 @@ export function ContactPage() {
       <Section className="pb-12 pt-12 sm:pt-16">
         <Container>
           <Eyebrow>Contact us</Eyebrow>
-          <h1 className="max-w-3xl font-display text-4xl font-semibold leading-[0.98] tracking-[-0.06em] sm:text-5xl lg:text-6xl">
+          <h1 className="max-w-3xl font-display text-4xl font-semibold leading-[0.98] tracking-[-0.03em] sm:text-5xl lg:text-6xl">
             Tell us what you<br /><em className="font-serif font-normal text-[#e42b52]">need made.</em>
           </h1>
         </Container>
@@ -210,7 +210,7 @@ export function ContactPage() {
       <Container className="pb-20">
         <div className="grid gap-10 lg:grid-cols-[1fr_0.9fr]">
           <div className="rounded-[1.5rem] border border-[#ebe5de] bg-white p-6 sm:p-8">
-            <h2 className="font-display text-2xl font-semibold tracking-[-0.04em]">Send your requirement</h2>
+            <h2 className="font-display text-2xl font-semibold tracking-[-0.02em]">Send your requirement</h2>
             <p className="mt-2 text-sm leading-6 text-[#777981]">
               Fill this in and we will open WhatsApp with your message ready. You press send yourself — nothing is sent
               from this page automatically.
@@ -286,7 +286,7 @@ export function FaqPage() {
       <Section className="pb-10 pt-12 sm:pt-16">
         <Container>
           <Eyebrow>Frequently asked questions</Eyebrow>
-          <h1 className="max-w-3xl font-display text-4xl font-semibold leading-[0.98] tracking-[-0.06em] sm:text-5xl lg:text-6xl">
+          <h1 className="max-w-3xl font-display text-4xl font-semibold leading-[0.98] tracking-[-0.03em] sm:text-5xl lg:text-6xl">
             Questions,<br /><em className="font-serif font-normal text-[#e42b52]">answered.</em>
           </h1>
         </Container>
@@ -340,7 +340,7 @@ export function PrivacyPage() {
     <Section className="pb-20 pt-12 sm:pt-16">
       <Container className="max-w-3xl">
         <Eyebrow>Privacy policy</Eyebrow>
-        <h1 className="font-display text-4xl font-semibold leading-[1] tracking-[-0.06em] sm:text-5xl">How we handle your information.</h1>
+        <h1 className="font-display text-4xl font-semibold leading-[1] tracking-[-0.03em] sm:text-5xl">How we handle your information.</h1>
         <p className="mt-5 text-sm leading-7 text-[#777981]">
           This is a plain-language summary of how {settings.studioName} treats the information you share with us through
           this website. It is not a substitute for legal advice.
@@ -377,7 +377,7 @@ export function TermsPage() {
     <Section className="pb-20 pt-12 sm:pt-16">
       <Container className="max-w-3xl">
         <Eyebrow>Terms &amp; conditions</Eyebrow>
-        <h1 className="font-display text-4xl font-semibold leading-[1] tracking-[-0.06em] sm:text-5xl">The basis on which we work.</h1>
+        <h1 className="font-display text-4xl font-semibold leading-[1] tracking-[-0.03em] sm:text-5xl">The basis on which we work.</h1>
         <p className="mt-5 text-sm leading-7 text-[#777981]">
           These terms describe how {settings.studioName} handles design and printing work requested through this
           website. They are written in plain language for clarity and are not a substitute for legal advice.

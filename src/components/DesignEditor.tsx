@@ -717,7 +717,7 @@ export default function DesignEditor({ template, product, onClose, onContinue }:
           <div className="hidden h-7 w-px bg-white/15 sm:block" />
           <div className="min-w-0">
             <p className="editor-kicker">Custom design editor</p>
-            <h1 className="truncate font-display text-lg font-semibold tracking-[-0.04em] text-white sm:text-xl">
+            <h1 className="truncate font-display text-lg font-semibold tracking-[-0.02em] text-white sm:text-xl">
               {template.name}
             </h1>
           </div>

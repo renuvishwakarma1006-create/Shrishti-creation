@@ -20,7 +20,7 @@ function PageHeader({ eyebrow, title, accent, children }: { eyebrow: string; tit
       <Container>
         <Eyebrow>{eyebrow}</Eyebrow>
         <div className="flex flex-col justify-between gap-6 lg:flex-row lg:items-end">
-          <h1 className="max-w-3xl font-display text-4xl font-semibold leading-[0.98] tracking-[-0.06em] sm:text-5xl lg:text-6xl">
+          <h1 className="max-w-3xl font-display text-4xl font-semibold leading-[0.98] tracking-[-0.03em] sm:text-5xl lg:text-6xl">
             {title}
             {accent ? <><br /><em className="font-serif font-normal text-[#e42b52]">{accent}</em></> : null}
           </h1>
@@ -149,7 +149,7 @@ export function CategoriesPage() {
       <Section className="bg-[#f5f1eb] pt-16">
         <Container>
           <Eyebrow>Category at a glance</Eyebrow>
-          <h2 className="max-w-2xl font-display text-3xl font-semibold tracking-[-0.05em] sm:text-4xl">
+          <h2 className="max-w-2xl font-display text-3xl font-semibold tracking-[-0.03em] sm:text-4xl">
             Every service, grouped the way you would ask for it.
           </h2>
           <div className="mt-10 space-y-6">
@@ -159,7 +159,7 @@ export function CategoriesPage() {
               return (
                 <div key={category.id} className="rounded-[1.25rem] border border-[#ebe5de] bg-white p-6">
                   <div className="flex flex-wrap items-center justify-between gap-3">
-                    <h3 className="font-display text-xl font-semibold tracking-[-0.04em]">{category.name}</h3>
+                    <h3 className="font-display text-xl font-semibold tracking-[-0.02em]">{category.name}</h3>
                     <Link to={`/products?category=${category.id}`} className="flex items-center gap-1 text-xs font-bold text-[#e42b52]">
                       Open category <ArrowRight size={14} />
                     </Link>
@@ -288,7 +288,7 @@ export function ProductDetailPage() {
               {product.minQuantity ? <span className="text-[11px] font-semibold text-[#8a8b90]">Minimum quantity {product.minQuantity}</span> : null}
             </div>
 
-            <h1 className="mt-5 font-display text-4xl font-semibold leading-[1] tracking-[-0.06em] sm:text-5xl">{product.name}</h1>
+            <h1 className="mt-5 font-display text-4xl font-semibold leading-[1] tracking-[-0.03em] sm:text-5xl">{product.name}</h1>
             <p className="mt-5 text-base leading-7 text-[#686a70]">
               {product.description} Share your requirement and we will recommend the best format{isDigital ? '' : ', paper and finish'} for your brief.
             </p>
@@ -350,7 +350,7 @@ export function ProductDetailPage() {
         <Section className="bg-[#f5f1eb] pt-16">
           <Container>
             <div className="flex items-end justify-between gap-4">
-              <h2 className="font-display text-3xl font-semibold tracking-[-0.05em]">More in {categoryName(database, product.categoryId)}</h2>
+              <h2 className="font-display text-3xl font-semibold tracking-[-0.03em]">More in {categoryName(database, product.categoryId)}</h2>
               <Link to={`/products?category=${product.categoryId}`} className="text-xs font-bold text-[#e42b52]">View category</Link>
             </div>
             <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">

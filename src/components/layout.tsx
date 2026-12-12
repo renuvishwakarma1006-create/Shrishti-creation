@@ -31,7 +31,7 @@ function Header() {
 
   return (
     <header className="sticky top-0 z-40 border-b border-[#ebe7e1]/80 bg-[#fbfaf8]/90 backdrop-blur-xl">
-      <div className="mx-auto flex max-w-[1320px] items-center justify-between px-5 py-4 sm:px-8 lg:px-10">
+      <div className="mx-auto flex max-w-[1320px] items-center justify-between px-5 py-2 sm:px-8 lg:px-10">
         <Link to="/" aria-label="Go to home">
           <BrandMark compact />
         </Link>
@@ -134,7 +134,7 @@ function Footer() {
     <footer className="bg-[#1e2024] px-5 py-16 text-white sm:px-8 lg:px-10">
       <Container className="grid gap-12 md:grid-cols-2 lg:grid-cols-[1.15fr_0.8fr_0.8fr_0.9fr]">
         <div>
-          <BrandMark />
+          <span className="inline-flex rounded-2xl bg-white p-3"><BrandMark /></span>
           <p className="mt-6 max-w-xs text-sm leading-6 text-white/50">
             All design &amp; printing solutions for people, brands and celebrations in Shujalpur mandi.
           </p>

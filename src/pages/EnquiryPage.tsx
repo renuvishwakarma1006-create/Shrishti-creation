@@ -216,7 +216,7 @@ function EnquiryForm({ project }: { project: DesignProject }) {
             <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.2em] text-[#e42b52]">
               <Printer size={14} /> Step 2 of 3 · Printing details
             </div>
-            <h1 className="mt-4 font-display text-4xl font-semibold leading-[1] tracking-[-0.06em] sm:text-5xl">
+            <h1 className="mt-4 font-display text-4xl font-semibold leading-[1] tracking-[-0.03em] sm:text-5xl">
               Your design is ready.<br /><em className="font-serif font-normal text-[#e42b52]">Tell us how to print it.</em>
             </h1>
             <p className="mt-5 max-w-lg text-base leading-7 text-[#686a70]">
@@ -247,7 +247,7 @@ function EnquiryForm({ project }: { project: DesignProject }) {
                 <div className="flex items-center gap-3">
                   <span className="flex h-10 w-10 items-center justify-center rounded-full bg-[#e7f7ee] text-[#1f8a52]"><Check size={18} /></span>
                   <div>
-                    <h2 className="font-display text-2xl font-semibold tracking-[-0.04em]">Enquiry received</h2>
+                    <h2 className="font-display text-2xl font-semibold tracking-[-0.02em]">Enquiry received</h2>
                     <p className="text-xs text-[#8a8b90]">
                       {ack === 'sending' ? 'Preparing your acknowledgement…' : 'Your enquiry has been saved for the studio.'}
                     </p>
@@ -284,7 +284,7 @@ function EnquiryForm({ project }: { project: DesignProject }) {
               </div>
             ) : (
               <>
-                <h2 className="font-display text-2xl font-semibold tracking-[-0.04em]">Printing details</h2>
+                <h2 className="font-display text-2xl font-semibold tracking-[-0.02em]">Printing details</h2>
                 <p className="mt-2 text-xs leading-5 text-[#8a8b90]">
                   Only the options the studio configured for this product are shown. No prices are calculated here — the
                   studio confirms your quotation personally.

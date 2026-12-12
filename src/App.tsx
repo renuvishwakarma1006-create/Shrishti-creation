@@ -106,7 +106,7 @@ function NotFound() {
   return (
     <Container className="py-24 text-center sm:py-32">
       <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-[#e42b52]">Page not found</p>
-      <h1 className="mt-4 font-display text-4xl font-semibold tracking-[-0.05em] text-[#1e2024] sm:text-5xl">
+      <h1 className="mt-4 font-display text-4xl font-semibold tracking-[-0.03em] text-[#1e2024] sm:text-5xl">
         We could not find that page.
       </h1>
       <p className="mx-auto mt-5 max-w-md text-sm leading-6 text-[#777981]">

@@ -239,7 +239,7 @@ function AdminGate({
           <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#1e2024] text-[#ffaf70]">
             <ShieldCheck size={20} />
           </div>
-          <h1 className="mt-5 font-display text-3xl font-semibold tracking-[-0.05em]">Studio access required</h1>
+          <h1 className="mt-5 font-display text-3xl font-semibold tracking-[-0.03em]">Studio access required</h1>
           <p className="mt-2 text-sm leading-6 text-[#777981]">
             {message || 'This account is signed in but is not authorised to manage the studio.'}
           </p>
@@ -262,7 +262,7 @@ function AdminGate({
         <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#1e2024] text-[#ffaf70]">
           <ShieldCheck size={20} />
         </div>
-        <h1 className="mt-5 font-display text-3xl font-semibold tracking-[-0.05em]">Studio workspace</h1>
+        <h1 className="mt-5 font-display text-3xl font-semibold tracking-[-0.03em]">Studio workspace</h1>
         <p className="mt-2 text-sm leading-6 text-[#777981]">
           Sign in to manage the catalogue, templates, portfolio, enquiries and studio settings.
         </p>
@@ -528,7 +528,7 @@ function OverviewSection({ counts }: { counts: Record<string, number> }) {
         {cards.map((card) => (
           <div key={card.label} className="rounded-2xl border border-[#e6e0d8] bg-white p-5">
             <card.icon size={18} className="text-[#e42b52]" />
-            <p className="mt-5 font-display text-3xl font-semibold tracking-[-0.05em]">{card.value}</p>
+            <p className="mt-5 font-display text-3xl font-semibold tracking-[-0.03em]">{card.value}</p>
             <p className="mt-1 text-sm font-bold">{card.label}</p>
             <p className="mt-0.5 text-[11px] text-[#8a8b90]">{card.hint}</p>
           </div>
@@ -696,7 +696,7 @@ function ProductEditor({
   return (
     <Modal open onClose={onClose} maxWidth="max-w-3xl">
       <div className="p-6 sm:p-8">
-        <h2 className="font-display text-2xl font-semibold tracking-[-0.04em]">{isNew ? 'Add product' : 'Edit product'}</h2>
+        <h2 className="font-display text-2xl font-semibold tracking-[-0.02em]">{isNew ? 'Add product' : 'Edit product'}</h2>
         <p className="mt-1 text-xs text-[#8a8b90]">Everything here feeds the public catalogue immediately.</p>
 
         <div className="mt-6 space-y-5">
@@ -872,7 +872,7 @@ function CategoriesSection() {
       {draft ? (
         <Modal open onClose={() => setDraft(null)} maxWidth="max-w-xl">
           <div className="p-6 sm:p-8">
-            <h2 className="font-display text-2xl font-semibold tracking-[-0.04em]">Category</h2>
+            <h2 className="font-display text-2xl font-semibold tracking-[-0.02em]">Category</h2>
             <div className="mt-6 space-y-5">
               <Field label="Name"><TextInput value={draft.name} onChange={(event) => setDraft({ ...draft, name: event.target.value })} /></Field>
               <Field label="Short name"><TextInput value={draft.shortName} onChange={(event) => setDraft({ ...draft, shortName: event.target.value })} /></Field>
@@ -1038,7 +1038,7 @@ function TemplateEditor({
   return (
     <Modal open onClose={onClose} maxWidth="max-w-3xl">
       <div className="p-6 sm:p-8">
-        <h2 className="font-display text-2xl font-semibold tracking-[-0.04em]">Template</h2>
+        <h2 className="font-display text-2xl font-semibold tracking-[-0.02em]">Template</h2>
         <p className="mt-1 text-xs text-[#8a8b90]">Master artwork. Locked elements stay locked for the customer.</p>
 
         <div className="mt-6 space-y-5">
@@ -1144,7 +1144,7 @@ function PortfolioSection() {
       {draft ? (
         <Modal open onClose={() => setDraft(null)} maxWidth="max-w-xl">
           <div className="p-6 sm:p-8">
-            <h2 className="font-display text-2xl font-semibold tracking-[-0.04em]">Portfolio item</h2>
+            <h2 className="font-display text-2xl font-semibold tracking-[-0.02em]">Portfolio item</h2>
             <div className="mt-6 space-y-5">
               <Field label="Title"><TextInput value={draft.title} onChange={(event) => setDraft({ ...draft, title: event.target.value })} /></Field>
               <Field label="Type"><TextInput value={draft.type} onChange={(event) => setDraft({ ...draft, type: event.target.value })} placeholder="e.g. Invitation suite" /></Field>
