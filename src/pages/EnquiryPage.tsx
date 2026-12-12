@@ -1,8 +1,10 @@
 import { useRef, useState, type FormEvent } from 'react';
 import { ArrowLeft, Check, Eye, MessageCircle, Printer, Send, ShieldCheck } from 'lucide-react';
 import { Link, useRouter } from '@/lib/router';
-import { findProduct, findProjectByToken, findTemplate, randomId, useCatalog } from '@/lib/store';
+import { findProduct, findTemplate, randomId, useCatalog } from '@/lib/store';
 import { sendWhatsappAcknowledgement } from '@/lib/catalogService';
+import { useSharedProject } from '@/lib/useSharedProject';
+import { SharedProjectStatus } from '@/components/SharedProjectStatus';
 import { Button, Container, EmptyState, Field, LinkButton, Section, Select, StateMessage, TextArea, TextInput } from '@/components/ui';
 import { buildEnquiryMessage, whatsappLink } from '@/lib/whatsapp';
 import type { DesignProject, Enquiry, PrintOptionGroup, PrintSelection, Product } from '@/lib/types';
@@ -24,19 +26,30 @@ function defaultSelection(product?: Product): PrintSelection {
 }
 
 export default function EnquiryPage({ token }: { token: string }) {
+  // Resolves the design from memory, or by share token from Supabase on refresh / another device.
+  const shared = useSharedProject(token);
+
+  if (shared.status !== 'ready') {
+    return <SharedProjectStatus state={shared} retry={shared.retry} kind="enquiry" />;
+  }
+
+  // Keyed on the project so the form's initial values are taken from the loaded design.
+  return <EnquiryForm key={shared.project.id} project={shared.project} />;
+}
+
+function EnquiryForm({ project }: { project: DesignProject }) {
   const { database, saveProject, submitEnquiry, uploadPreview } = useCatalog();
   const { navigate } = useRouter();
 
-  const project = findProjectByToken(database, token);
-  const product = project ? findProduct(database, project.productId) : undefined;
-  const template = project ? findTemplate(database, project.templateId) : undefined;
+  const product = findProduct(database, project.productId);
+  const template = findTemplate(database, project.templateId);
 
-  const [customerName, setCustomerName] = useState(project?.customerName ?? '');
+  const [customerName, setCustomerName] = useState(project.customerName);
   const [phone, setPhone] = useState('');
-  const [notes, setNotes] = useState(project?.notes ?? '');
+  const [notes, setNotes] = useState(project.notes);
   const [selection, setSelection] = useState<PrintSelection>(() => ({
     ...defaultSelection(product),
-    ...(project?.printSelection ?? {}),
+    ...project.printSelection,
   }));
   const [error, setError] = useState('');
   const [sent, setSent] = useState(false);
@@ -45,12 +58,12 @@ export default function EnquiryPage({ token }: { token: string }) {
   // Guards against duplicate submissions when the button is clicked again mid-flight.
   const submittingRef = useRef(false);
 
-  if (!project || !template) {
+  if (!template) {
     return (
       <Container className="py-24">
         <EmptyState
-          title="This design link has expired or was not found."
-          text="Start from a template, customise it in the editor, then continue to your enquiry."
+          title="The template for this design is no longer available."
+          text="Your saved design was found, but its template has been removed or deactivated by the studio. Please contact the studio on WhatsApp, or start a new design from a template."
           action={<Button variant="coral" onClick={() => navigate('/templates')}>Browse templates</Button>}
         />
       </Container>

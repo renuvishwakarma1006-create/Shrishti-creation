@@ -36,6 +36,8 @@ type CatalogContextValue = {
   notice: string;
   refresh: () => Promise<void>;
   loadAdminData: () => Promise<void>;
+  /** Adds a design fetched by share token to memory (never replaces a copy already held). */
+  rememberProject: (project: DesignProject) => void;
   saveCategory: (category: Category) => Promise<void>;
   deleteCategory: (categoryId: string) => Promise<void>;
   saveProduct: (product: Product) => Promise<void>;
@@ -91,6 +93,14 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  const rememberProject = useCallback((project: DesignProject) => {
+    setDatabase((current) =>
+      current && !current.projects.some((item) => item.id === project.id)
+        ? { ...current, projects: [...current.projects, project] }
+        : current,
+    );
+  }, []);
+
   // Load the catalogue once. React StrictMode mounts effects twice in development,
   // which would otherwise fire two identical Supabase reads and log every failure
   // twice; the ref (kept across the remount) collapses that into a single load.
@@ -123,6 +133,7 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
       notice: catalogService.notice,
       refresh,
       loadAdminData,
+      rememberProject,
       saveCategory: (category) => run(() => catalogService.saveCategory(database, category)),
       deleteCategory: (categoryId) => run(() => catalogService.deleteCategory(database, categoryId)),
       saveProduct: (product) => run(() => catalogService.saveProduct(database, product)),
@@ -150,7 +161,7 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
       resetSampleData: () => run(() => catalogService.resetSampleData()),
       uploadPreview: (projectId, dataUrl) => catalogService.uploadPreview(projectId, dataUrl),
     };
-  }, [database, loading, error, refresh, loadAdminData, run]);
+  }, [database, loading, error, refresh, loadAdminData, rememberProject, run]);
 
   if (!value) {
     return (

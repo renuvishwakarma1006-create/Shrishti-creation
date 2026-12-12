@@ -1,8 +1,9 @@
 import { ArrowUpRight, Check, Clock, Eye, Layers, MessageCircle, ShieldCheck } from 'lucide-react';
-import { LinkButton, Container, EmptyState, Section } from '@/components/ui';
-import { Button } from '@/components/ui';
-import { Link, useRouter } from '@/lib/router';
-import { findProduct, findProjectByToken, findTemplate, useCatalog } from '@/lib/store';
+import { LinkButton, Container, Section } from '@/components/ui';
+import { SharedProjectStatus } from '@/components/SharedProjectStatus';
+import { Link } from '@/lib/router';
+import { findProduct, findTemplate, useCatalog } from '@/lib/store';
+import { useSharedProject } from '@/lib/useSharedProject';
 import { whatsappLink } from '@/lib/whatsapp';
 
 /**
@@ -11,21 +12,14 @@ import { whatsappLink } from '@/lib/whatsapp';
  */
 export default function PreviewPage({ token }: { token: string }) {
   const { database } = useCatalog();
-  const { navigate } = useRouter();
-  const project = findProjectByToken(database, token);
+  // Resolves the design from memory, or by share token from Supabase on refresh / another device.
+  const shared = useSharedProject(token);
 
-  if (!project) {
-    return (
-      <Container className="py-24">
-        <EmptyState
-          title="This preview link is not available."
-          text="The design may have been removed, or the link was copied incompletely."
-          action={<Button variant="coral" onClick={() => navigate('/templates')}>Browse templates</Button>}
-        />
-      </Container>
-    );
+  if (shared.status !== 'ready') {
+    return <SharedProjectStatus state={shared} retry={shared.retry} kind="preview" />;
   }
 
+  const project = shared.project;
   const settings = database.settings;
   const product = findProduct(database, project.productId);
   const template = findTemplate(database, project.templateId);
