@@ -1,0 +1,12 @@
+import { createRequire } from 'node:module'; import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path';
+const { chromium } = createRequire('/opt/node-tools/node_modules/')('playwright');
+const DIST=process.argv[2]; const srv=http.createServer((q,r)=>{let f=path.join(DIST,q.url.split('?')[0]); if(!fs.existsSync(f)||fs.statSync(f).isDirectory()) f=path.join(DIST,'index.html'); r.writeHead(200,{'content-type':{'.html':'text/html','.js':'text/javascript','.css':'text/css'}[path.extname(f)]||'application/octet-stream'}); fs.createReadStream(f).pipe(r);}).listen(4598);
+const b=await chromium.launch(); const ctx=await b.newContext(); const p=await ctx.newPage(); const errs=[]; p.on('pageerror',e=>errs.push(e.message));
+await p.goto('http://localhost:4598/#/editor/marigold-evening'); await p.waitForSelector('canvas'); await p.waitForTimeout(1500);
+await p.getByRole('button',{name:/continue to your whatsapp enquiry/i}).click();
+await p.waitForFunction(()=>location.hash.startsWith('#/enquiry/'));
+const tok=p.url().split('#/enquiry/')[1];
+await p.waitForSelector('img[alt="Your customised design"]'); console.log('PASS sample: editor -> enquiry, token', /^[A-Za-z0-9_-]{22}$/.test(tok));
+await p.reload(); await p.waitForSelector('img[alt="Your customised design"]'); console.log('PASS sample: enquiry survives refresh (localStorage)');
+await p.goto('http://localhost:4598/#/preview/'+tok); await p.waitForSelector('img[alt="Customised design preview"]'); console.log('PASS sample: preview link works');
+console.log(errs.length?'FAIL pageerrors '+errs:'PASS no page errors'); await b.close(); srv.close();

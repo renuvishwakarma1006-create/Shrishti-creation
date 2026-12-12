@@ -1,5 +1,5 @@
 import { createSeedDatabase, SAMPLE_DATA_NOTICE } from '@/data/seed';
-import { isSupabaseConfigured, storageBuckets, supabase } from '@/lib/supabase';
+import { isSupabaseConfigured, supabase } from '@/lib/supabase';
 import type {
   Category,
   Database,
@@ -299,46 +299,6 @@ function rowToProject(row: Row): DesignProject {
   };
 }
 
-function projectToRow(project: DesignProject): Row {
-  return {
-    id: project.id,
-    share_token: project.shareToken,
-    created_at: project.createdAt,
-    updated_at: project.updatedAt,
-    customer_name: project.customerName,
-    product_id: project.productId,
-    template_id: project.templateId,
-    preview_data_url: project.previewDataUrl,
-    document: project.document,
-    print_selection: project.printSelection,
-    notes: project.notes,
-    status: project.status,
-  };
-}
-
-/**
- * One file that belongs to a saved design project. The table only grants `select, insert` to the
- * customer roles (no update), so each project gets a single, id-stable preview asset row that is
- * inserted once and ignored on re-save.
- */
-export type DesignAssetInput = {
-  id: string;
-  projectId: string;
-  kind: string;
-  label: string;
-  storagePath: string;
-};
-
-function designAssetToRow(asset: DesignAssetInput): Row {
-  return {
-    id: asset.id,
-    project_id: asset.projectId,
-    kind: asset.kind,
-    label: asset.label,
-    storage_path: asset.storagePath,
-  };
-}
-
 function rowToEnquiry(row: Row): Enquiry {
   return {
     id: String(row.id),
@@ -553,17 +513,6 @@ async function deleteRow(table: string, id: string): Promise<void> {
 }
 
 /**
- * Inserts a row and silently ignores a duplicate-key conflict. Used for the customer's
- * one-preview-per-project row: `design_assets` grants `insert` (not `update`) to the anonymous
- * customer role, so a plain upsert would be rejected — `ON CONFLICT DO NOTHING` only needs insert.
- */
-async function insertRow(table: string, row: Row, onConflict: string): Promise<void> {
-  if (!supabase) return;
-  const { error } = await supabase.from(table).upsert(row, { onConflict, ignoreDuplicates: true });
-  if (error) throw writeFailure(table, error);
-}
-
-/**
  * Inserts a brand-new row with a bare `INSERT` — no `ON CONFLICT` clause at all.
  *
  * This matters for the customer roles: `.upsert()` (even with `ignoreDuplicates`) is still sent to
@@ -661,7 +610,7 @@ export function isValidShareToken(token: string): boolean {
  * after a page refresh and on a different device (the public catalogue load never reads
  * `design_projects`). Read-only: nothing is written or changed.
  *
- * - Supabase connected: reads the single matching `design_projects` row. If Supabase has no row
+ * - Supabase connected: calls the `get_design_project_by_token` function. If Supabase has no row
  *   (e.g. the save to Supabase failed earlier on this device) or the read fails, the copy this
  *   browser keeps in localStorage is used when one exists.
  * - Sample mode: reads this browser's localStorage copy.
@@ -673,22 +622,23 @@ async function fetchProjectByToken(token: string): Promise<DesignProject | null>
   const local = readLocalDatabase()?.projects.find((project) => project.shareToken === token) ?? null;
   if (!supabase) return local;
 
-  const { data, error } = await supabase
-    .from('design_projects')
-    .select('*')
-    .eq('share_token', token)
-    .limit(1)
-    .maybeSingle();
+  // `get_design_project_by_token` is the only way a visitor can read a design: it checks the token
+  // inside the database and returns an explicit, light column list (never the large `document`).
+  const { data, error } = await supabase.rpc('get_design_project_by_token', { p_token: token });
 
   if (error) {
     const failure = classifyFailure('design_projects', error.code ?? '', error.message);
     console.error(
-      `[catalogService] public.design_projects lookup by share token failed: ${failure.kind} (code ${failure.code || 'n/a'}) — ${failure.message}\n  Fix: ${failure.hint}`,
+      `[catalogService] get_design_project_by_token failed: ${failure.kind} (code ${failure.code || 'n/a'}) — ${failure.message}\n  Fix: ${failure.hint}`,
     );
     if (local) return local;
-    throw new Error(`design_projects: ${error.message}${error.code ? ` (code ${error.code})` : ''}`);
+    throw new Error(`design lookup: ${error.message}${error.code ? ` (code ${error.code})` : ''}`);
   }
-  return data ? rowToProject(data as Row) : local;
+  const row = (Array.isArray(data) ? data[0] : data) as Row | undefined | null;
+  if (!row) return local;
+  const project = rowToProject(row);
+  // The lookup never returns the design document; keep the one this browser already has, if any.
+  return local ? { ...project, document: local.document } : project;
 }
 
 /* ------------------------------------------------------------------ customer design saving */
@@ -710,20 +660,70 @@ export type SaveDesignResult = {
 };
 
 /**
- * Uploads a generated PNG to the private `design-previews` bucket and mints a 30-day signed URL.
- * Returns null when Supabase is not configured, so callers keep the inline data URL in sample mode.
+ * Sends the generated preview image to the `design-preview` Edge Function, which checks the share
+ * token against the project, stores the file in the (studio-only) `design-previews` bucket with the
+ * service role, and points the project at it. The browser never writes to Storage directly.
+ * Returns false when Supabase is not configured (the inline data URL is kept, sample mode).
  */
-async function uploadToDesignPreviews(projectId: string, dataUrl: string): Promise<{ path: string; url: string } | null> {
-  if (!supabase) return null;
-  const blob = await (await fetch(dataUrl)).blob();
-  const path = `${projectId}/preview.png`;
-  const { error } = await supabase.storage.from(storageBuckets.designPreviews).upload(path, blob, {
-    contentType: 'image/png',
-    upsert: true,
+async function uploadPreviewViaFunction(project: DesignProject): Promise<boolean> {
+  if (!supabase || !project.previewDataUrl.startsWith('data:')) return false;
+  const { error } = await supabase.functions.invoke('design-preview', {
+    body: { token: project.shareToken, projectId: project.id, dataUrl: project.previewDataUrl },
   });
-  if (error) throw new Error(`Storage upload failed: ${error.message}`);
-  const { data } = await supabase.storage.from(storageBuckets.designPreviews).createSignedUrl(path, 60 * 60 * 24 * 30);
-  return { path, url: data?.signedUrl ?? '' };
+  if (error) throw new Error(`Preview upload failed: ${error.message}`);
+  return true;
+}
+
+/**
+ * Turns the stored preview reference into something an <img> can show. Inline `data:` images are
+ * used as they are; a `storage:` reference (or an old signed URL that may have expired) is exchanged
+ * for a fresh, short-lived signed URL by the `design-preview` function. Falls back to the stored
+ * value if the function is unreachable.
+ */
+async function resolvePreviewUrl(shareToken: string, stored: string): Promise<string> {
+  if (!supabase || !stored || stored.startsWith('data:') || !isValidShareToken(shareToken)) return stored;
+  try {
+    const { data, error } = await supabase.functions.invoke('design-preview', { body: { action: 'url', token: shareToken } });
+    const url = (data as { url?: string } | null)?.url;
+    if (!error && url) return url;
+  } catch {
+    // fall through to the stored value
+  }
+  return stored.startsWith('storage:') ? '' : stored;
+}
+
+/** Calls the token-checked `save_design_project` function. `null` fields keep the stored value. */
+async function saveProjectViaRpc(project: DesignProject, fields: ProjectFields): Promise<void> {
+  if (!supabase) return;
+  const { error } = await supabase.rpc('save_design_project', {
+    p_id: project.id,
+    p_token: project.shareToken,
+    p_customer_name: fields.customerName ?? null,
+    p_product_id: fields.productId ?? null,
+    p_template_id: fields.templateId ?? null,
+    p_document: fields.document ?? null,
+    p_print_selection: fields.printSelection ?? null,
+    p_notes: fields.notes ?? null,
+    p_status: fields.status ?? null,
+  });
+  if (error) throw writeFailure('design_projects', error);
+}
+
+/** The fields a customer may change on a saved design. Omitted (undefined) = leave as stored. */
+export type ProjectFields = Partial<
+  Pick<DesignProject, 'customerName' | 'productId' | 'templateId' | 'document' | 'printSelection' | 'notes' | 'status'>
+>;
+
+function allProjectFields(project: DesignProject): ProjectFields {
+  return {
+    customerName: project.customerName,
+    productId: project.productId,
+    templateId: project.templateId,
+    document: project.document,
+    printSelection: project.printSelection,
+    notes: project.notes,
+    status: project.status,
+  };
 }
 
 export const catalogService = {
@@ -900,10 +900,27 @@ export const catalogService = {
       ? database.projects.map((item) => (item.id === project.id ? project : item))
       : [...database.projects, project];
     const next = { ...database, projects };
-    await upsertRow('design_projects', projectToRow(project));
+    await saveProjectViaRpc(project, allProjectFields(project));
     writeLocalDatabase(next);
     return next;
   },
+
+  /**
+   * Updates only the given fields of a saved design (e.g. the enquiry page's name, notes and print
+   * choices), so the stored document and preview can never be overwritten by a stale copy.
+   */
+  async updateProjectFields(database: Database, project: DesignProject, fields: ProjectFields): Promise<Database> {
+    const updated: DesignProject = { ...project, ...fields, updatedAt: new Date().toISOString() };
+    const projects = database.projects.some((item) => item.id === project.id)
+      ? database.projects.map((item) => (item.id === project.id ? { ...item, ...fields, updatedAt: updated.updatedAt } : item))
+      : [...database.projects, updated];
+    const next = { ...database, projects };
+    await saveProjectViaRpc(project, fields);
+    writeLocalDatabase(next);
+    return next;
+  },
+
+  resolvePreviewUrl,
 
   /**
    * Persists a customer's design as their OWN copy: exports the PNG to Storage, writes the project
@@ -914,49 +931,27 @@ export const catalogService = {
    * image is non-fatal and returned as `warning` — the project still saves with the inline image.
    */
   async saveCustomerDesign(database: Database, input: SaveDesignInput): Promise<SaveDesignResult> {
-    const { project, assetLabel } = input;
-    let storedUrl = project.previewDataUrl;
-    let storagePath: string | null = null;
+    const { project } = input;
     let warning: string | undefined;
 
-    if (supabase && project.previewDataUrl.startsWith('data:')) {
-      try {
-        const uploaded = await uploadToDesignPreviews(project.id, project.previewDataUrl);
-        if (uploaded) {
-          storagePath = uploaded.path;
-          if (uploaded.url) storedUrl = uploaded.url;
-        }
-      } catch (error) {
-        warning = `Design saved, but the preview image could not be uploaded: ${error instanceof Error ? error.message : 'unknown error'}.`;
-      }
-    }
-
-    const savedProject: DesignProject = { ...project, previewDataUrl: storedUrl };
-    const projects = database.projects.some((item) => item.id === savedProject.id)
-      ? database.projects.map((item) => (item.id === savedProject.id ? savedProject : item))
-      : [...database.projects, savedProject];
+    const projects = database.projects.some((item) => item.id === project.id)
+      ? database.projects.map((item) => (item.id === project.id ? project : item))
+      : [...database.projects, project];
     const next = { ...database, projects };
 
-    await upsertRow('design_projects', projectToRow(savedProject));
+    // 1. The project row, through the token-checked function (blocking: errors reach the editor).
+    await saveProjectViaRpc(project, allProjectFields(project));
 
-    // Record the stored file. Keyed on the project id so re-saving never duplicates the row
-    // (the customer role has an insert-only grant on design_assets).
-    if (storagePath) {
-      try {
-        await insertRow(
-          'design_assets',
-          designAssetToRow({ id: savedProject.id, projectId: savedProject.id, kind: 'preview', label: assetLabel, storagePath }),
-          'id',
-        );
-      } catch (error) {
-        warning =
-          warning ??
-          `Design saved, but its asset record could not be stored: ${error instanceof Error ? error.message : 'unknown error'}.`;
-      }
+    // 2. The preview image, through the Edge Function (non-fatal: the design itself is saved).
+    let uploaded = false;
+    try {
+      uploaded = await uploadPreviewViaFunction(project);
+    } catch (error) {
+      warning = `Design saved, but the preview image could not be uploaded: ${error instanceof Error ? error.message : 'unknown error'}.`;
     }
 
     writeLocalDatabase(next);
-    return { database: next, project: savedProject, uploaded: Boolean(storagePath), warning };
+    return { database: next, project, uploaded, warning };
   },
 
   async saveEnquiry(database: Database, enquiry: Enquiry): Promise<Database> {
@@ -983,14 +978,5 @@ export const catalogService = {
     const fresh = createSeedDatabase();
     writeLocalDatabase(fresh);
     return fresh;
-  },
-
-  /**
-   * Uploads a generated preview. With Supabase connected the file goes to private Storage and a
-   * signed URL is returned; otherwise the inline data URL is kept so the flow still works locally.
-   */
-  async uploadPreview(projectId: string, dataUrl: string): Promise<string> {
-    const uploaded = await uploadToDesignPreviews(projectId, dataUrl);
-    return uploaded ? uploaded.url || dataUrl : dataUrl;
   },
 };

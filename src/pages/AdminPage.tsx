@@ -1,3 +1,4 @@
+import { usePreviewSrc } from '@/lib/usePreviewSrc';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import {
   BarChart3,
@@ -1334,14 +1335,15 @@ function DesignCard({
   // A saved preview can be a signed Storage URL that later expires; fall back to a clear
   // placeholder instead of a silently broken image.
   const [imageFailed, setImageFailed] = useState(false);
-  const showImage = Boolean(project.previewDataUrl) && !imageFailed;
+  const previewSrc = usePreviewSrc(project);
+  const showImage = Boolean(previewSrc) && !imageFailed;
 
   return (
     <div className="overflow-hidden rounded-2xl border border-[#e6e0d8]">
       <div className="flex h-40 items-center justify-center bg-[#f5f1eb] p-3">
         {showImage ? (
           <img
-            src={project.previewDataUrl}
+            src={previewSrc}
             alt={templateName ?? 'Saved design'}
             className="h-full w-auto object-contain"
             onError={() => setImageFailed(true)}

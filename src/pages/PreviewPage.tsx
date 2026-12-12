@@ -4,7 +4,9 @@ import { SharedProjectStatus } from '@/components/SharedProjectStatus';
 import { Link } from '@/lib/router';
 import { findProduct, findTemplate, useCatalog } from '@/lib/store';
 import { useSharedProject } from '@/lib/useSharedProject';
+import { usePreviewSrc } from '@/lib/usePreviewSrc';
 import { whatsappLink } from '@/lib/whatsapp';
+import type { DesignProject } from '@/lib/types';
 
 /**
  * Read-only shared preview. This is the secure link a customer sends to the studio: it shows the
@@ -43,7 +45,7 @@ export default function PreviewPage({ token }: { token: string }) {
         <Container className="grid gap-12 lg:grid-cols-[1.05fr_0.95fr]">
           <div>
             <div className="overflow-hidden rounded-[1.75rem] border border-[#ebe5de] bg-[#f5f1eb] p-4">
-              <img src={project.previewDataUrl} alt="Customised design preview" className="mx-auto max-h-[640px] w-auto rounded-xl bg-white shadow-[0_20px_60px_rgba(42,31,24,0.16)]" />
+              <PreviewImage project={project} />
             </div>
             <p className="mt-4 flex items-start gap-2 text-[11px] leading-5 text-[#99999e]">
               <ShieldCheck size={14} className="mt-0.5 shrink-0 text-[#e42b52]" />
@@ -109,5 +111,18 @@ export default function PreviewPage({ token }: { token: string }) {
         </Container>
       </Section>
     </>
+  );
+}
+
+/** The design image; resolves a stored Storage reference to a fresh signed URL when needed. */
+function PreviewImage({ project }: { project: DesignProject }) {
+  const src = usePreviewSrc(project);
+  if (!src) return <p className="py-24 text-center text-sm text-[#8a8b90]">Preview image loading…</p>;
+  return (
+    <img
+      src={src}
+      alt="Customised design preview"
+      className="mx-auto max-h-[640px] w-auto rounded-xl bg-white shadow-[0_20px_60px_rgba(42,31,24,0.16)]"
+    />
   );
 }

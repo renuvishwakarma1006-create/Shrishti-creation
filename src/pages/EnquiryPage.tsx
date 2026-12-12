@@ -4,6 +4,7 @@ import { Link, useRouter } from '@/lib/router';
 import { findProduct, findTemplate, randomId, useCatalog } from '@/lib/store';
 import { sendWhatsappAcknowledgement } from '@/lib/catalogService';
 import { useSharedProject } from '@/lib/useSharedProject';
+import { usePreviewSrc } from '@/lib/usePreviewSrc';
 import { SharedProjectStatus } from '@/components/SharedProjectStatus';
 import { Button, Container, EmptyState, Field, LinkButton, Section, Select, StateMessage, TextArea, TextInput } from '@/components/ui';
 import { buildEnquiryMessage, whatsappLink } from '@/lib/whatsapp';
@@ -38,7 +39,8 @@ export default function EnquiryPage({ token }: { token: string }) {
 }
 
 function EnquiryForm({ project }: { project: DesignProject }) {
-  const { database, saveProject, submitEnquiry, uploadPreview } = useCatalog();
+  const { database, updateProjectFields, submitEnquiry } = useCatalog();
+  const previewSrc = usePreviewSrc(project);
   const { navigate } = useRouter();
 
   const product = findProduct(database, project.productId);
@@ -99,24 +101,26 @@ function EnquiryForm({ project }: { project: DesignProject }) {
   const recordEnquiry = async (): Promise<boolean> => {
     const now = new Date().toISOString();
 
-    const updatedProject: DesignProject = {
-      ...project,
-      customerName: customerName.trim(),
-      notes: notes.trim(),
-      printSelection: selection,
-      status: 'ready',
-      updatedAt: now,
-    };
-    await saveProject(updatedProject);
-
-    // Supabase Storage adds a private signed URL when connected; the in-app link is the fallback.
-    let storedPreviewUrl = previewUrl;
+    // Send ONLY the fields this form edits. The stored document and preview image are never resent,
+    // so opening an old link on another device can never overwrite them.
     try {
-      const uploaded = await uploadPreview(project.id, project.previewDataUrl);
-      if (/^https?:\/\//i.test(uploaded)) storedPreviewUrl = uploaded;
-    } catch {
-      // Keep the in-app preview link if storage is unavailable.
+      await updateProjectFields(project, {
+        customerName: customerName.trim(),
+        notes: notes.trim(),
+        printSelection: selection,
+        status: 'ready',
+      });
+    } catch (saveError) {
+      setError(
+        saveError instanceof Error
+          ? `We could not save your design details: ${saveError.message}`
+          : 'We could not save your design details. Please try again.',
+      );
+      return false;
     }
+
+    // The enquiry links to the in-app preview page, which always shows a fresh image.
+    const storedPreviewUrl = previewUrl;
 
     const enquiry: Enquiry = {
       id: randomId(),
@@ -221,7 +225,7 @@ function EnquiryForm({ project }: { project: DesignProject }) {
             </p>
 
             <div className="mt-8 overflow-hidden rounded-[1.5rem] border border-[#ebe5de] bg-[#f5f1eb] p-4">
-              <img src={project.previewDataUrl} alt="Your customised design" className="mx-auto max-h-[520px] w-auto rounded-xl bg-white shadow-[0_18px_50px_rgba(42,31,24,0.14)]" />
+              {previewSrc ? <img src={previewSrc} alt="Your customised design" className="mx-auto max-h-[520px] w-auto rounded-xl bg-white shadow-[0_18px_50px_rgba(42,31,24,0.14)]" /> : null}
             </div>
 
             <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#ebe5de] bg-white p-4">

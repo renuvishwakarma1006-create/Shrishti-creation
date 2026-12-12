@@ -9,7 +9,7 @@ import {
   type ReactNode,
 } from 'react';
 import { catalogService } from '@/lib/catalogService';
-import type { SaveDesignInput, SaveDesignResult } from '@/lib/catalogService';
+import type { ProjectFields, SaveDesignInput, SaveDesignResult } from '@/lib/catalogService';
 import type {
   Category,
   Database,
@@ -48,11 +48,12 @@ type CatalogContextValue = {
   deletePortfolioItem: (itemId: string) => Promise<void>;
   saveSettings: (settings: WebsiteSettings) => Promise<void>;
   saveProject: (project: DesignProject) => Promise<void>;
+  /** Saves only the given fields of a design (the stored document and preview are never resent). */
+  updateProjectFields: (project: DesignProject, fields: ProjectFields) => Promise<void>;
   saveCustomerDesign: (input: SaveDesignInput) => Promise<SaveDesignResult>;
   saveEnquiry: (enquiry: Enquiry) => Promise<void>;
   submitEnquiry: (enquiry: Enquiry) => Promise<void>;
   resetSampleData: () => Promise<void>;
-  uploadPreview: (projectId: string, dataUrl: string) => Promise<string>;
 };
 
 const CatalogContext = createContext<CatalogContextValue | null>(null);
@@ -144,6 +145,12 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
       deletePortfolioItem: (itemId) => run(() => catalogService.deletePortfolioItem(database, itemId)),
       saveSettings: (settings) => run(() => catalogService.saveSettings(database, settings)),
       saveProject: (project) => run(() => catalogService.saveProject(database, project)),
+      // Deliberately NOT wrapped in `run`: the enquiry form must see a real rejection (for example a
+      // token mismatch) instead of silently continuing with an unsaved enquiry.
+      updateProjectFields: async (project, fields) => {
+        const next = await catalogService.updateProjectFields(database, project, fields);
+        setDatabase(next);
+      },
       // Deliberately NOT wrapped in `run`: the customer editor must see a real rejection to show
       // the exact save error and keep its own loading state honest.
       saveCustomerDesign: async (input) => {
@@ -159,7 +166,6 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
         setDatabase(next);
       },
       resetSampleData: () => run(() => catalogService.resetSampleData()),
-      uploadPreview: (projectId, dataUrl) => catalogService.uploadPreview(projectId, dataUrl),
     };
   }, [database, loading, error, refresh, loadAdminData, rememberProject, run]);
 
@@ -256,5 +262,12 @@ export function randomId(): string {
 
 /** Short, URL-safe token for shareable customer preview links. */
 export function createShareToken(): string {
-  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
+  // 128 bits from the browser's cryptographic RNG, base64url encoded (22 URL-safe characters). The
+  // token is the only secret protecting a shared design, so it must not be guessable.
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  let binary = '';
+  bytes.forEach((byte) => {
+    binary += String.fromCharCode(byte);
+  });
+  return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }

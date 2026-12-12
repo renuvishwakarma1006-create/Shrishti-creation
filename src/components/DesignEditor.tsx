@@ -40,7 +40,7 @@ import {
   Textbox,
   type FabricObject,
 } from 'fabric';
-import { useCatalog, randomId } from '@/lib/store';
+import { createShareToken, randomId, useCatalog } from '@/lib/store';
 import type { DesignProject, DesignTemplate, Product, TemplateElement, TemplateElementKind } from '@/lib/types';
 
 /**
@@ -198,7 +198,7 @@ type DesignEditorProps = {
 };
 
 export default function DesignEditor({ template, product, onClose, onContinue }: DesignEditorProps) {
-  const { database, saveProject, saveCustomerDesign } = useCatalog();
+  const { database, saveCustomerDesign } = useCatalog();
   const canvasElementRef = useRef<HTMLCanvasElement | null>(null);
   const wrapRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<Canvas | null>(null);
@@ -617,7 +617,7 @@ export default function DesignEditor({ template, product, onClose, onContinue }:
     const existing = projectId ? database.projects.find((item) => item.id === projectId) : undefined;
     return {
       id: existing?.id ?? randomId(),
-      shareToken: existing?.shareToken ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`,
+      shareToken: existing?.shareToken ?? createShareToken(),
       createdAt: existing?.createdAt ?? now,
       updatedAt: now,
       customerName: existing?.customerName ?? '',
@@ -635,10 +635,17 @@ export default function DesignEditor({ template, product, onClose, onContinue }:
   const persist = useCallback(async (): Promise<{ project: DesignProject; previewDataUrl: string } | null> => {
     const project = buildProject();
     if (!project) return null;
-    await saveProject(project);
+    // Same saving path as the "Save design" button: project row through the token-checked function,
+    // then the preview image through the `design-preview` Edge Function. A failure is logged but does
+    // not stop the customer from continuing: the design stays available in this tab.
+    try {
+      await saveCustomerDesign({ project, assetLabel: template.name });
+    } catch (error) {
+      console.error('[DesignEditor] could not save the design before continuing:', error);
+    }
     setProjectId(project.id);
     return { project, previewDataUrl: project.previewDataUrl };
-  }, [buildProject, saveProject]);
+  }, [buildProject, saveCustomerDesign, template.name]);
 
   const saveDesign = async () => {
     if (savingRef.current) return; // ignore repeated clicks while a save is in flight
@@ -668,8 +675,13 @@ export default function DesignEditor({ template, product, onClose, onContinue }:
   const reopenProject = async (project: DesignProject) => {
     const canvas = canvasRef.current;
     if (!canvas) return;
+    // A design opened from a share link carries no document (the link lookup never returns it).
+    if (!project.document) {
+      flash('This design can only be reopened on the device where it was created.');
+      return;
+    }
     restoringRef.current = true;
-    await canvas.loadFromJSON((project.document as object) ?? {});
+    await canvas.loadFromJSON(project.document as object);
     applyGuides(canvas, showGuides);
     restoringRef.current = false;
     historyRef.current = [{ json: JSON.stringify(canvas.toObject(['data'])) }];
