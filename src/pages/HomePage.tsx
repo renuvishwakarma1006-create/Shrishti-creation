@@ -2,10 +2,14 @@ import { ArrowRight, ArrowUpRight, Camera, CheckCircle2, Frame, Megaphone, Messa
 import { Link, useRouter } from '@/lib/router';
 import { activeCategories, activeProducts, activeTemplates, featuredProducts, useCatalog } from '@/lib/store';
 import { faqs, howItWorks, whyChooseUs } from '@/data/site';
-import { Button, Container, Eyebrow, LinkButton, Section } from '@/components/ui';
+import { Button, Container, Eyebrow, LinkButton, Reveal, Section } from '@/components/ui';
 import { CategoryCard, TemplateCard } from '@/components/cards';
 import { whatsappLink } from '@/lib/whatsapp';
-import { studioImage } from '@/lib/images';
+import { mockupDataUri } from '@/lib/mockups';
+
+const heroMain = mockupDataUri('wedding invitation', { kind: 'invite', palette: 'coral' });
+const heroCard = mockupDataUri('business card', { kind: 'card', palette: 'navy' });
+const heroPoster = mockupDataUri('offer poster', { kind: 'poster', palette: 'gold' });
 
 /** Core studio offerings shown in the homepage services section. */
 const services = [
@@ -67,30 +71,24 @@ export default function HomePage() {
               </div>
             </div>
 
-            <div className="relative animate-fade-up [animation-delay:120ms]">
-              <div className="absolute -right-5 -top-8 hidden h-28 w-28 rounded-full border border-[#e42b52]/20 sm:block" />
-              <div className="absolute -bottom-8 -left-8 hidden h-24 w-24 rounded-full bg-[#f8c188]/30 blur-2xl sm:block" />
-              <div className="relative overflow-hidden rounded-[2rem] bg-[#eee8df] p-3 shadow-[0_30px_80px_rgba(42,31,24,0.12)] sm:p-5">
-                <div className="relative aspect-[0.93] overflow-hidden rounded-[1.5rem] bg-[#f2d4c1]">
-                  <img
-                    src={studioImage('floral wedding invitation card suite with marigold and coral accents, styled flat lay on textured cream paper, soft daylight, professional product photography', 'portrait_4_3')}
-                    alt="Wedding invitation design by Shrishti Creation Point"
-                    className="h-full w-full object-cover"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-[#1e2024]/65 via-transparent to-transparent" />
-                  <div className="absolute left-7 top-7 rounded-full border border-white/70 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.18em] text-white">
-                    Made with intention
-                  </div>
-                  <div className="absolute bottom-7 left-7 right-7 text-white">
-                    <p className="font-serif text-4xl italic leading-none sm:text-5xl">Beautifully<br />considered.</p>
-                    <div className="mt-5 flex items-center justify-between border-t border-white/30 pt-4 text-[10px] font-bold uppercase tracking-[0.2em]">
-                      <span>Design · Print · Create</span>
-                      <Sparkles size={17} />
-                    </div>
-                  </div>
+            <div className="relative mx-auto w-full max-w-[560px] animate-fade-up [animation-delay:120ms]">
+              <div className="absolute -right-6 -top-8 hidden h-28 w-28 rounded-full border border-[#e42b52]/20 sm:block" />
+              <div className="absolute -bottom-10 -left-10 h-40 w-40 rounded-full bg-[#f8c188]/40 blur-3xl" />
+              <div className="relative aspect-[0.95] overflow-hidden rounded-[2rem] bg-[#eee8df] shadow-[0_30px_80px_rgba(42,31,24,0.14)]">
+                <img src={heroMain} alt="Wedding invitation suite designed by Shrishti Creation Point" className="h-full w-full object-cover" />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#1e2024]/60 via-transparent to-transparent" />
+                <div className="absolute left-6 top-6 rounded-full border border-white/70 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.18em] text-white">Made with intention</div>
+                <div className="absolute bottom-6 left-6 right-6 text-white">
+                  <p className="font-serif text-4xl italic leading-none sm:text-5xl">Beautifully<br />considered.</p>
                 </div>
               </div>
-              <div className="absolute -bottom-6 -right-2 flex items-center gap-3 rounded-2xl bg-white px-4 py-3 shadow-[0_14px_40px_rgba(42,31,24,0.12)] sm:-right-8">
+              <div className="float-a absolute -left-4 top-[58%] hidden w-36 overflow-hidden rounded-2xl bg-white p-1.5 shadow-[0_18px_44px_rgba(42,31,24,0.18)] sm:block lg:-left-12 lg:w-44">
+                <img src={heroCard} alt="Business card design" className="aspect-[4/3] w-full rounded-xl object-cover" />
+              </div>
+              <div className="float-b absolute -right-3 top-8 hidden w-32 overflow-hidden rounded-2xl bg-white p-1.5 shadow-[0_18px_44px_rgba(42,31,24,0.18)] sm:block lg:-right-10 lg:w-40">
+                <img src={heroPoster} alt="Poster design" className="aspect-[4/3] w-full rounded-xl object-cover" />
+              </div>
+              <div className="absolute -bottom-6 right-2 flex items-center gap-3 rounded-2xl bg-white px-4 py-3 shadow-[0_14px_40px_rgba(42,31,24,0.12)] sm:-right-6">
                 <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[#fff1e6] text-[#e42b52]"><PenTool size={17} /></div>
                 <div>
                   <p className="text-xs font-bold">Ideas welcome</p>
@@ -102,16 +100,35 @@ export default function HomePage() {
         </Container>
       </Section>
 
-      <section className="border-y border-[#ebe5de] bg-[#f5f1eb] px-5 py-5 sm:px-8 lg:px-10">
-        <Container className="flex flex-wrap items-center justify-between gap-4">
-          <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#75767b]">What we bring to the table</p>
-          <div className="flex flex-wrap gap-x-8 gap-y-3 text-sm font-semibold text-[#3c3e43]">
-            <span className="flex items-center gap-2"><Sparkles size={16} className="text-[#e42b52]" /> Original thinking</span>
-            <span className="flex items-center gap-2"><Printer size={16} className="text-[#e42b52]" /> Crisp printing</span>
-            <span className="flex items-center gap-2"><MessageCircle size={16} className="text-[#e42b52]" /> Human support</span>
+      <section className="overflow-hidden border-y border-[#ebe5de] bg-[#f5f1eb] py-5" aria-label="What we print">
+        <div className="marquee gap-10 text-sm font-semibold text-[#3c3e43]">
+          {[0, 1].map((n) => (
+            <div key={n} className="flex shrink-0 items-center gap-10 pr-10" aria-hidden={n === 1}>
+              {['Invitations', 'Visiting cards', 'Flex banners', 'Brochures', 'Packaging', 'Books & magazines', 'Certificates', 'Stickers & labels', 'Calendars', 'T-shirts & mugs', 'Social media creatives', 'Brand identity'].map((label) => (
+                <span key={label} className="flex items-center gap-10 whitespace-nowrap"><Sparkles size={14} className="text-[#e42b52]" />{label}</span>
+              ))}
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <Section className="py-14 lg:py-16">
+        <Container>
+          <div className="grid grid-cols-2 gap-8 text-center lg:grid-cols-4">
+            {[
+              [`${totalProducts}+`, 'Products & services'],
+              [`${categories.length}`, 'Categories'],
+              [`${database.templates.length}`, 'Editable templates'],
+              ['1 on 1', 'Personal attention'],
+            ].map(([value, label]) => (
+              <Reveal key={label}>
+                <p className="font-serif text-5xl text-[#1e2024] sm:text-6xl">{value}</p>
+                <p className="mt-2 text-xs font-bold uppercase tracking-[0.18em] text-[#8b8c91]">{label}</p>
+              </Reveal>
+            ))}
           </div>
         </Container>
-      </section>
+      </Section>
 
       <Section>
         <Container>
