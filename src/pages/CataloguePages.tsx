@@ -186,6 +186,8 @@ export function ProductDetailPage() {
   const { segments, navigate } = useRouter();
   const productId = segments[1] ?? '';
   const product = findProduct(database, productId);
+  const [picked, setPicked] = useState<Record<string, string>>({});
+  const [quantity, setQuantity] = useState('');
 
   if (!product) {
     return (
@@ -207,7 +209,15 @@ export function ProductDetailPage() {
     .slice(0, 4);
   const isDigital = product.categoryId === 'digital';
 
-  const enquiryMessage = `Hello ${settings.studioName}, I am interested in ${product.name}. Please share the available options and a quotation.`;
+  const optionGroups = [
+    { key: 'size', label: 'Size', values: product.sizes },
+    { key: 'paper', label: isDigital ? 'Delivery' : 'Paper type', values: product.paperTypes },
+    { key: 'finish', label: isDigital ? 'Format' : 'Finish', values: product.finishes },
+  ].filter((group) => group.values.length > 0);
+  const chosen = optionGroups.filter((group) => picked[group.key]).map((group) => `${group.label}: ${picked[group.key]}`);
+  const qty = quantity.trim() || (product.minQuantity ? String(product.minQuantity) : '');
+  if (qty) chosen.push(`Quantity: ${qty}`);
+  const enquiryMessage = `Hello ${settings.studioName}, I am interested in ${product.name}.${chosen.length ? ` My preferences: ${chosen.join('; ')}.` : ''} Please share the available options and a quotation.`;
 
   return (
     <>
@@ -223,21 +233,51 @@ export function ProductDetailPage() {
             <div className="relative overflow-hidden rounded-[1.75rem] bg-[#eee8df]">
               <img src={product.image} alt={product.name} className="aspect-[1.15] w-full object-cover" />
             </div>
-            <div className="mt-6 grid gap-4 sm:grid-cols-3">
-              {[
-                { label: 'Sizes', values: product.sizes },
-                { label: isDigital ? 'Delivery' : 'Paper types', values: product.paperTypes },
-                { label: isDigital ? 'Formats' : 'Finishes', values: product.finishes },
-              ].map((group) => (
-                <div key={group.label} className="rounded-2xl border border-[#ebe5de] bg-white p-4">
-                  <p className="detail-label">{group.label}</p>
-                  <div className="mt-3 flex flex-wrap gap-2">
-                    {group.values.map((value) => (
-                      <span key={value} className="rounded-full bg-[#f5f1eb] px-3 py-1.5 text-[11px] font-semibold text-[#4b4d53]">{value}</span>
-                    ))}
+            <div className="mt-6 rounded-2xl border border-[#ebe5de] bg-white p-5 sm:p-6">
+              <div className="flex items-center justify-between gap-3">
+                <p className="detail-label">Build your print brief</p>
+                {chosen.length > 0 ? (
+                  <button type="button" onClick={() => { setPicked({}); setQuantity(''); }} className="text-[11px] font-bold text-[#e42b52]">Reset</button>
+                ) : null}
+              </div>
+              <div className="mt-5 grid gap-5 sm:grid-cols-3">
+                {optionGroups.map((group) => (
+                  <div key={group.key}>
+                    <p className="text-[11px] font-bold text-[#3c3e43]">{group.label}</p>
+                    <div className="mt-3 flex flex-wrap gap-2">
+                      {group.values.map((value) => {
+                        const active = picked[group.key] === value;
+                        return (
+                          <button
+                            key={value}
+                            type="button"
+                            aria-pressed={active}
+                            onClick={() => setPicked((current) => ({ ...current, [group.key]: active ? '' : value }))}
+                            className={`rounded-full border px-3 py-1.5 text-[11px] font-semibold transition ${active ? 'border-[#e42b52] bg-[#e42b52] text-white shadow-[0_6px_14px_rgba(228,43,82,.2)]' : 'border-transparent bg-[#f5f1eb] text-[#4b4d53] hover:border-[#e42b52]/40'}`}
+                          >
+                            {value}
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
-                </div>
-              ))}
+                ))}
+              </div>
+              <div className="mt-6 flex flex-col gap-4 border-t border-[#f0ebe4] pt-5 sm:flex-row sm:items-center sm:justify-between">
+                <label className="flex items-center gap-3 text-[11px] font-bold text-[#3c3e43]">
+                  Quantity
+                  <input
+                    inputMode="numeric"
+                    value={quantity}
+                    onChange={(event) => setQuantity(event.target.value.replace(/[^\d]/g, '').slice(0, 7))}
+                    placeholder={product.minQuantity ? `Min ${product.minQuantity}` : 'e.g. 100'}
+                    className="w-28 rounded-xl border border-[#e4ddd4] bg-[#faf8f5] px-3 py-2 text-sm font-semibold outline-none focus:border-[#e42b52]"
+                  />
+                </label>
+                <p className="text-[11px] leading-5 text-[#8b8c91]">
+                  {chosen.length ? chosen.join(' · ') : 'Pick any options you like — they are added to your enquiry.'}
+                </p>
+              </div>
             </div>
           </div>
 
