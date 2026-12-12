@@ -9,6 +9,7 @@ import { MAX_BODY_BYTES, TOKEN_PATTERN, UUID_PATTERN, parseImageDataUrl } from '
  * GET  ?token=...  or POST { action: 'url', token } -> { url } short-lived signed URL for that project
  *
  * Security rules:
+ *  - Browser calls are accepted only from the allow-listed origins (see DEFAULT_ALLOWED_ORIGINS).
  *  - Every request must present a share token that matches the project in the database. The storage
  *    path is built from the project id the DATABASE returns, never from caller input, so one
  *    customer can never write to or read another customer's preview.
@@ -26,18 +27,41 @@ export interface Backend {
   sign(path: string, seconds: number): Promise<string | null>;
 }
 
-const CORS = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-  'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-};
+/**
+ * Browser origins allowed to call this function: the production site and local development
+ * (Vite dev server 5173, Vite preview 4173). Extra origins (a custom domain) can be added WITHOUT a
+ * code change through the function secret ALLOWED_ORIGINS (comma-separated, exact origins only).
+ * No wildcards: a pattern such as *.vercel.app would let any Vercel project call this function.
+ */
+export const DEFAULT_ALLOWED_ORIGINS = [
+  'https://shrishti-creation.vercel.app',
+  'http://localhost:5173',
+  'http://127.0.0.1:5173',
+  'http://localhost:4173',
+  'http://127.0.0.1:4173',
+];
+
+export function parseAllowedOrigins(extra: string | undefined | null): string[] {
+  const added = (extra ?? '')
+    .split(',')
+    .map((value) => value.trim().replace(/\/+$/, ''))
+    .filter((value) => /^https?:\/\/[^\s/*]+$/i.test(value));
+  return [...new Set([...DEFAULT_ALLOWED_ORIGINS, ...added])];
+}
+
+function corsHeaders(origin: string | null, allowed: string[]): Record<string, string> {
+  const headers: Record<string, string> = {
+    'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+    'Access-Control-Max-Age': '600',
+    Vary: 'Origin',
+  };
+  if (origin && allowed.includes(origin)) headers['Access-Control-Allow-Origin'] = origin;
+  return headers;
+}
 
 const SIGNED_URL_SECONDS = 60 * 60;
 
-function json(value: unknown, status = 200): Response {
-  return new Response(JSON.stringify(value), { status, headers: { ...CORS, 'content-type': 'application/json', 'cache-control': 'no-store' } });
-}
-const NOT_AUTHORISED = () => json({ error: 'not authorised' }, 404);
 
 export function previewPath(projectId: string): string {
   return `${projectId}/preview.png`;
@@ -46,9 +70,19 @@ export function previewMarker(projectId: string): string {
   return `storage:${previewPath(projectId)}`;
 }
 
-export function createHandler(backend: Backend) {
+export function createHandler(backend: Backend, allowedOrigins: string[] = DEFAULT_ALLOWED_ORIGINS) {
   return async (request: Request): Promise<Response> => {
-    if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
+    const origin = request.headers.get('origin');
+    const cors = corsHeaders(origin, allowedOrigins);
+    const json = (value: unknown, status = 200): Response =>
+      new Response(JSON.stringify(value), { status, headers: { ...cors, 'content-type': 'application/json', 'cache-control': 'no-store' } });
+    const NOT_AUTHORISED = () => json({ error: 'not authorised' }, 404);
+
+    // A browser request from an origin that is not on the list is refused outright (CORS itself is
+    // enforced by the browser; this also stops the work being done). Requests with no Origin header
+    // (server-side tools) are not browsers: they still need a valid share token for everything.
+    if (origin && !allowedOrigins.includes(origin)) return json({ error: 'origin not allowed' }, 403);
+    if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: cors });
 
     try {
       const signFor = async (token: string): Promise<Response> => {

@@ -12,7 +12,7 @@
 // share-token + project-id authorisation either way.
 
 import { createClient } from 'npm:@supabase/supabase-js@2';
-import { createHandler, type Backend } from './handler.ts';
+import { createHandler, parseAllowedOrigins, type Backend } from './handler.ts';
 
 const BUCKET = 'design-previews';
 
@@ -60,4 +60,5 @@ const backend: Backend = {
   },
 };
 
-Deno.serve(createHandler(backend));
+// ALLOWED_ORIGINS (optional secret): extra comma-separated origins, e.g. a custom domain.
+Deno.serve(createHandler(backend, parseAllowedOrigins(Deno.env.get('ALLOWED_ORIGINS'))));

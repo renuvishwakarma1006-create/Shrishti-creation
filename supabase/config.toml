@@ -5,5 +5,8 @@
 # JWT verification is OFF for this function because the website may use Supabase's newer
 # `sb_publishable_...` key, which is not a JWT and is rejected by verify_jwt = true. If the live site
 # uses the legacy `anon` JWT key instead, this can be set to true (nothing else changes).
+#
+# Browser access is limited to an exact origin allow-list in handler.ts (production site + local dev);
+# add a custom domain with the function secret ALLOWED_ORIGINS (comma-separated), no code change needed.
 [functions.design-preview]
 verify_jwt = false

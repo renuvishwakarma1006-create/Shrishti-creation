@@ -1,7 +1,7 @@
 // Run with:  node --experimental-strip-types --test supabase/functions/design-preview/tests/handler.test.ts
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createHandler, previewMarker, type Backend } from '../handler.ts';
+import { createHandler, DEFAULT_ALLOWED_ORIGINS, parseAllowedOrigins, previewMarker, type Backend } from '../handler.ts';
 
 const A = { id: '11111111-1111-1111-1111-111111111111', token: 'token-for-A-1234' };
 const B = { id: '22222222-2222-2222-2222-222222222222', token: 'token-for-B-5678' };
@@ -125,4 +125,45 @@ test("POST {action:'url'} behaves like GET", async () => {
   assert.equal(ok.status, 200);
   assert.equal((await handler(post({ action: 'url', token: 'wrong-token-9999' }))).status, 404);
   assert.equal((await handler(post({ action: 'url' }))).status, 404);
+});
+
+const withOrigin = (origin: string, init: RequestInit & { url?: string } = {}) =>
+  new Request(init.url ?? 'https://f/design-preview', { method: init.method ?? 'POST', headers: { origin }, body: init.body });
+
+test('CORS: production and local-dev origins are allowed and echoed (no wildcard)', async () => {
+  const { handler } = fake();
+  for (const origin of ['https://shrishti-creation.vercel.app', 'http://localhost:5173', 'http://127.0.0.1:5173', 'http://localhost:4173']) {
+    const pre = await handler(withOrigin(origin, { method: 'OPTIONS' }));
+    assert.equal(pre.status, 204);
+    assert.equal(pre.headers.get('access-control-allow-origin'), origin);
+    assert.equal(pre.headers.get('vary'), 'Origin');
+    const res = await handler(withOrigin(origin, { body: JSON.stringify({ action: 'url', token: A.token }) }));
+    assert.equal(res.headers.get('access-control-allow-origin'), origin);
+  }
+});
+
+test('CORS: other origins are refused with 403 and get no allow-origin header, and no work is done', async () => {
+  const { handler, log } = fake();
+  for (const origin of ['https://evil.example', 'https://shrishti-creation.vercel.app.evil.example', 'http://shrishti-creation.vercel.app', 'https://other-project.vercel.app', 'http://localhost:9999', 'null']) {
+    const pre = await handler(withOrigin(origin, { method: 'OPTIONS' }));
+    assert.equal(pre.status, 403);
+    assert.equal(pre.headers.get('access-control-allow-origin'), null);
+    const res = await handler(withOrigin(origin, { body: JSON.stringify({ token: A.token, projectId: A.id, dataUrl: dataUrl(png) }) }));
+    assert.equal(res.status, 403);
+    assert.equal(res.headers.get('access-control-allow-origin'), null);
+  }
+  assert.equal(log.length, 0);
+});
+
+test('CORS: a request without an Origin header (server tool) is not blocked but still needs a valid token', async () => {
+  const { handler } = fake();
+  assert.equal((await handler(post({ token: 'wrong-token-9999', projectId: A.id, dataUrl: dataUrl(png) }))).status, 404);
+  assert.equal((await handler(post({ token: A.token, projectId: A.id, dataUrl: dataUrl(png) }))).status, 200);
+});
+
+test('ALLOWED_ORIGINS adds exact origins only: no wildcards, junk or paths', () => {
+  const list = parseAllowedOrigins('https://shrishti.example/, https://*.vercel.app, javascript:alert(1), https://a.example/path, ,http://b.example');
+  assert.ok(list.includes('https://shrishti.example') && list.includes('http://b.example'));
+  assert.ok(!list.some((o) => o.includes('*') || o.includes('javascript') || o.includes('/path')));
+  assert.deepEqual(parseAllowedOrigins(undefined), DEFAULT_ALLOWED_ORIGINS);
 });
