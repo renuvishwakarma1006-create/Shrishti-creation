@@ -107,11 +107,19 @@ begin
   ------------------------------------------------------------------ C. simulate 2B inside this transaction
   -- Everything below is rolled back with the rest. Proves the functions keep working once anon has no
   -- table access (i.e. that the function owner bypasses RLS), before 2B is ever applied for real.
-  revoke all on public.design_projects from anon;
-  revoke all on public.design_assets   from anon;
   for r in select policyname, tablename from pg_policies where schemaname='public' and tablename in ('design_projects','design_assets') loop
     execute format('drop policy %I on public.%I', r.policyname, r.tablename);
   end loop;
+  -- C0 is the row-level-security proof: anon still holds its table privileges here, but with RLS on and
+  -- NO policy every row is hidden from a direct query, while the function (owner bypasses RLS) still
+  -- returns the row.
+  set local role anon;
+  select count(1) into v_n from public.design_projects;
+  select count(1) into v_bad from public.get_design_project_by_token(v_legacy.share_token);
+  v_out := v_out || format('%s C0 (simulated 2B) RLS hides every row from a direct anon query (%s rows) yet the function still returns the project (%s row)', case when v_n=0 and v_bad=1 then 'PASS' else 'FAIL' end, v_n, v_bad) || chr(10);
+  reset role;
+  revoke all on public.design_projects from anon;
+  revoke all on public.design_assets   from anon;
   set local role anon;
   begin perform count(1) from public.design_projects; v_s := 'no error';
   exception when others then v_s := sqlstate; end;

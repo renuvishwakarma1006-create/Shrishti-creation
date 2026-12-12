@@ -147,6 +147,19 @@ select public.chk('shape: control characters, quotes and semicolons in a token r
   and public.try($$select * from public.save_design_project('66666666-6666-6666-6666-666666666604', 'abcdefghijklmnopqrstuv''x')$$)='42501:not authorised');
 select public.chk('size cap constant is exactly 20 MiB', (select prosrc like '%> 20971520%' from pg_proc where proname='save_design_project'));
 
+-- ---- SIMILAR TO versus the old anchored regex, for every character 1..1000 appended to a valid stem
+select public.chk('token shape: SIMILAR TO gives the same answer as the old regex for every character 1..1000',
+  (select bool_and((('abcde'||chr(n)) similar to '[A-Za-z0-9_-]{6,80}') = (('abcde'||chr(n)) ~ '^[A-Za-z0-9_-]{6,80}$')) from generate_series(1,1000) n));
+select public.chk('token shape: exactly the 64 intended characters are accepted (A-Z a-z 0-9 hyphen underscore)',
+  (select count(1)=64 and string_agg(chr(n),'' order by n) = '-0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ_abcdefghijklmnopqrstuvwxyz'
+     from generate_series(1,1000) n where ('abcde'||chr(n)) similar to '[A-Za-z0-9_-]{6,80}'));
+select public.chk('token shape: hyphen and underscore accepted anywhere, wildcards never',
+  ('a-b_c-d_e' similar to '[A-Za-z0-9_-]{6,80}') and ('-_-_-_-_' similar to '[A-Za-z0-9_-]{6,80}')
+  and not ('abc%def' similar to '[A-Za-z0-9_-]{6,80}') and not ('abc.def' similar to '[A-Za-z0-9_-]{6,80}')
+  and not ('abc|def1' similar to '[A-Za-z0-9_-]{6,80}') and not ('abc(def)1' similar to '[A-Za-z0-9_-]{6,80}'));
+select public.chk('token shape: length bounds 5/6/80/81 identical to the old regex',
+  (select bool_and((repeat('a',n) similar to '[A-Za-z0-9_-]{6,80}') = (repeat('a',n) ~ '^[A-Za-z0-9_-]{6,80}$')) from generate_series(1,100) n));
+
 -- ============ PHASE 2: apply 2B
 \i ../task2b_lockdown.sql
 insert into storage.objects(bucket_id,name) values ('design-previews','a/preview.png'),('public-assets','logo.png');
