@@ -136,7 +136,8 @@ begin
         document        = coalesce(p_document,        d.document),
         print_selection = coalesce(p_print_selection, d.print_selection),
         notes           = coalesce(p_notes,           d.notes),
-        status          = coalesce(p_status,          d.status)
+        status          = coalesce(p_status,          d.status),
+        updated_at      = now()
       where d.id = p_id
       returning d.id, d.updated_at;
   else
