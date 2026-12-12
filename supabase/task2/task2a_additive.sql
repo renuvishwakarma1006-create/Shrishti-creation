@@ -43,12 +43,34 @@ security definer
 set search_path = ''
 as $$
   select p.id, p.share_token, p.customer_name, p.product_id, p.template_id,
-         p.preview_data_url, p.print_selection, p.notes, p.status,
+         -- Never return the (up to ~2.3 MB) inline base64 image from the lookup: an inline preview
+         -- is reported as the marker 'inline:' and fetched on demand with get_design_preview_by_token.
+         -- 'storage:<path>' markers and legacy https links are returned as they are (tiny).
+         case when p.preview_data_url like 'data:%' then 'inline:' else p.preview_data_url end,
+         p.print_selection, p.notes, p.status,
          p.created_at, p.updated_at
   from public.design_projects p
   where p_token is not null
     and p_token ~ '^[A-Za-z0-9_-]{6,80}$'
     and p.share_token = p_token
+  limit 1;
+$$;
+
+-- Legacy previews stored inline as a data: URL. Returns NULL for any other kind of preview, so it
+-- can only ever hand out an image the project already holds inline.
+create or replace function public.get_design_preview_by_token(p_token text)
+returns text
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select p.preview_data_url
+  from public.design_projects p
+  where p_token is not null
+    and p_token ~ '^[A-Za-z0-9_-]{6,80}$'
+    and p.share_token = p_token
+    and p.preview_data_url like 'data:image/%'
   limit 1;
 $$;
 
@@ -120,6 +142,12 @@ begin
   else
     -- Create. A token (or id) that already belongs to another project looks
     -- exactly like a wrong token.
+    -- New projects need a strong token (the editor makes 22+ chars = 128 bits of crypto randomness).
+    -- Legacy tokens (6-14 chars) are only ever UPDATED above, never created, so they keep working.
+    -- Same generic error as every other token failure.
+    if length(p_token) < 22 then
+      raise exception 'not authorised' using errcode = '42501';
+    end if;
     begin
       return query
         insert into public.design_projects as d
@@ -139,6 +167,8 @@ end;
 $$;
 
 revoke all on function public.get_design_project_by_token(text) from public;
+revoke all on function public.get_design_preview_by_token(text) from public;
 revoke all on function public.save_design_project(uuid, text, text, text, text, jsonb, jsonb, text, text) from public;
 grant execute on function public.get_design_project_by_token(text) to anon, authenticated;
+grant execute on function public.get_design_preview_by_token(text) to anon, authenticated;
 grant execute on function public.save_design_project(uuid, text, text, text, text, jsonb, jsonb, text, text) to anon, authenticated;

@@ -1,0 +1,9 @@
+# Only the settings this repo needs the Supabase CLI to know about.
+#
+# design-preview authorises every call itself: it needs the design's share token AND the matching
+# project id, checked against the database with the service role (see functions/design-preview/handler.ts).
+# JWT verification is OFF for this function because the website may use Supabase's newer
+# `sb_publishable_...` key, which is not a JWT and is rejected by verify_jwt = true. If the live site
+# uses the legacy `anon` JWT key instead, this can be set to true (nothing else changes).
+[functions.design-preview]
+verify_jwt = false

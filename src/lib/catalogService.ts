@@ -638,7 +638,14 @@ async function fetchProjectByToken(token: string): Promise<DesignProject | null>
   if (!row) return local;
   const project = rowToProject(row);
   // The lookup never returns the design document; keep the one this browser already has, if any.
-  return local ? { ...project, document: local.document } : project;
+  return local
+    ? {
+        ...project,
+        document: local.document,
+        // This browser's own inline image is already here, so there is nothing to fetch.
+        previewDataUrl: local.previewDataUrl.startsWith('data:') ? local.previewDataUrl : project.previewDataUrl,
+      }
+    : project;
 }
 
 /* ------------------------------------------------------------------ customer design saving */
@@ -680,9 +687,18 @@ async function uploadPreviewViaFunction(project: DesignProject): Promise<boolean
  * for a fresh, short-lived signed URL by the `design-preview` function. Falls back to the stored
  * value if the function is unreachable.
  */
+/** What `get_design_project_by_token` returns instead of a large inline `data:` preview. */
+const INLINE_PREVIEW_MARKER = 'inline:';
+
 async function resolvePreviewUrl(shareToken: string, stored: string): Promise<string> {
   if (!supabase || !stored || stored.startsWith('data:') || !isValidShareToken(shareToken)) return stored;
   try {
+    // Legacy design whose preview is stored inline: the lookup only reports the marker, and the
+    // image itself is fetched on demand (it can be ~2 MB, so it is never part of the lookup).
+    if (stored === INLINE_PREVIEW_MARKER) {
+      const { data, error } = await supabase.rpc('get_design_preview_by_token', { p_token: shareToken });
+      return !error && typeof data === 'string' && data.startsWith('data:') ? data : '';
+    }
     const { data, error } = await supabase.functions.invoke('design-preview', { body: { action: 'url', token: shareToken } });
     const url = (data as { url?: string } | null)?.url;
     if (!error && url) return url;

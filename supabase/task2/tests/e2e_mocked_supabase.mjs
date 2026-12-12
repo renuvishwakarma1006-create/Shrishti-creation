@@ -28,11 +28,17 @@ async function newPage() {
     calls.push({ m: req.method(), p, body });
     if (p === '/rest/v1/rpc/get_design_project_by_token') {
       const t = body.p_token; const r = tokenRe.test(t) ? rows.find(x => x.share_token === t) : null;
-      if (!r) return reply(200, []); const { document, ...light } = r; return reply(200, [light]);
+      if (!r) return reply(200, []); const { document, ...light } = r;
+      if (light.preview_data_url.startsWith('data:')) light.preview_data_url = 'inline:';   // lookup never returns the base64
+      return reply(200, [light]);
+    }
+    if (p === '/rest/v1/rpc/get_design_preview_by_token') {
+      const r = tokenRe.test(body.p_token) ? rows.find(x => x.share_token === body.p_token) : null;
+      return reply(200, r && r.preview_data_url.startsWith('data:image/') ? r.preview_data_url : null);
     }
     if (p === '/rest/v1/rpc/save_design_project') {
       const b = body; const ex = rows.find(x => x.id === b.p_id);
-      if (!tokenRe.test(b.p_token) || (ex && ex.share_token !== b.p_token) || (!ex && rows.some(x => x.share_token === b.p_token))) return reply(403, { code:'42501', message:'not authorised' });
+      if (!tokenRe.test(b.p_token) || (!ex && b.p_token.length < 22) || (ex && ex.share_token !== b.p_token) || (!ex && rows.some(x => x.share_token === b.p_token))) return reply(403, { code:'42501', message:'not authorised' });
       const map = { customer_name:'p_customer_name', product_id:'p_product_id', template_id:'p_template_id', document:'p_document', print_selection:'p_print_selection', notes:'p_notes', status:'p_status' };
       if (ex) { for (const [c,a] of Object.entries(map)) if (b[a] !== null && b[a] !== undefined) ex[c] = b[a]; ex.updated_at = new Date().toISOString(); }
       else rows.push({ id:b.p_id, share_token:b.p_token, customer_name:b.p_customer_name??'', product_id:b.p_product_id??'', template_id:b.p_template_id??'', preview_data_url:'', document:b.p_document??{}, print_selection:b.p_print_selection??{}, notes:b.p_notes??'', status:b.p_status??'draft', created_at:new Date().toISOString(), updated_at:new Date().toISOString() });
@@ -71,7 +77,7 @@ ok('all 21 legacy preview links render in a fresh browser (data:, expired https,
   await page.context().close(); }
 { const page = await newPage(); calls.length = 0;
   await page.goto(`http://localhost:4599/#/preview/${rows[0].share_token}`); await page.waitForSelector('img[alt="Customised design preview"]');
-  ok('data: preview needs no function call and uses the token RPC', calls.every(c => c.p !== '/functions/v1/design-preview') && rpcCalls('get_design_project_by_token').length === 1 && rpcCalls('get_design_project_by_token')[0].body.p_token === rows[0].share_token);
+  ok('inline preview: lookup RPC + on-demand preview RPC, no Edge Function call', calls.every(c => c.p !== '/functions/v1/design-preview') && rpcCalls('get_design_project_by_token').length === 1 && rpcCalls('get_design_preview_by_token').length === 1 && rpcCalls('get_design_preview_by_token')[0].body.p_token === rows[0].share_token);
   await page.context().close(); }
 
 // 3. bad tokens
@@ -92,6 +98,7 @@ for (const [label, tok] of [['unknown', 'nosuchtoken-xyz'], ['malformed', 'a%20b
   await page.waitForTimeout(2500);
   console.log('  body:', (await page.locator('body').innerText()).replace(/\s+/g,' ').slice(0,0));
   const save = rpcCalls('save_design_project')[0];
+  ok('legacy short token: enquiry update accepted (legacy token preserved)', rows[2].share_token.length < 22 && rows[2].customer_name === 'Asha' && rows[2].status === 'ready');
   ok('enquiry: save_design_project called with id + token', !!save && save.body.p_id === r.id && save.body.p_token === r.share_token);
   ok('enquiry: document is null (never resent)', !!save && save.body.p_document === null);
   ok('enquiry: only name/notes/print selection/status sent', !!save && save.body.p_product_id === null && save.body.p_template_id === null && save.body.p_customer_name === 'Asha' && save.body.p_status === 'ready');

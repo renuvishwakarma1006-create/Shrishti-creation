@@ -8,7 +8,8 @@
 // Every call must carry the design's share token; see handler.ts for the full rules.
 //
 // Deploy (only after the 2A SQL is applied):  supabase functions deploy design-preview
-// (keep JWT verification ON: the website calls it with its publishable key via supabase.functions.invoke)
+// JWT verification is set per supabase/config.toml (see the note there): the function does its own
+// share-token + project-id authorisation either way.
 
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { createHandler, type Backend } from './handler.ts';
@@ -47,6 +48,12 @@ const backend: Backend = {
     if (error) throw new Error(`asset record failed: ${error.message}`);
   },
   async sign(path, seconds) {
+    // Signing a missing object would still return a URL that 404s, so confirm the file exists first.
+    const slash = path.lastIndexOf('/');
+    const { data: found, error: listError } = await db.storage
+      .from(BUCKET)
+      .list(path.slice(0, slash), { limit: 1, search: path.slice(slash + 1) });
+    if (listError || !found?.some((entry) => entry.name === path.slice(slash + 1))) return null;
     const { data, error } = await db.storage.from(BUCKET).createSignedUrl(path, seconds);
     if (error || !data?.signedUrl) return null;
     return data.signedUrl;
