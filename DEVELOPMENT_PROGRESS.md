@@ -15,7 +15,7 @@ Last updated: 2026-12-13 · Work branch: `claude/nifty-newton-ven6wg` (= `founda
 | 3 | Per-page SEO (title/description/canonical/OG/JSON-LD), sitemap, robots | ✅ 201 indexable pages, 0 duplicates |
 | 4 | Migration 001 (privilege hardening + settings seed) + rollback | ✅ written, tested on scratch Postgres, **not applied** |
 | 5 | Requirement requests R1–R10 | ✅ written |
-| 6 | `submit-enquiry` Edge Function (validation, caps, honeypot, share-token check, per-phone + global throttle) | ✅ code + 9 handler tests pass · ⏳ **not deployed to live** (needs approval) |
+| 6 | `submit-enquiry` Edge Function (validation, caps, honeypot, share-token check, per-phone + global throttle; name and phone optional because the live form does not require them) | ✅ 33 handler tests · ✅ **DEPLOYED to live Supabase 2026-12-13 (v1, verify_jwt off) with owner approval** · ⏳ live end-to-end test pending (sandbox cannot reach supabase.co; needs one test enquiry) |
 | 7 | Frontend uses `submit-enquiry`, falls back to direct insert only if the function is unreachable; refusals (400/429/403) are shown, never bypassed; hidden honeypot field | ✅ tested with mocked Supabase (25/25) · ⏳ real function not yet exercised against live |
 | 8 | Migration 002 (enquiry insert policy becomes studio-only) + rollback | ✅ tested on scratch Postgres · ⏳ **not applied**; apply ONLY after #6 deployed AND #7 live |
 | 9 | Catalogue: `?q=` shareable search, multi-word search incl. category name, "Show more" paging (24), visible breadcrumbs + BreadcrumbList JSON-LD | ✅ browser-tested (sample mode, 182 products) |

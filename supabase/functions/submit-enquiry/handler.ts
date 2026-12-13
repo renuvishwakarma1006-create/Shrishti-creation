@@ -99,8 +99,11 @@ export function cleanPreviewUrl(value: unknown): string | null {
 export type Parsed = { ok: true; row: Omit<EnquiryRow, 'id' | 'created_at'>; projectId: string | null; token: string | null } | { ok: false; error: string };
 
 export function parseEnquiry(body: Record<string, unknown>): Parsed {
+  // The enquiry form does not require a name or phone (3 of 5 live enquiries have no phone), so both are optional;
+  // when a phone IS given it must be valid.
   const name = text(body.customerName, 80);
-  const phone = cleanPhone(body.customerPhone);
+  const rawPhone = typeof body.customerPhone === 'string' ? body.customerPhone.trim() : body.customerPhone;
+  const phone = rawPhone === undefined || rawPhone === null || rawPhone === '' ? '' : cleanPhone(rawPhone);
   const productId = text(body.productId, 64);
   const productName = text(body.productName, 200);
   const templateName = text(body.templateName, 200);
@@ -108,8 +111,8 @@ export function parseEnquiry(body: Record<string, unknown>): Parsed {
   const notes = text(body.notes, 2000, true);
   const previewUrl = cleanPreviewUrl(body.previewUrl);
 
-  if (!name) return { ok: false, error: 'Please enter your name.' };
-  if (!phone) return { ok: false, error: 'Please enter a valid phone number (10 to 15 digits).' };
+  if (name === null) return { ok: false, error: 'Your name is too long (80 characters maximum).' };
+  if (phone === null) return { ok: false, error: 'Please enter a valid phone number (10 to 15 digits) or leave it empty.' };
   if (productId === null || productName === null || templateName === null || quantity === null) return { ok: false, error: 'Some details are too long or invalid.' };
   if (notes === null) return { ok: false, error: 'Notes are too long (2000 characters maximum).' };
   if (previewUrl === null) return { ok: false, error: 'Invalid preview link.' };
@@ -193,7 +196,8 @@ export function createHandler(backend: Backend, allowedOrigins: string[] = DEFAU
       if (!parsed.ok) return json({ error: parsed.error }, 400);
 
       const since = new Date(now() - WINDOW_MS).toISOString();
-      const [byPhone, total] = await Promise.all([backend.countSince(since, parsed.row.customer_phone), backend.countSince(since)]);
+      const phone = parsed.row.customer_phone;
+      const [byPhone, total] = await Promise.all([phone ? backend.countSince(since, phone) : Promise.resolve(0), backend.countSince(since)]);
       if (byPhone >= MAX_PER_PHONE || total >= MAX_GLOBAL) {
         return json({ error: 'Too many enquiries just now. Please wait a few minutes or message us on WhatsApp.' }, 429);
       }
@@ -209,7 +213,7 @@ export function createHandler(backend: Backend, allowedOrigins: string[] = DEFAU
       await backend.insert(row);
       // The enquiry is already stored; the acknowledgement can never make the request fail.
       let ack: 'sent' | 'not-configured' | 'failed' = 'not-configured';
-      if (backend.acknowledge) {
+      if (backend.acknowledge && row.customer_phone) {
         try {
           ack = await backend.acknowledge(row);
         } catch {

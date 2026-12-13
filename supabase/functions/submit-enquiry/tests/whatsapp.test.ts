@@ -1,4 +1,4 @@
-// Run with:  node --experimental-strip-types --test supabase/functions/_shared/tests/whatsapp.test.ts
+// Run with:  node --experimental-strip-types --test supabase/functions/submit-enquiry/tests/whatsapp.test.ts
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { toWhatsappNumber, buildAckText, buildPayload, sendAck, configFromEnv } from '../whatsapp.ts';

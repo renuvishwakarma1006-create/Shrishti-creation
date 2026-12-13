@@ -45,7 +45,7 @@ test('links the design only when project id and token both match', async () => {
 
 test('rejects bad input without storing', async () => {
   const cases: Record<string, unknown>[] = [
-    { ...valid, customerName: '' }, { ...valid, customerName: 'x'.repeat(81) }, { ...valid, customerPhone: '123' },
+    { ...valid, customerName: 'x'.repeat(81) }, { ...valid, customerPhone: '123' },
     { ...valid, customerPhone: 'abcdefghij' }, { ...valid, notes: 'n'.repeat(2001) }, { ...valid, previewUrl: 'javascript:alert(1)' },
     { ...valid, previewUrl: '//evil.example/x' }, { ...valid, printOptions: 'nope' }, { ...valid, printOptions: Array(21).fill({ label: 'a', value: 'b' }) },
     { ...valid, productName: 5 },
@@ -121,4 +121,22 @@ test('honeypot and throttled requests never trigger an acknowledgement', async (
   let sent = 0; const b: Backend = { async projectMatches() { return false; }, async countSince() { return 99; }, async insert() {}, async acknowledge() { sent++; return 'sent'; } };
   await createHandler(b)(post({ ...valid, website: 'bot' })); await createHandler(b)(post(valid));
   assert.equal(sent, 0);
+});
+
+test('name and phone are optional (the live form does not require them) but validated when given', async () => {
+  const { handler, inserted } = fake();
+  const res = await handler(post({ ...valid, customerName: '', customerPhone: '' }));
+  assert.equal(res.status, 200);
+  assert.equal(inserted[0].customer_name, ''); assert.equal(inserted[0].customer_phone, '');
+  const none = fake(); assert.equal((await none.handler(post({ ...valid, customerName: undefined, customerPhone: undefined }))).status, 200);
+  assert.equal((await fake().handler(post({ ...valid, customerPhone: '12' }))).status, 400);
+});
+
+test('no phone: no acknowledgement attempt and no per-phone throttle, global throttle still applies', async () => {
+  let acked = 0; const rows: EnquiryRow[] = [];
+  const b: Backend = { async projectMatches() { return false; }, async countSince(_s, phone) { return phone ? 99 : 0; }, async insert(r) { rows.push(r); }, async acknowledge() { acked++; return 'sent'; } };
+  const res = await createHandler(b)(post({ ...valid, customerPhone: '' }));
+  assert.equal(res.status, 200); assert.equal(acked, 0); assert.equal(rows.length, 1);
+  const g: Backend = { async projectMatches() { return false; }, async countSince() { return MAX_GLOBAL; }, async insert() {} };
+  assert.equal((await createHandler(g)(post({ ...valid, customerPhone: '' }))).status, 429);
 });

@@ -6,9 +6,9 @@
 // refuses everything unless the caller presents the shared secret INTERNAL_FUNCTION_SECRET in the
 // `x-internal-secret` header. With no secret configured it is closed (503). It has no CORS headers at all.
 //
-// Secrets: INTERNAL_FUNCTION_SECRET, plus the WhatsApp secrets listed in ../_shared/whatsapp.ts
+// Secrets: INTERNAL_FUNCTION_SECRET, plus the WhatsApp secrets listed in ../submit-enquiry/whatsapp.ts
 // Deploy:  supabase functions deploy whatsapp-ack --no-verify-jwt
-import { configFromEnv, sendAck } from '../_shared/whatsapp.ts';
+import { configFromEnv, sendAck } from '../submit-enquiry/whatsapp.ts';
 
 function json(value: unknown, status = 200): Response {
   return new Response(JSON.stringify(value), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });

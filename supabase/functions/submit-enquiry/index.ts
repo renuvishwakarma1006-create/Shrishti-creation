@@ -6,7 +6,7 @@
 //
 // Deploy:  supabase functions deploy submit-enquiry     (verify_jwt = false, see supabase/config.toml)
 import { createClient } from 'npm:@supabase/supabase-js@2';
-import { configFromEnv, sendAck } from '../_shared/whatsapp.ts';
+import { configFromEnv, sendAck } from './whatsapp.ts';
 import { createHandler, parseAllowedOrigins, type Backend } from './handler.ts';
 
 const url = Deno.env.get('SUPABASE_URL');
