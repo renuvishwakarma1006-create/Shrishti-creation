@@ -1,6 +1,11 @@
 User-agent: *
 Allow: /
 Disallow: /admin
+Disallow: /reset-password
+Disallow: /forgot-password
+Disallow: /account
+Disallow: /signup
+Disallow: /login
 Disallow: /editor/
 Disallow: /preview/
 Disallow: /enquiry/

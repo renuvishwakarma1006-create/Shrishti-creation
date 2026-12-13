@@ -2,6 +2,7 @@ import { Suspense, lazy } from 'react';
 import { CatalogProvider, findCategory, findProduct, findTemplate, useCatalog } from '@/lib/store';
 import { BUSINESS_ADDRESS, PUBLISH_LOCAL_SEO, SITE_URL, useSeo, type SeoInput } from '@/lib/seo';
 import { RouterProvider, useRouter } from '@/lib/router';
+import { AuthProvider } from '@/lib/auth';
 import { Layout } from '@/components/layout';
 import { Container, Spinner } from '@/components/ui';
 
@@ -25,6 +26,11 @@ const EditorPage = lazy(() => import('@/pages/EditorPage'));
 const EnquiryPage = lazy(() => import('@/pages/EnquiryPage'));
 const PreviewPage = lazy(() => import('@/pages/PreviewPage'));
 const AdminPage = lazy(() => import('@/pages/AdminPage'));
+const LoginPage = lazy(() => import('@/pages/AuthPages').then((m) => ({ default: m.LoginPage })));
+const SignupPage = lazy(() => import('@/pages/AuthPages').then((m) => ({ default: m.SignupPage })));
+const ForgotPasswordPage = lazy(() => import('@/pages/AuthPages').then((m) => ({ default: m.ForgotPasswordPage })));
+const ResetPasswordPage = lazy(() => import('@/pages/AuthPages').then((m) => ({ default: m.ResetPasswordPage })));
+const AccountPage = lazy(() => import('@/pages/AuthPages').then((m) => ({ default: m.AccountPage })));
 
 /**
  * Route table. Every marketing page renders inside the shared `<Layout>`; the design editor,
@@ -90,6 +96,16 @@ function renderPage(root: string | undefined, child: string | undefined) {
       return <PrivacyPage />;
     case 'terms':
       return <TermsPage />;
+    case 'login':
+      return <LoginPage />;
+    case 'signup':
+      return <SignupPage />;
+    case 'forgot-password':
+      return <ForgotPasswordPage />;
+    case 'reset-password':
+      return <ResetPasswordPage />;
+    case 'account':
+      return <AccountPage />;
     default:
       return <NotFound />;
   }
@@ -186,6 +202,8 @@ function RouteSeo() {
     seo = template
       ? { title: `${template.name} template`, description: `Customise the ${template.name} template online and send it to Shrishti Creation Point for printing.`, path, image: template.previewImage }
       : { title: 'Template not found', description: 'This template is not available.', noindex: true };
+  } else if (root === 'login' || root === 'signup' || root === 'forgot-password' || root === 'reset-password' || root === 'account') {
+    seo = { title: root === 'login' ? 'Log in' : root === 'signup' ? 'Create an account' : 'Your account', description: 'Customer account for Shrishti Creation Point.', noindex: true };
   } else if (root === 'preview' || root === 'enquiry' || root === 'editor' || root === 'admin') {
     seo = { title: root === 'admin' ? 'Studio' : 'Your design', description: 'Private design page.', noindex: true };
   } else if (root && STATIC_SEO[root] && !child) {
@@ -226,10 +244,12 @@ function NotFound() {
 function App() {
   return (
     <RouterProvider>
-      <CatalogProvider>
-        <RouteSeo />
-        <Routes />
-      </CatalogProvider>
+      <AuthProvider>
+        <CatalogProvider>
+          <RouteSeo />
+          <Routes />
+        </CatalogProvider>
+      </AuthProvider>
     </RouterProvider>
   );
 }

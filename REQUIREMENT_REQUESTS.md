@@ -62,6 +62,17 @@ Legend: 💲 = paid/usage-based · 🆓 = free. "Plan" facts change; confirm on 
 
 ### R7a — Business location: ✅ CONFIRMED by owner (Shri Nagar Colony, Shujalpur Mandi, Madhya Pradesh 465333). Local SEO enabled on the dev branch. Still useful for a Google Business Profile (R10): service-area towns, if any beyond Shujalpur.
 
+## R11 — Supabase Auth settings for customer accounts  🆓 (you change them in the dashboard; I cannot)
+Customer sign up / login is built and tested on the dev branch. To make it work on the live site you need to set these in **Supabase dashboard → project `qpexxmnkdcfgsfonjilz` → Authentication** (menu names can differ slightly):
+1. **URL Configuration → Site URL:** `https://shrishti-creation.vercel.app`
+2. **URL Configuration → Redirect URLs → Add:** `https://shrishti-creation.vercel.app/**` and, if you want to test previews, `https://*-shrishti-creation-point.vercel.app/**`. Without this, confirmation and reset emails send people to the wrong page.
+3. **Sign In / Providers → Email:** keep **Email** enabled and **Confirm email ON** (recommended; the site handles both settings).
+4. **Password length:** set the minimum to **8** (the site already enforces 8 + a letter + a number).
+5. Email delivery: Supabase's built-in sender is heavily rate-limited, fine for testing only; see R3 (custom SMTP) before real customers.
+6. Optional, free: **Attack Protection → CAPTCHA** (Cloudflare Turnstile or hCaptcha). Tell me if you enable it and I will add the widget (needs the site key).
+7. R4 (leaked-password protection) applies here too.
+What stays blocked without 1–2: confirmation and password-reset links will not return customers to the site correctly. Studio admin login is unaffected.
+
 ## R8 — Video-editing studio (new scope)  decision needed
 - **Options:** (a) **In-browser** editor (trim, text, music, export) using open-source ffmpeg.wasm — 🆓, no server cost, limited by user device; (b) **server rendering** (e.g. Shotstack/Creatomate) — 💲 per minute rendered, better for heavy/long videos.
 - **Storage:** video needs Supabase Storage space; free plan has small per-file limits — check **Project Settings → Billing**. https://supabase.com/pricing
