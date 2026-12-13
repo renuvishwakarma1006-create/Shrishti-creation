@@ -87,3 +87,6 @@ Search, Design/Video filter, 'Explore by type' tiles, category chips, favourites
 
 ## Pro-style templates with photo slots (round 2)
 18 new design templates (3 certificates, birthday/wedding/invitation photo cards, polaroid and moodboard collages, thank-you, recipe, fashion, monogram logo, 2 resumes, presentation title, subscribe banner, menu, portfolio cover) and 9 new video templates (travel, vlog, subscribe, memories, property, product promo, lesson, business intro, congrats). Photo slots are tinted frames; 'Upload your photo' fills the slot with the customer's image (verified, also with a rotated slot). Library page gained Certificate / Photo / Resume tiles. All artwork original; no Canva content copied. Total: 46 design + 39 video templates.
+
+## Demo build
+VITE_DEMO=1 keeps the address in memory (src/lib/router.tsx) so the app can run inside an embedded page; used for the Claude artifact demo. Production behaviour unchanged.

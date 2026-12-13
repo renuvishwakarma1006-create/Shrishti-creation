@@ -17,16 +17,22 @@ export type RouterValue = {
 
 const RouterContext = createContext<RouterValue | null>(null);
 
+/** Demo builds (VITE_DEMO=1) keep the address in memory so the app works inside an embedded page. */
+const DEMO = import.meta.env.VITE_DEMO === '1';
+let demoLocation = { path: '/', search: '' };
+
 const normalise = (to: string) => (to.startsWith('/') ? to : `/${to}`);
 
 /** Rewrites an old `/#/path?query` address to `/path?query` without adding a history entry. */
 function migrateLegacyHash(): void {
+  if (DEMO) return;
   const { hash } = window.location;
   if (!hash.startsWith('#/')) return;
   window.history.replaceState(null, '', normalise(hash.slice(1)));
 }
 
 function readLocation(): { path: string; query: URLSearchParams } {
+  if (DEMO) return { path: demoLocation.path, query: new URLSearchParams(demoLocation.search) };
   const raw = window.location.pathname.replace(/\/{2,}/g, '/');
   const path = raw.length > 1 ? raw.replace(/\/+$/, '') : '/';
   return { path: path || '/', query: new URLSearchParams(window.location.search) };
@@ -53,6 +59,13 @@ export function RouterProvider({ children }: { children: ReactNode }) {
 
   const navigate = useCallback((to: string, options?: { replace?: boolean }) => {
     const next = normalise(to);
+    if (DEMO) {
+      const [pathPart, searchPart = ''] = next.split('?');
+      demoLocation = { path: pathPart.length > 1 ? pathPart.replace(/\/+$/, '') : '/', search: searchPart ? `?${searchPart}` : '' };
+      setLocation(readLocation());
+      window.scrollTo({ top: 0, behavior: 'auto' });
+      return;
+    }
     const current = `${window.location.pathname}${window.location.search}`;
     if (next !== current) {
       if (options?.replace) window.history.replaceState(null, '', next);
