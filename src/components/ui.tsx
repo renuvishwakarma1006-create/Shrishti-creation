@@ -27,7 +27,7 @@ export function Eyebrow({ children, light = false }: { children: ReactNode; ligh
 
 /** Three-point reminder shown on browsing pages so first-time visitors always know the next step. */
 export function StepGuide({ current }: { current?: number }) {
-  const steps = ['Choose a product', 'Customise a template', 'Send on WhatsApp'];
+  const steps = ['Choose a service', 'Share your brief', 'Receive a quotation'];
   return (
     <ol className="grid gap-3 sm:grid-cols-3">
       {steps.map((label, index) => {

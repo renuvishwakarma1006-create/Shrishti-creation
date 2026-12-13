@@ -7,11 +7,10 @@ import {
   categoryName,
   findCategory,
   findProduct,
-  templatesForProduct,
   useCatalog,
 } from '@/lib/store';
 import { Breadcrumbs, Button, Container, EmptyState, Eyebrow, LinkButton, Section, Select, StepGuide } from '@/components/ui';
-import { CategoryTile, ProductCard, TemplateCard } from '@/components/cards';
+import { CategoryTile, ProductCard } from '@/components/cards';
 import { whatsappLink } from '@/lib/whatsapp';
 
 function PageHeader({ eyebrow, title, accent, children }: { eyebrow: string; title: string; accent?: string; children?: React.ReactNode }) {
@@ -281,7 +280,6 @@ export function ProductDetailPage() {
 
   const settings = database.settings;
   const category = findCategory(database, product.categoryId);
-  const templates = templatesForProduct(database, product.id);
   const related = activeProducts(database)
     .filter((item) => item.categoryId === product.categoryId && item.id !== product.id)
     .slice(0, 4);
@@ -379,38 +377,10 @@ export function ProductDetailPage() {
               {product.description} Share your requirement and we will recommend the best format{isDigital ? '' : ', paper and finish'} for your brief.
             </p>
 
-            {templates.length > 0 ? (
-              <div className="mt-8 rounded-2xl border border-[#ebe5de] bg-[#faf8f5] p-5">
-                <div className="flex items-center justify-between gap-3">
-                  <p className="detail-label">Start with a template</p>
-                  <span className="text-[10px] font-semibold text-[#99999e]">{templates.length} direction{templates.length === 1 ? '' : 's'}</span>
-                </div>
-                <div className="mt-4 grid gap-4 sm:grid-cols-2">
-                  {templates.slice(0, 2).map((template) => (
-                    <TemplateCard key={template.id} template={template} productName={product.name} />
-                  ))}
-                </div>
-                <LinkButton variant="dark" href={`/templates?product=${product.id}`} className="mt-5 w-full justify-center">
-                  <Layers size={15} /> See all templates for this product
-                </LinkButton>
-              </div>
-            ) : null}
-
             <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-              {templates[0] ? (
-                <LinkButton variant="coral" href={`/editor/${templates[0].id}`} className="justify-center">
-                  <Sparkles size={15} /> Start Designing
-                </LinkButton>
-              ) : null}
-              {templates[0] ? (
-                <LinkButton variant="dark" href={`/templates?product=${product.id}`} className="justify-center">
-                  <Layers size={15} /> Customize Design
-                </LinkButton>
-              ) : (
-                <LinkButton variant="dark" href={`/templates?product=${product.id}`} className="justify-center">
-                  <Layers size={15} /> Browse templates
-                </LinkButton>
-              )}
+              <LinkButton variant="coral" href={`/quote?product=${product.id}`} className="justify-center">
+                <Sparkles size={15} /> Request a quote
+              </LinkButton>
               <LinkButton variant="outline" href={whatsappLink(settings, enquiryMessage)} external className="justify-center">
                 Enquire on WhatsApp <ArrowUpRight size={15} />
               </LinkButton>

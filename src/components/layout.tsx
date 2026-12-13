@@ -1,7 +1,7 @@
 import { useAuth } from '@/lib/auth';
 import { useDepthMotion } from '@/components/Motion3D';
 import { useEffect, useState, type ReactNode } from 'react';
-import { ArrowUpRight, Film, Home, Images, Info, Instagram, Layers, Mail, MapPin, Menu, MessageCircle, PenTool, Phone, Sparkles, UserRound, X } from 'lucide-react';
+import { ArrowUpRight, Home, Images, Info, Instagram, Layers, Mail, MapPin, Menu, MessageCircle, Phone, Sparkles, UserRound, X } from 'lucide-react';
 import { Link, useRouter } from '@/lib/router';
 import { useCatalog } from '@/lib/store';
 import { navigation } from '@/data/site';
@@ -13,11 +13,8 @@ import type { WebsiteSettings } from '@/lib/types';
 
 const navIcons: Record<string, typeof Home> = {
   '/': Home,
-  '/products': Layers,
-  '/categories': Sparkles,
-  '/templates': PenTool,
-  '/template-library': PenTool,
-  '/video-studio': Film,
+  '/services': Layers,
+  '/quote': Sparkles,
   '/portfolio': Images,
   '/about': Info,
   '/contact': Phone,
@@ -55,8 +52,8 @@ function Header() {
         </nav>
 
         <div className="hidden items-center gap-3 sm:flex">
-          <Link to="/templates" className="button-coral px-5 py-3">
-            <Sparkles size={15} /> Start designing
+          <Link to="/quote" className="button-coral px-5 py-3">
+            <Sparkles size={15} /> Request a quote
           </Link>
           <a
             href={whatsappLink(settings, 'Hello Shrishti Creation Point, I would like to start a design project.')}
@@ -96,11 +93,11 @@ function Header() {
 
       {open ? (
         <div className="border-t border-[#ebe7e1] bg-[#fbfaf8] px-5 py-5 lg:hidden">
-          <Link to="/templates" className="button-coral w-full justify-center">
-            <Sparkles size={15} /> Start designing
+          <Link to="/quote" className="button-coral w-full justify-center">
+            <Sparkles size={15} /> Request a quote
           </Link>
           <p className="mt-3 text-center text-[11px] font-semibold text-[#99999e]">
-            New here? Pick a template and make it yours — no login needed.
+            New here? Tell us what you need — no login needed.
           </p>
 
           <div className="mt-5 flex flex-col gap-1">

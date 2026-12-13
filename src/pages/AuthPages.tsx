@@ -25,8 +25,8 @@ function AuthShell({ title, intro, children, footer }: { title: string; intro?: 
 
 function Unavailable() {
   return (
-    <AuthShell title="Accounts are not available here" intro="Customer accounts need the live studio database. You can still browse, design and send an enquiry without an account.">
-      <Link to="/templates" className="button-coral w-full justify-center"><Sparkles size={15} /> Start designing</Link>
+    <AuthShell title="Accounts are not available here" intro="Customer accounts need the live studio database. You can still browse services and send an enquiry without an account.">
+      <Link to="/services" className="button-coral w-full justify-center"><Sparkles size={15} /> Browse services</Link>
     </AuthShell>
   );
 }

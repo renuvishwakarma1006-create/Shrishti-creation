@@ -93,7 +93,6 @@ export function AboutPage() {
   const stats = [
     { label: 'Design categories', value: String(database.categories.length) },
     { label: 'Services listed', value: String(activeProducts(database).length) },
-    { label: 'Editable templates', value: String(database.templates.filter((t) => t.status === 'active').length) },
   ];
 
   return (
@@ -328,7 +327,7 @@ export function PrivacyPage() {
   const { database } = useCatalog();
   const settings = database.settings;
   const sections = [
-    { title: 'What we collect', body: 'When you send an enquiry we receive the details you choose to share — your name, phone number, the product you are interested in, your printing preferences and any notes. If you customise a template, the design you create is stored so it can be reopened.' },
+    { title: 'What we collect', body: 'When you send an enquiry we receive the details you choose to share — your name, phone number, the product you are interested in, your printing preferences and any notes. If you connect your Canva account, we store your Canva connection (tokens encrypted on our server) and the links to designs you choose to save, until you disconnect.' },
     { title: 'Why we collect it', body: 'Only to prepare your quotation, produce your design and printing, and reply to you. We do not build advertising profiles and we do not sell your information.' },
     { title: 'How it is stored', body: 'Enquiries and saved designs are stored in our studio database. Design previews are kept in a private storage bucket and shared only through a link you send us. No payment information is ever collected, because there is no online checkout.' },
     { title: 'Sharing', body: 'We do not share your details with third parties, except where a printer or courier needs the minimum information required to complete your job — and only for that job.' },
@@ -366,7 +365,7 @@ export function TermsPage() {
   const settings = database.settings;
   const sections = [
     { title: 'Quotations, not prices', body: 'This website shows services and options, not fixed prices. Every job is quoted individually on WhatsApp after we understand the size, material, finish and quantity. A quotation is valid for the period stated in it.' },
-    { title: 'Design work', body: 'When you customise one of our templates you are licensing that direction for your own use. The studio master template is never changed. Original artwork created specifically for you is prepared as agreed in your quotation.' },
+    { title: 'Design work', body: 'Designs you create in Canva remain subject to the terms of Canva itself and licences. Original artwork created specifically for you is prepared as agreed in your quotation.' },
     { title: 'Your content and approvals', body: 'You confirm that any text, images and logos you supply are yours to use. Nothing is printed until you approve the proof. Please check spelling, dates and numbers carefully on the proof — approvals are taken as final.' },
     { title: 'Reasonable variation', body: 'Printed colour can vary slightly between screens, machines and paper stocks. Small variations in trim and finish are normal in printing and are not treated as defects.' },
     { title: 'Payments and delivery', body: 'Payment terms, advance amounts and delivery or pick-up arrangements are agreed in your quotation. Local work is usually collected from the studio; other locations are confirmed individually.' },
