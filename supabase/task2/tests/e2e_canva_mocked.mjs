@@ -45,6 +45,14 @@ async function newPage() {
       if (state.rest === 'pending') return reply(404, { code: '42P01', message: 'relation "public.orders" does not exist' });
       return reply(200, p.endsWith('orders') ? [{ id: 'o1', service_title: 'Wedding card', status: 'awaiting_customer_approval', quantity: '500', amount: null, created_at: '2026-12-01T00:00:00Z' }] : [{ id: 'e1', product_name: 'Visiting card', status: 'quoted', quantity: '', created_at: '2026-12-02T00:00:00Z' }]);
     }
+    if (state.rest === 'pending' && /^\/rest\/v1\/(quotations|order_status_history|canva_designs|customer_files)$/.test(p)) return reply(404, { code: '42P01', message: 'relation does not exist' });
+    if (p === '/rest/v1/quotations' && req.method() === 'GET') return reply(200, [{ id: 'q1', service_title: 'Wedding card', total_amount: 1350, base_amount: 1000, rush_charge: 200, extra_design_charge: 150, quantity_note: '500 cards', notes: '', status: 'sent', valid_until: null, created_at: '2026-12-03T00:00:00Z' }]);
+    if (p === '/rest/v1/rpc/respond_to_quotation') return reply(200, 'approved');
+    if (p === '/rest/v1/order_status_history') return reply(200, [{ id: 'h1', order_id: 'o1', to_status: 'enquiry_received', created_at: '2026-12-01T00:00:00Z' }]);
+    if (p === '/rest/v1/canva_designs') return reply(200, [{ id: 'd9', title: 'Diwali post', service_id: 'diwali-designs', edit_url: 'https://www.canva.com/design/D9/edit', view_url: '', export_url: '', created_at: '2026-12-04T00:00:00Z' }]);
+    if (p === '/rest/v1/customer_files' && req.method() === 'GET') return reply(200, [{ id: 'f1', path: 'x/logo.png', name: 'logo.png', mime_type: 'image/png', size_bytes: 2048, created_at: '2026-12-04T00:00:00Z' }]);
+    if (p === '/rest/v1/customer_files' && req.method() === 'POST') return reply(201, []);
+    if (p.startsWith('/storage/v1/object/customer-uploads/')) return reply(200, { Key: 'ok' });
     if (p.startsWith('/rest/v1/')) return reply(200, []);
     return reply(404, {});
   });
@@ -55,7 +63,7 @@ const fnCalls = (a) => calls.filter((c) => c.p === '/functions/v1/canva' && c.bo
 
 // 1. not configured -> pending, honest, no connect button
 { state.canva = { configured: false, connected: false }; const page = await newPage();
-  await page.goto(BASE + '/account'); await page.waitForSelector('[data-testid=canva-panel]'); await page.waitForSelector('[data-testid=canva-pending]');
+  await page.goto(BASE + '/account?tab=canva'); await page.waitForSelector('[data-testid=canva-panel]'); await page.waitForSelector('[data-testid=canva-pending]');
   ok('not configured: shows Setup pending and explains the alternative', /setup pending/i.test(await text(page)) && (await page.locator('[data-testid=canva-pending] a[href="/quote"]').count()) === 1);
   ok('not configured: no connect button', (await page.getByRole('button', { name: /connect my canva/i }).count()) === 0);
   ok('requests carry the signed-in session token', fnCalls('status').every((c) => /^Bearer /.test(c.auth ?? '')));
@@ -63,13 +71,13 @@ const fnCalls = (a) => calls.filter((c) => c.p === '/functions/v1/canva' && c.bo
 
 // 2. function not deployed -> same honest state, no error crash
 { state.fnDown = true; const page = await newPage();
-  await page.goto(BASE + '/account'); await page.waitForSelector('[data-testid=canva-pending]');
+  await page.goto(BASE + '/account?tab=canva'); await page.waitForSelector('[data-testid=canva-pending]');
   ok('function not deployed: shows pending (not a crash)', /not switched on/i.test(await text(page)));
   state.fnDown = false; await page.context().close(); }
 
 // 3. configured but not connected -> connect starts the real authorize redirect
 { state.canva = { configured: true, connected: false }; const page = await newPage(); calls.length = 0;
-  await page.goto(BASE + '/account'); await page.getByRole('button', { name: /connect my canva/i }).click();
+  await page.goto(BASE + '/account?tab=canva'); await page.getByRole('button', { name: /connect my canva/i }).click();
   await page.waitForURL(/canva\.com\/api\/oauth\/authorize/, { timeout: 8000 });
   ok('connect redirects to the authorize URL returned by the server', page.url().includes('state=abc') && fnCalls('start').length === 1);
   await page.context().close(); }
@@ -93,7 +101,7 @@ const fnCalls = (a) => calls.filter((c) => c.p === '/functions/v1/canva' && c.bo
 
 // 5. connected: list, open, create, errors, disconnect
 { state.canva = { configured: true, connected: true, displayName: 'Asha' }; const page = await newPage(); calls.length = 0;
-  await page.goto(BASE + '/account'); await page.waitForSelector('li:has-text("Wedding card")');
+  await page.goto(BASE + '/account?tab=canva'); await page.waitForSelector('li:has-text("Wedding card")');
   ok('connected: designs from Canva are listed', (await page.locator('li:has-text("Wedding card")').count()) >= 1 && fnCalls('list-designs').length >= 1);
   ok('connected: Send for printing links to the quote form with the design link', (await page.locator('a[href^="/quote?link=https%3A%2F%2Fwww.canva.com%2Fdesign%2FDAF1"]').count()) === 1);
   const popupPromise = page.waitForEvent('popup');
@@ -118,13 +126,47 @@ const fnCalls = (a) => calls.filter((c) => c.p === '/functions/v1/canva' && c.bo
 
 // 6. orders / enquiries: pending vs ready
 { state.rest = 'pending'; const page = await newPage();
-  await page.goto(BASE + '/account'); await page.waitForSelector('[data-testid=orders-panel]'); await page.waitForTimeout(600);
-  ok('orders/enquiries: honest setup-pending message when the tables do not exist', (await page.locator('[data-testid=orders-panel] >> text=Setup pending').count()) === 1 && (await page.locator('[data-testid=enquiries-panel] >> text=Setup pending').count()) === 1);
+  await page.goto(BASE + '/account?tab=orders'); await page.waitForSelector('[data-testid=orders-panel]'); await page.waitForTimeout(600);
+  ok('orders: honest setup-pending message when the tables do not exist', (await page.locator('[data-testid=orders-panel] >> text=Setup pending').count()) === 1 && (await page.locator('[data-testid=quotations-panel] >> text=Setup pending').count()) === 1);
+  await page.goto(BASE + '/account?tab=enquiries'); await page.waitForSelector('[data-testid=enquiries-panel] >> text=Setup pending');
+  ok('enquiries: honest setup-pending message', true);
   await page.context().close();
   state.rest = 'ready'; const page2 = await newPage();
-  await page2.goto(BASE + '/account'); await page2.waitForSelector('text=Awaiting customer approval'); await page2.waitForSelector('text=Quoted');
-  ok('orders/enquiries: rows and status labels shown', (await page2.locator('[data-testid=orders-panel]').innerText()).includes('Wedding card') && /quoted/i.test(await page2.locator('[data-testid=enquiries-panel]').innerText()) && /Visiting card/.test(await page2.locator('[data-testid=enquiries-panel]').innerText()));
+  await page2.goto(BASE + '/account?tab=orders'); await page2.waitForSelector('text=Awaiting customer approval');
+  ok('orders: rows, 9-step tracker and status label shown', (await page2.locator('[data-testid=orders-panel]').innerText()).includes('Wedding card') && (await page2.locator('ol[aria-label="Order progress"] li').count()) === 8 && (await page2.locator('ol[aria-label="Order progress"] li[aria-current=step]').innerText()).includes('Awaiting customer approval'));
+  ok('order status history shown from the history table', /Enquiry received/.test(await page2.locator('[data-testid=orders-panel]').innerText()));
+  await page2.goto(BASE + '/account?tab=enquiries'); await page2.waitForSelector('text=Quoted');
+  ok('enquiries: rows and status labels shown', /Visiting card/.test(await page2.locator('[data-testid=enquiries-panel]').innerText()));
   await page2.context().close(); }
+
+// 6b. quotation approval goes through the respond_to_quotation function only
+{ state.rest = 'ready'; const page = await newPage(); calls.length = 0;
+  await page.goto(BASE + '/account?tab=orders'); await page.waitForSelector('[data-testid=quotations-panel] >> text=\u20b91,350');
+  ok('quotation shows the total with rush and extra design charges', /Rush/.test(await page.locator('[data-testid=quotations-panel]').innerText()) && /Extra design/.test(await page.locator('[data-testid=quotations-panel]').innerText()));
+  await page.getByRole('button', { name: /approve quotation/i }).click(); await page.waitForSelector('text=Quotation approved');
+  const rpc = calls.find((c) => c.p === '/rest/v1/rpc/respond_to_quotation');
+  ok('approve calls the RPC with the quotation id, never updates the table or order status directly', !!rpc && rpc.body.quotation === 'q1' && rpc.body.accept === true && !calls.some((c) => (c.m === 'PATCH' || c.m === 'PUT') && /quotations|orders/.test(c.p)));
+  await page.context().close(); }
+
+// 6c. my designs, uploads, overview
+{ state.rest = 'ready'; const page = await newPage(); calls.length = 0;
+  await page.goto(BASE + '/account?tab=designs'); await page.waitForSelector('[data-testid=designs-panel] >> text=Diwali post');
+  ok('my designs lists saved designs with Open in Canva (noopener) and Send for printing', (await page.locator('[data-testid=designs-panel] a[href="https://www.canva.com/design/D9/edit"][rel*=noopener]').count()) === 1 && (await page.locator('[data-testid=designs-panel] a[href^="/quote?link="]').count()) === 1);
+  await page.goto(BASE + '/account?tab=files'); await page.waitForSelector('[data-testid=uploads-panel] >> text=logo.png');
+  const input = page.locator('input[type=file]');
+  await input.setInputFiles({ name: 'virus.exe', mimeType: 'application/x-msdownload', buffer: Buffer.from('MZ') });
+  ok('upload: disallowed type rejected in the browser, nothing sent', /Only JPG, PNG, WebP images and PDF/.test(await page.locator('[data-testid=uploads-panel]').innerText()) && !calls.some((c) => c.p.startsWith('/storage/')));
+  await input.setInputFiles({ name: 'big.pdf', mimeType: 'application/pdf', buffer: Buffer.alloc(16 * 1024 * 1024) });
+  ok('upload: file over 15 MB rejected', /larger than 15 MB/.test(await page.locator('[data-testid=uploads-panel]').innerText()) && !calls.some((c) => c.p.startsWith('/storage/')));
+  await input.setInputFiles({ name: 'my photo (1).png', mimeType: 'image/png', buffer: Buffer.from('PNG') }); await page.waitForSelector('text=File uploaded');
+  const up = calls.find((c) => c.p.startsWith('/storage/v1/object/customer-uploads/'));
+  ok('upload: valid file goes to the private bucket under the user folder with a safe name', !!up && /customer-uploads\/00000000-0000-4000-8000-0000000000aa\/[0-9a-f-]{36}-my-photo-1-\.png$/.test(up.p));
+  ok('upload: metadata row registered', calls.some((c) => c.p === '/rest/v1/customer_files' && c.m === 'POST' && c.body.mime_type === 'image/png'));
+  await page.goto(BASE + '/account'); await page.waitForSelector('[data-testid=overview-panel]');
+  ok('overview shows counts and links to sections', (await page.locator('[data-testid=overview-panel] button').count()) === 4);
+  const tabs = await page.locator('[role=tab]').allInnerTexts();
+  ok('dashboard has the 8 requested sections', JSON.stringify(tabs) === JSON.stringify(['Overview', 'Profile', 'Canva connection', 'My designs', 'My enquiries', 'My orders', 'Uploaded files', 'Account settings']));
+  await page.context().close(); }
 
 // 7. service page links into the dashboard with the service preselected
 { state.canva = { configured: true, connected: true, displayName: 'Asha' }; const page = await newPage();

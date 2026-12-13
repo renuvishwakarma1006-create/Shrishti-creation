@@ -3,7 +3,8 @@ import { Eye, EyeOff, LogOut, Sparkles, UserRound } from 'lucide-react';
 import { Link, useRouter } from '@/lib/router';
 import { useAuth } from '@/lib/auth';
 import { passwordStrength, safeNext, validateEmail, validateName, validatePassword, validatePhone } from '@/lib/authValidation';
-import { CanvaPanel, EnquiriesPanel, OrdersPanel } from '@/components/CustomerDashboard';
+import { CanvaPanel, EnquiriesPanel } from '@/components/CustomerDashboard';
+import { MyDesignsPanel, OrderTrackingPanel, OverviewPanel, QuotationsPanel, UploadsPanel } from '@/components/dashboardExtras';
 import { Button, Container, Field, Section, Spinner, StateMessage, TextInput } from '@/components/ui';
 
 /** Centred card used by every account screen. */
@@ -290,6 +291,9 @@ export function ResetPasswordPage() {
 
 /* ------------------------------------------------------------------ account */
 
+const TABS: [string, string][] = [['overview', 'Overview'], ['profile', 'Profile'], ['canva', 'Canva connection'], ['designs', 'My designs'], ['enquiries', 'My enquiries'], ['orders', 'My orders'], ['files', 'Uploaded files'], ['settings', 'Account settings']];
+const TAB_IDS = TABS.map(([id]) => id);
+
 export function AccountPage() {
   const { available, ready, user, displayName, phone, updateProfile, updatePassword, signOut } = useAuth();
   const { navigate, query } = useRouter();
@@ -300,6 +304,7 @@ export function AccountPage() {
   const [pw, setPw] = useState({ password: '', confirm: '' });
   const [pwMsg, setPwMsg] = useState<{ tone: 'success' | 'error'; text: string } | null>(null);
   const [busy, setBusy] = useState('');
+  const [tab, setTab] = useState(() => (query.get('canva') ? 'canva' : TAB_IDS.includes(query.get('tab') ?? '') ? (query.get('tab') as string) : 'overview'));
 
   useEffect(() => { setName(displayName); setTel(phone); }, [displayName, phone]);
   useEffect(() => { if (available && ready && !user) navigate('/login?next=%2Faccount', { replace: true }); }, [available, ready, user, navigate]);
@@ -333,7 +338,7 @@ export function AccountPage() {
   return (
     <Section className="py-12 sm:py-16">
       <Container>
-        <div className="mx-auto max-w-3xl space-y-6">
+        <div className="mx-auto max-w-4xl space-y-6">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-center gap-4">
               <span className="flex h-14 w-14 items-center justify-center rounded-full bg-[#1e2024] text-white"><UserRound size={22} /></span>
@@ -345,17 +350,27 @@ export function AccountPage() {
             <Button variant="outline" onClick={() => void logout()}><LogOut size={15} /> Log out</Button>
           </div>
 
-          <CanvaPanel presetServiceId={presetService} />
-          <div className="grid gap-6 md:grid-cols-2"><OrdersPanel /><EnquiriesPanel /></div>
+          <div role="tablist" aria-label="Account sections" className="flex gap-1 overflow-x-auto rounded-2xl bg-[#f3efe9] p-1">
+            {TABS.map(([id, label]) => <button key={id} role="tab" type="button" id={`tab-${id}`} aria-selected={tab === id} aria-controls="account-tabpanel" onClick={() => setTab(id)} className={`shrink-0 rounded-xl px-4 py-2 text-xs font-bold transition ${tab === id ? 'bg-white text-[#e42b52] shadow-sm' : 'text-[#686a70] hover:text-[#1e2024]'}`}>{label}</button>)}
+          </div>
+          <div role="tabpanel" id="account-tabpanel" aria-labelledby={`tab-${tab}`} className="space-y-6">
+            {tab === 'overview' ? <OverviewPanel go={setTab} /> : null}
+            {tab === 'profile' ? (
+              <form onSubmit={saveProfile} className="space-y-4 rounded-[1.5rem] border border-[#ebe5de] bg-white p-6" noValidate>
+                <h2 className="font-display text-lg font-semibold">Your details</h2>
+                {profileMsg ? <div role={profileMsg.tone === 'error' ? 'alert' : 'status'}><StateMessage tone={profileMsg.tone}>{profileMsg.text}</StateMessage></div> : null}
+                <Field label="Full name"><TextInput id="account-name" name="name" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" /></Field>
+                <Field label="Phone" hint="Prefilled on your enquiries."><TextInput id="account-phone" name="phone" type="tel" value={tel} onChange={(e) => setTel(e.target.value)} autoComplete="tel" /></Field>
+                <Button variant="dark" type="submit" disabled={busy === 'profile'}>{busy === 'profile' ? 'Saving…' : 'Save details'}</Button>
+              </form>
 
-          <form onSubmit={saveProfile} className="space-y-4 rounded-[1.5rem] border border-[#ebe5de] bg-white p-6" noValidate>
-            <h2 className="font-display text-lg font-semibold">Your details</h2>
-            {profileMsg ? <div role={profileMsg.tone === 'error' ? 'alert' : 'status'}><StateMessage tone={profileMsg.tone}>{profileMsg.text}</StateMessage></div> : null}
-            <Field label="Full name"><TextInput id="account-name" name="name" value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" /></Field>
-            <Field label="Phone" hint="Prefilled on your enquiries."><TextInput id="account-phone" name="phone" type="tel" value={tel} onChange={(e) => setTel(e.target.value)} autoComplete="tel" /></Field>
-            <Button variant="dark" type="submit" disabled={busy === 'profile'}>{busy === 'profile' ? 'Saving…' : 'Save details'}</Button>
-          </form>
-
+            ) : null}
+            {tab === 'canva' ? <CanvaPanel presetServiceId={presetService} /> : null}
+            {tab === 'designs' ? <MyDesignsPanel /> : null}
+            {tab === 'enquiries' ? <EnquiriesPanel /> : null}
+            {tab === 'orders' ? <><QuotationsPanel /><OrderTrackingPanel /></> : null}
+            {tab === 'files' ? <UploadsPanel /> : null}
+            {tab === 'settings' ? (
           <form onSubmit={savePassword} className="space-y-4 rounded-[1.5rem] border border-[#ebe5de] bg-white p-6" noValidate>
             <h2 className="font-display text-lg font-semibold">Change password</h2>
             {pwMsg ? <div role={pwMsg.tone === 'error' ? 'alert' : 'status'}><StateMessage tone={pwMsg.tone}>{pwMsg.text}</StateMessage></div> : null}
@@ -367,9 +382,12 @@ export function AccountPage() {
             <Button variant="dark" type="submit" disabled={busy === 'password'}>{busy === 'password' ? 'Saving…' : 'Change password'}</Button>
           </form>
 
+            ) : null}
+          </div>
+
           <div className="flex flex-wrap gap-3">
-            <Link to="/services" className="button-coral"><Sparkles size={15} /> Browse services</Link>
-            <Link to="/quote" className="button-outline">Request a quote</Link>
+            <Link to="/services" className="button-coral"><Sparkles size={15} /> Start Your Design</Link>
+            <Link to="/quote" className="button-outline">Send an enquiry</Link>
           </div>
         </div>
       </Container>

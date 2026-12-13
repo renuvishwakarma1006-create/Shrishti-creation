@@ -39,12 +39,12 @@ function Header() {
           <BrandMark compact />
         </Link>
 
-        <nav className="hidden items-center gap-6 lg:flex" aria-label="Primary">
+        <nav className="hidden items-center gap-6 xl:flex" aria-label="Primary">
           {navigation.map((item) => (
             <Link
               key={item.to}
               to={item.to}
-              className="nav-link"
+              className="nav-link whitespace-nowrap"
               activeClassName="text-[#e42b52]"
             >
               {item.label}
@@ -84,7 +84,7 @@ function Header() {
         <button
           type="button"
           onClick={() => setOpen((value) => !value)}
-          className="rounded-xl border border-[#e8e1d9] p-2.5 lg:hidden"
+          className="rounded-xl border border-[#e8e1d9] p-2.5 xl:hidden"
           aria-label="Toggle menu"
           aria-expanded={open}
         >
@@ -93,7 +93,7 @@ function Header() {
       </div>
 
       {open ? (
-        <div className="border-t border-[#ebe7e1] bg-[#fbfaf8] px-5 py-5 lg:hidden">
+        <div className="border-t border-[#ebe7e1] bg-[#fbfaf8] px-5 py-5 xl:hidden">
           <Link to="/services" className="button-coral w-full justify-center">
             <Sparkles size={15} /> Start Your Design
           </Link>

@@ -1,5 +1,5 @@
 import { OverviewDashboard } from '@/components/adminOverview';
-import { AdminCanvaSection, AdminOrdersSection, AdminServicesSection } from '@/components/adminExtras';
+import { AdminCanvaSection, AdminNotificationsSection, AdminOrdersSection, AdminQuotationsSection, AdminServicesSection } from '@/components/adminExtras';
 import { usePreviewSrc } from '@/lib/usePreviewSrc';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import {
@@ -303,12 +303,12 @@ function AdminGate({
 
 /* ------------------------------------------------------------------ dashboard */
 
-type SectionId = 'overview' | 'services' | 'orders' | 'canva' | 'products' | 'categories' | 'portfolio' | 'enquiries' | 'designs' | 'settings';
+type SectionId = 'overview' | 'services' | 'orders' | 'quotations' | 'notifications' | 'canva' | 'products' | 'categories' | 'portfolio' | 'enquiries' | 'designs' | 'settings';
 
 const NAV_GROUPS: { title: string; ids: SectionId[] }[] = [
-  { title: 'Menu', ids: ['overview', 'enquiries', 'orders', 'designs'] },
+  { title: 'Menu', ids: ['overview', 'enquiries', 'orders', 'quotations', 'designs'] },
   { title: 'Website', ids: ['services', 'portfolio', 'products', 'categories'] },
-  { title: 'General', ids: ['canva', 'settings'] },
+  { title: 'General', ids: ['canva', 'notifications', 'settings'] },
 ];
 
 const sections: { id: SectionId; label: string; icon: typeof LayoutDashboard }[] = [
@@ -317,6 +317,8 @@ const sections: { id: SectionId; label: string; icon: typeof LayoutDashboard }[]
   { id: 'categories', label: 'Categories', icon: Layers },
   { id: 'services', label: 'Services', icon: Sparkles },
   { id: 'orders', label: 'Orders', icon: Package },
+  { id: 'quotations', label: 'Quotations', icon: Package },
+  { id: 'notifications', label: 'Notifications', icon: Package },
   { id: 'canva', label: 'Canva', icon: PenTool },
   { id: 'portfolio', label: 'Portfolio', icon: ImagePlus },
   { id: 'enquiries', label: 'Enquiries', icon: MessageCircle },
@@ -443,6 +445,8 @@ function AdminDashboard({ profile, onSignOut }: { profile: AdminProfile | null; 
           {section === 'categories' ? <CategoriesSection /> : null}
           {section === 'services' ? <AdminServicesSection /> : null}
           {section === 'orders' ? <AdminOrdersSection /> : null}
+          {section === 'quotations' ? <AdminQuotationsSection /> : null}
+          {section === 'notifications' ? <AdminNotificationsSection /> : null}
           {section === 'canva' ? <AdminCanvaSection /> : null}
           {section === 'portfolio' ? <PortfolioSection /> : null}
           {section === 'enquiries' ? <EnquiriesSection /> : null}

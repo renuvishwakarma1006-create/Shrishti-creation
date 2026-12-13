@@ -31,3 +31,10 @@ Service page > Canva option > connect Canva > create design (preset matching the
 
 ## Owner actions required
 1 Create the integration at canva.com/developers (Connect API), set redirect URL, enable scopes, note client id/secret. 2 Enter secrets as Supabase Edge Function secrets (never in chat/GitHub). 3 Deploy the two functions and apply the migration after approval. 4 Decide public vs private integration.
+
+
+## Admin Canva setup page (built: Admin > Canva)
+Shows: configured / pending credentials; connected customer count and saved design count; redirect URL in use; the four requested permissions; a "Test the connection" button (re-calls the `admin-status` action); recent Canva errors from `integration_logs` (no secrets are ever stored there); disable instructions (remove `CANVA_CLIENT_ID`); step-by-step setup. The `canva` function does not yet write to `integration_logs` (listed in REMAINING_TASKS).
+
+## Customer side (built)
+My Account > Canva connection: connect, create a design sized for a chosen service, list designs, open in Canva, save link, export PDF, disconnect. My designs lists saved references only (id, title, edit link, export link, service, dates). If Canva is not configured, the page says so and the manual workflow (paste a Canva share link in the enquiry form) is offered. Brand-template autofill and asset upload are NOT built.

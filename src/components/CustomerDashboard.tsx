@@ -5,14 +5,13 @@ import { supabase } from '@/lib/supabase';
 import { useServices } from '@/lib/services';
 import { useAuth } from '@/lib/auth';
 import { canvaApi, CALLBACK_PATH, CanvaCallError, type CanvaDesignInfo, type CanvaStatus } from '@/lib/canva';
-import { orderStatusLabel } from '@/lib/orderStatus';
 import { Badge, Button, Field, Select, StateMessage, TextInput } from '@/components/ui';
 
 /** Customer dashboard sections: Canva connection and design records, orders, enquiries. Nothing here pretends Canva editing happens on Shrishti. */
 
 type Load<T> = { state: 'loading' } | { state: 'ready'; rows: T[] } | { state: 'pending' } | { state: 'error'; message: string };
 
-function useOwnRows<T>(table: 'orders' | 'enquiries' | 'canva_designs', columns: string): Load<T> {
+function useOwnRows<T>(table: 'enquiries', columns: string): Load<T> {
   const [load, setLoad] = useState<Load<T>>({ state: 'loading' });
   useEffect(() => {
     let live = true;
@@ -157,26 +156,9 @@ export function CanvaPanel({ presetServiceId }: { presetServiceId?: string }) {
   );
 }
 
-type OrderRow = { id: string; service_title: string; status: string; quantity: string; amount: number | null; created_at: string };
 type EnquiryRow = { id: string; product_name: string; status: string; created_at: string; quantity: string };
 const ENQ_LABEL: Record<string, string> = { new: 'Received', review: 'Under review', quoted: 'Quoted', closed: 'Closed' };
 const fmt = (iso: string) => new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
-
-export function OrdersPanel() {
-  const load = useOwnRows<OrderRow>('orders', 'id, service_title, status, quantity, amount, created_at');
-  return (
-    <section className={card} aria-labelledby="orders-heading" data-testid="orders-panel">
-      <h2 id="orders-heading" className="font-display text-lg font-semibold">Recent orders</h2>
-      <div className="mt-3">
-        {load.state === 'loading' ? <Loader2 className="animate-spin" size={16} /> : null}
-        {load.state === 'pending' ? <Pending what="Your orders and their status" /> : null}
-        {load.state === 'error' ? <StateMessage tone="error">{load.message}</StateMessage> : null}
-        {load.state === 'ready' && load.rows.length === 0 ? <p className="text-sm text-[#686a70]">No orders yet. <Link to="/services" className="font-bold text-[#e42b52]">Browse services</Link></p> : null}
-        {load.state === 'ready' ? <ul className="divide-y divide-[#f0ebe4]">{load.rows.map((o) => <li key={o.id} className="flex items-center justify-between gap-3 py-3 text-sm"><span><b>{o.service_title}</b><span className="block text-[11px] text-[#99999e]">{fmt(o.created_at)}{o.quantity ? ` · ${o.quantity}` : ''}</span></span><Badge tone="coral">{orderStatusLabel(o.status)}</Badge></li>)}</ul> : null}
-      </div>
-    </section>
-  );
-}
 
 export function EnquiriesPanel() {
   const load = useOwnRows<EnquiryRow>('enquiries', 'id, product_name, status, quantity, created_at');

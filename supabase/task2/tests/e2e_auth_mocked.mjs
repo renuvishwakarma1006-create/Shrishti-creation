@@ -130,7 +130,7 @@ async function signup(page, email, name = 'Asha Rao') {
   await fill(page, '#email', 'asha@example.com'); await fill(page, '#password', 'Passw0rdOK'); await page.getByRole('button', { name: 'Log in' }).click();
   await page.waitForURL(/\/account$/, { timeout: 8000 });
   ok('login with a hostile next= lands on /account, never on another site', new URL(page.url()).origin === BASE && page.url().endsWith('/account'));
-  await page.waitForSelector('text=asha@example.com');
+  await page.waitForSelector('text=asha@example.com'); await page.getByRole('tab', { name: 'Profile' }).click(); await page.waitForSelector('#account-name');
   ok('account page shows the profile name and email', (await bodyText(page)).includes('Asha Rao') && (await page.locator('#account-name').inputValue()) === 'Asha Rao' && (await page.locator('#account-phone').inputValue()) === '98765 43210');
   ok('header shows the first name instead of "Log in"', (await page.locator('header a[href="/account"]', { hasText: 'Asha' }).count()) === 1 && (await page.locator('header a[href="/login"]').count()) === 0);
   await page.reload(); await page.waitForSelector('text=asha@example.com');
@@ -138,12 +138,14 @@ async function signup(page, email, name = 'Asha Rao') {
   await page.goto(BASE + '/login'); await page.waitForURL(/\/account$/, { timeout: 8000 });
   ok('visiting /login while signed in goes straight to the account', true);
 
+  await page.getByRole('tab', { name: 'Profile' }).click();
   await fill(page, '#account-name', 'Asha R. Rao'); await page.getByRole('button', { name: 'Save details' }).click(); await page.waitForSelector('text=details have been saved');
   ok('profile update sends full_name and phone', calls.some(c => c.m === 'PUT' && c.p === '/auth/v1/user' && c.body?.data?.full_name === 'Asha R. Rao'));
   await fill(page, '#account-phone', 'abc'); await page.getByRole('button', { name: 'Save details' }).click();
   ok('invalid phone blocked on the account page', /valid phone/i.test(await bodyText(page)));
   await fill(page, '#account-phone', '98765 43210');
 
+  await page.getByRole('tab', { name: 'Account settings' }).click();
   await fill(page, '#new-password', 'short'); await fill(page, '#confirm-password', 'short'); await page.getByRole('button', { name: 'Change password' }).click();
   ok('weak new password blocked', /at least 8 characters/i.test(await bodyText(page)));
   await fill(page, '#new-password', 'NewPassw0rd'); await fill(page, '#confirm-password', 'NewPassw0rd'); await page.getByRole('button', { name: 'Change password' }).click(); await page.waitForSelector('text=password has been changed');

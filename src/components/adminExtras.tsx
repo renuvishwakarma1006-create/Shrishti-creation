@@ -186,20 +186,27 @@ export function AdminOrdersSection() {
 }
 
 /* ------------------------------------------------------------------ canva status */
+type LogRow = { id: string; source: string; level: string; message: string; created_at: string };
+
 export function AdminCanvaSection() {
   const [info, setInfo] = useState<Awaited<ReturnType<typeof canvaApi.adminStatus>> | null>(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
+  const [logs, setLogs] = useState<LogRow[]>([]);
+  const [nonce, setNonce] = useState(0);
   useEffect(() => {
     let live = true;
+    setLoading(true); setError('');
+    if (supabase) void supabase.from('integration_logs').select('id, source, level, message, created_at').eq('source', 'canva').order('created_at', { ascending: false }).limit(20).then(({ data }) => { if (live) setLogs((data ?? []) as LogRow[]); });
     canvaApi.adminStatus().then((r) => { if (live) setInfo(r); }).catch((e) => { if (live) setError(e instanceof CanvaCallError ? (e.code === 'not-deployed' ? 'The canva Edge Function is not deployed yet.' : e.message) : 'Could not check the Canva service.'); }).finally(() => { if (live) setLoading(false); });
     return () => { live = false; };
-  }, []);
+  }, [nonce]);
   const origin = typeof window !== 'undefined' ? window.location.origin : 'https://shrishti-creation.vercel.app';
   return (
     <Panel title="Canva integration" subtitle="Status of the official Canva Connect integration. Secrets are never shown here.">
       {loading ? <Loader2 className="animate-spin" /> : null}
       {error ? <StateMessage tone="error">{error}</StateMessage> : null}
+      <div className="mb-4"><Button variant="outline" onClick={() => setNonce((n) => n + 1)} disabled={loading}>Test the connection</Button></div>
       {info ? (
         <div className="space-y-4 text-sm" data-testid="canva-admin-status">
           <p><Badge tone={info.configured ? 'green' : 'muted'}>{info.configured ? 'Configured' : 'Pending: credentials missing'}</Badge></p>
@@ -207,6 +214,16 @@ export function AdminCanvaSection() {
           {info.redirectUri ? <p className="text-[#686a70]">Redirect URL in use: <code className="rounded bg-[#f5f1eb] px-1.5 py-0.5 text-xs">{info.redirectUri}</code></p> : null}
         </div>
       ) : null}
+      <div className="mt-6 text-sm text-[#686a70]">
+        <p className="detail-label">Permissions requested from each customer</p>
+        <ul className="mt-2 flex flex-wrap gap-2">{['profile:read', 'design:meta:read', 'design:content:read', 'design:content:write'].map((sc) => <li key={sc}><code className="rounded bg-[#f5f1eb] px-2 py-1 text-xs">{sc}</code></li>)}</ul>
+        <p className="detail-label mt-5">Recent Canva errors (no secrets are stored here)</p>
+        <ul className="mt-2 divide-y divide-[#f0ece6] text-xs">
+          {logs.map((l) => <li key={l.id} className="py-2"><b>{l.level}</b> · {new Date(l.created_at).toLocaleString('en-IN')} · {l.message}</li>)}
+          {logs.length === 0 ? <li className="py-2">No errors recorded. Detailed function logs are in the Supabase dashboard.</li> : null}
+        </ul>
+        <p className="mt-5"><b>To disable the integration:</b> remove the <code>CANVA_CLIENT_ID</code> secret in Supabase. Customers then see Canva as setup pending; saved design links stay. Each customer can also disconnect themselves from their dashboard.</p>
+      </div>
       <div className="mt-6 rounded-xl bg-[#faf8f5] p-4 text-sm leading-6 text-[#686a70]">
         <p className="font-bold text-[#1e2024]">To switch the integration on</p>
         <ol className="mt-2 list-decimal space-y-1 pl-5">
@@ -216,6 +233,119 @@ export function AdminCanvaSection() {
           <li>Deploy the <code>canva</code> function after the studio approves it.</li>
         </ol>
       </div>
+    </Panel>
+  );
+}
+
+/* ------------------------------------------------------------------ quotations */
+type QuoteRow = { id: string; order_id: string | null; user_id: string | null; customer_name: string; service_title: string; base_amount: number; rush_charge: number; extra_design_charge: number; total_amount: number; quantity_note: string; notes: string; status: string; valid_until: string | null; created_at: string };
+type OrderOpt = { id: string; user_id: string | null; customer_name: string; service_title: string };
+const PENDING4 = 'Quotations, notifications and payments need migration 004, which is prepared but not applied yet.';
+const rupees = (n: number) => `₹${Number(n).toLocaleString('en-IN')}`;
+
+export function AdminQuotationsSection() {
+  const [rows, setRows] = useState<QuoteRow[]>([]);
+  const [orders, setOrders] = useState<OrderOpt[]>([]);
+  const [state, setState] = useState<'loading' | 'ready' | 'pending'>('loading');
+  const [error, setError] = useState('');
+  const [draft, setDraft] = useState<{ order_id: string; base: string; rush: string; extra: string; quantity_note: string; notes: string; valid_until: string } | null>(null);
+  const load = useCallback(async () => {
+    if (!supabase) { setState('pending'); return; }
+    const q = await supabase.from('quotations').select('id, order_id, user_id, customer_name, service_title, base_amount, rush_charge, extra_design_charge, total_amount, quantity_note, notes, status, valid_until, created_at').order('created_at', { ascending: false }).limit(200);
+    if (q.error) { if (missingTable(q.error.message)) setState('pending'); else { setError(q.error.message); setState('ready'); } return; }
+    setRows((q.data ?? []) as QuoteRow[]);
+    const o = await supabase.from('orders').select('id, user_id, customer_name, service_title').order('created_at', { ascending: false }).limit(200);
+    setOrders((o.data ?? []) as OrderOpt[]); setState('ready');
+  }, []);
+  useEffect(() => { void load(); }, [load]);
+  const num = (v: string) => (v.trim() === '' ? 0 : Number(v));
+  const valid = draft ? draft.order_id !== '' && Number.isFinite(num(draft.base)) && num(draft.base) > 0 && num(draft.rush) >= 0 && num(draft.extra) >= 0 : false;
+  const create = async () => {
+    if (!supabase || !draft || !valid) return;
+    const order = orders.find((o) => o.id === draft.order_id);
+    const { error: e } = await supabase.from('quotations').insert({ order_id: draft.order_id, user_id: order?.user_id ?? null, customer_name: order?.customer_name ?? '', service_title: order?.service_title ?? '', base_amount: num(draft.base), rush_charge: num(draft.rush), extra_design_charge: num(draft.extra), quantity_note: draft.quantity_note, notes: draft.notes, valid_until: draft.valid_until || null, status: 'draft' });
+    if (e) { setError(e.message); return; }
+    setDraft(null); setError(''); await load();
+  };
+  const setStatus = async (id: string, status: string) => { if (!supabase) return; const { error: e } = await supabase.from('quotations').update({ status }).eq('id', id); if (e) setError(e.message); else await load(); };
+  if (state === 'loading') return <Loader2 className="animate-spin" />;
+  if (state === 'pending') return <Panel title="Quotations" subtitle="Create quotations and send them for customer approval"><StateMessage tone="info">{PENDING4}</StateMessage></Panel>;
+  return (
+    <>
+      <Panel title="Quotations" subtitle="Enquiry, then your quotation, then the customer approves, then the order is confirmed. Amounts are always yours to enter." action={<Button variant="dark" onClick={() => setDraft({ order_id: '', base: '', rush: '', extra: '', quantity_note: '', notes: '', valid_until: '' })}><Plus size={15} /> New quotation</Button>}>
+        {error ? <div className="mb-4"><StateMessage tone="error">{error}</StateMessage></div> : null}
+        <div className="divide-y divide-[#f0ece6]">
+          {rows.map((q) => (
+            <div key={q.id} className="flex flex-wrap items-center gap-4 py-3">
+              <div className="min-w-0 flex-1"><p className="truncate text-sm font-bold">{q.service_title} · {q.customer_name || 'Customer'}</p><p className="text-[11px] text-[#8a8b90]">{rupees(q.total_amount)} (base {rupees(q.base_amount)}{q.rush_charge > 0 ? `, rush ${rupees(q.rush_charge)}` : ''}{q.extra_design_charge > 0 ? `, extra design ${rupees(q.extra_design_charge)}` : ''}){q.user_id ? '' : ' · customer has no account, send by WhatsApp'}</p></div>
+              <Badge tone={q.status === 'approved' ? 'green' : q.status === 'sent' ? 'coral' : 'neutral'}>{q.status}</Badge>
+              {q.status === 'draft' ? <Button variant="coral" disabled={!q.user_id} onClick={() => void setStatus(q.id, 'sent')}>Send to customer</Button> : null}
+              {q.status === 'sent' ? <Button variant="outline" onClick={() => void setStatus(q.id, 'expired')}>Withdraw</Button> : null}
+            </div>
+          ))}
+          {rows.length === 0 ? <p className="py-6 text-sm text-[#686a70]">No quotations yet. Create an order first, then a quotation for it.</p> : null}
+        </div>
+      </Panel>
+      {draft ? (
+        <Modal open onClose={() => setDraft(null)} maxWidth="max-w-lg">
+          <div className="space-y-5 p-6 sm:p-8">
+            <h2 className="font-display text-2xl font-semibold">New quotation</h2>
+            <Field label="Order"><Select aria-label="Order for the quotation" value={draft.order_id} onChange={(e) => setDraft({ ...draft, order_id: e.target.value })}><option value="">Choose an order</option>{orders.map((o) => <option key={o.id} value={o.id}>{o.service_title} · {o.customer_name || 'Customer'}</option>)}</Select></Field>
+            <div className="grid gap-5 sm:grid-cols-3">
+              <Field label="Base (₹)"><TextInput inputMode="decimal" value={draft.base} onChange={(e) => setDraft({ ...draft, base: e.target.value.replace(/[^\d.]/g, '') })} /></Field>
+              <Field label="Rush charge (₹)"><TextInput inputMode="decimal" value={draft.rush} onChange={(e) => setDraft({ ...draft, rush: e.target.value.replace(/[^\d.]/g, '') })} /></Field>
+              <Field label="Extra design (₹)"><TextInput inputMode="decimal" value={draft.extra} onChange={(e) => setDraft({ ...draft, extra: e.target.value.replace(/[^\d.]/g, '') })} /></Field>
+            </div>
+            <Field label="Quantity or estimate note"><TextInput value={draft.quantity_note} onChange={(e) => setDraft({ ...draft, quantity_note: e.target.value })} placeholder="e.g. 500 cards, 300 gsm" /></Field>
+            <Field label="Notes for the customer"><TextArea rows={2} value={draft.notes} onChange={(e) => setDraft({ ...draft, notes: e.target.value })} /></Field>
+            <Field label="Valid until (optional)"><TextInput type="date" value={draft.valid_until} onChange={(e) => setDraft({ ...draft, valid_until: e.target.value })} /></Field>
+            <div className="flex justify-end gap-3"><Button variant="outline" onClick={() => setDraft(null)}>Cancel</Button><Button variant="dark" disabled={!valid} onClick={() => void create()}><Save size={15} /> Save as draft</Button></div>
+          </div>
+        </Modal>
+      ) : null}
+    </>
+  );
+}
+
+/* ------------------------------------------------------------------ notifications */
+type TemplateRow = { key: string; channel: string; title: string; body: string; enabled: boolean };
+type OutboxRow = { id: string; template_key: string; status: string; customer_consent: boolean; created_at: string };
+
+export function AdminNotificationsSection() {
+  const [tpl, setTpl] = useState<TemplateRow[]>([]);
+  const [out, setOut] = useState<OutboxRow[]>([]);
+  const [state, setState] = useState<'loading' | 'ready' | 'pending'>('loading');
+  const [error, setError] = useState('');
+  const load = useCallback(async () => {
+    if (!supabase) { setState('pending'); return; }
+    const t = await supabase.from('notification_templates').select('key, channel, title, body, enabled').order('key');
+    if (t.error) { setState(missingTable(t.error.message) ? 'pending' : 'ready'); if (!missingTable(t.error.message)) setError(t.error.message); return; }
+    setTpl((t.data ?? []) as TemplateRow[]);
+    const o = await supabase.from('notification_outbox').select('id, template_key, status, customer_consent, created_at').order('created_at', { ascending: false }).limit(30);
+    setOut((o.data ?? []) as OutboxRow[]); setState('ready');
+  }, []);
+  useEffect(() => { void load(); }, [load]);
+  const save = async (row: TemplateRow, patch: Partial<TemplateRow>) => { if (!supabase) return; const { error: e } = await supabase.from('notification_templates').update(patch).eq('key', row.key); if (e) setError(e.message); else await load(); };
+  if (state === 'loading') return <Loader2 className="animate-spin" />;
+  if (state === 'pending') return <Panel title="Notifications" subtitle="Message templates and the send queue"><StateMessage tone="info">{PENDING4}</StateMessage></Panel>;
+  return (
+    <Panel title="Notifications" subtitle="Templates are off by default. This website only queues messages; an n8n workflow you review and switch on does the sending.">
+      {error ? <div className="mb-4"><StateMessage tone="error">{error}</StateMessage></div> : null}
+      <StateMessage tone="info">WhatsApp messages go only through the official WhatsApp Business integration, with authorised credentials and the customer's consent. Until that is set up, nothing is sent.</StateMessage>
+      <div className="mt-5 space-y-4">
+        {tpl.map((t) => (
+          <div key={t.key} className="rounded-xl border border-[#f0ece6] p-4">
+            <div className="flex flex-wrap items-center justify-between gap-3"><p className="text-sm font-bold">{t.title} <span className="text-[11px] font-normal text-[#8a8b90]">· {t.channel} · {t.key}</span></p>
+              <label className="flex items-center gap-2 text-xs font-bold"><input type="checkbox" checked={t.enabled} onChange={(e) => void save(t, { enabled: e.target.checked })} /> Queue this message</label></div>
+            <TextArea rows={2} defaultValue={t.body} aria-label={`Template text for ${t.title}`} onBlur={(e) => { if (e.target.value !== t.body) void save(t, { body: e.target.value }); }} className="mt-3" />
+          </div>
+        ))}
+      </div>
+      <p className="detail-label mt-6">Queue (latest 30)</p>
+      <ul className="mt-2 divide-y divide-[#f0ece6] text-xs">
+        {out.map((o) => <li key={o.id} className="flex justify-between py-2"><span>{o.template_key} · {new Date(o.created_at).toLocaleString('en-IN')}</span><Badge tone="neutral">{o.status}</Badge></li>)}
+        {out.length === 0 ? <li className="py-3 text-[#686a70]">Nothing queued.</li> : null}
+      </ul>
     </Panel>
   );
 }

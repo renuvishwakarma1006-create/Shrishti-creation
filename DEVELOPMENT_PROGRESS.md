@@ -1,5 +1,21 @@
 # DEVELOPMENT PROGRESS (resume file)
 
+## MASTER TRANSFORMATION (2026-12-13): stage table
+| Stage | State |
+|---|---|
+| 1 Audit and docs (`PROJECT_AUDIT.md`, `WEBSITE_TRANSFORMATION_PLAN.md`, `CANVA_INTEGRATION_PLAN.md`, `DATABASE_CHANGE_PLAN.md`, `DEVELOPMENT_PROGRESS.md`, `REMAINING_TASKS.md`) | done |
+| 2 Editors removed; nav Home, Services, Our Work, About Us, Pricing, Contact, My Account; "Start Your Design" | done |
+| 3 Catalogue: 7 categories, 88 services, Pricing page, Order + Enquiry buttons, home showcases, portfolio chips + preview | done |
+| 4 Canva API (server + UI + admin setup page) | coded, unit tested against fake Canva; needs credentials; NOT deployed |
+| 5 Customer dashboard: Overview, Profile, Canva, My designs, My enquiries, My orders (+tracking, quotation approval), Uploaded files, Settings | done, mock-tested; needs migrations |
+| 6 Admin: Services, Orders (9 statuses), Quotations, Notifications, Canva setup | done; needs migrations |
+| 7 Quotations, notifications queue, order history, uploads | migration 004 prepared, 37/37 scratch tests; NOT applied |
+| 8 Razorpay preparation (webhook signature + idempotency + amount check) | prepared, 14 tests; NOT deployed, NOT active |
+| 9 SEO: sitemap (107 URLs, generator script), robots, service-level titles and structured data | done |
+| 10 Release checklist | see `REMAINING_TASKS.md` |
+
+Tests: tsc clean; eslint 0 errors; functions canva 16, submit-enquiry 20, design-preview 14, payments 14, all pass; scratch Postgres 003: 25/25, 004: 37/37; browser (mocked Supabase) site 42, Canva/dashboard 32, auth 35, all pass. Screenshots at 1440/1024/390 px: no horizontal overflow, no console errors.
+
 ## CURRENT DIRECTION (2026-12-14): restructure + Canva
 Owner decision: discontinue the built-in design/video editors; Shrishti becomes a creative-services and design-ordering site using official Canva REST APIs. See `WEBSITE_RESTRUCTURE_PLAN.md` and `CANVA_INTEGRATION_PLAN.md`. Dev branch only; nothing merged to main, deployed to production, or applied to the live DB under this direction. NOTE: `main` currently still contains the editors (merged earlier at the owner's approval) until the owner approves merging this restructure.
 

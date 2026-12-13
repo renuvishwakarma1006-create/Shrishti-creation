@@ -2,13 +2,18 @@ import { useMemo, useState } from 'react';
 import { ArrowUpRight, Camera, Clock, Mail, MapPin, MessageCircle, Minus, Phone, Plus, Printer, Sparkles } from 'lucide-react';
 import { activeProducts, useCatalog } from '@/lib/store';
 import { faqs, howItWorks, whyChooseUs } from '@/data/site';
-import { Button, Container, EmptyState, Eyebrow, Field, LinkButton, Section, TextArea, TextInput } from '@/components/ui';
+import { Button, Container, EmptyState, Modal, Eyebrow, Field, LinkButton, Section, TextArea, TextInput } from '@/components/ui';
 import { mailLink, telLink, whatsappLink } from '@/lib/whatsapp';
+
+/** The seven portfolio groups from the studio brief. A chip with no work yet still shows, with an honest empty state. */
+export const PORTFOLIO_CATEGORIES = ['Wedding invitations', 'Festival designs', 'Business branding', 'Social media', 'Flex and advertising', 'Printing and stationery', 'Video and presentation'];
 
 export function PortfolioPage() {
   const { database } = useCatalog();
   const items = database.portfolio.filter((item) => item.status === 'active').sort((a, b) => a.sortOrder - b.sortOrder);
-  const types = useMemo(() => Array.from(new Set(items.map((item) => item.type))), [items]);
+  const types = useMemo(() => Array.from(new Set([...PORTFOLIO_CATEGORIES, ...items.map((item) => item.type)])), [items]);
+  const [open, setOpen] = useState<string | null>(null);
+  const opened = items.find((i) => i.id === open);
   const [filter, setFilter] = useState<string>('all');
   const visible = filter === 'all' ? items : items.filter((item) => item.type === filter);
   const settings = database.settings;
@@ -23,8 +28,7 @@ export function PortfolioPage() {
               Work we are<br /><em className="font-serif font-normal text-[#e42b52]">glad to show.</em>
             </h1>
             <p className="max-w-sm text-sm leading-6 text-[#686a70]">
-              Selected projects across invitations, stationery, marketing collateral, packaging, signage and festive
-              creative. Sample imagery is labelled until the studio supplies its own photographs.
+              Invitations, festival designs, branding, social media, flex advertising, printing and video. Sample imagery is labelled until the studio supplies its own finished work.
             </p>
           </div>
         </Container>
@@ -54,11 +58,12 @@ export function PortfolioPage() {
 
       <Container className="pb-20">
         {visible.length === 0 ? (
-          <EmptyState title="Nothing in this category yet." text="Try another filter, or browse the full portfolio." />
+          <EmptyState title="Nothing in this category yet." text="The studio is still adding finished work here. Try another filter, or tell us what you need." action={<LinkButton variant="coral" href="/services">Start Your Design</LinkButton>} />
         ) : (
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {visible.map((item, index) => (
               <article key={item.id} className={`group relative overflow-hidden rounded-[1.5rem] ${index === 0 ? 'sm:col-span-2' : ''}`}>
+                <button type="button" onClick={() => setOpen(item.id)} aria-label={`View ${item.title} full size`} className="absolute inset-0 z-10 cursor-zoom-in" />
                 <div className={`relative overflow-hidden ${index === 0 ? 'aspect-[1.9]' : 'aspect-[1.15]'}`}>
                   <img src={item.image} alt={item.title} loading="lazy" className="h-full w-full object-cover transition duration-700 group-hover:scale-105" />
                   <div className="absolute inset-0 bg-gradient-to-t from-[#1e2024]/80 via-[#1e2024]/5 to-transparent" />
@@ -72,6 +77,13 @@ export function PortfolioPage() {
           </div>
         )}
       </Container>
+
+      {opened ? (
+        <Modal open onClose={() => setOpen(null)} maxWidth="max-w-4xl" labelledBy="portfolio-modal-title">
+          <img src={opened.image} alt={opened.title} className="max-h-[75vh] w-full object-contain bg-[#f5f1eb]" />
+          <div className="p-5"><p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#e42b52]">{opened.type}</p><h2 id="portfolio-modal-title" className="mt-1 font-display text-xl font-semibold">{opened.title}</h2><p className="mt-1 text-[11px] text-[#99999e]">Images may be illustrative samples until the studio adds its own finished work.</p></div>
+        </Modal>
+      ) : null}
 
       <section className="bg-[#ffaf70] px-5 py-16 sm:px-8 lg:px-10">
         <Container className="flex flex-col justify-between gap-8 sm:flex-row sm:items-center">

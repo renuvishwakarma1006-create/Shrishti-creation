@@ -1,5 +1,6 @@
 import { Suspense, lazy } from 'react';
 import { CatalogProvider, findCategory, findProduct, useCatalog } from '@/lib/store';
+import { useServices } from '@/lib/services';
 import { BUSINESS_ADDRESS, PUBLISH_LOCAL_SEO, SITE_URL, useSeo, type SeoInput } from '@/lib/seo';
 import { RouterProvider, useRouter } from '@/lib/router';
 import { AuthProvider } from '@/lib/auth';
@@ -144,6 +145,7 @@ const HOME_SEO: SeoInput = {
 function RouteSeo() {
   const { segments, path } = useRouter();
   const { database } = useCatalog();
+  const { categories: svcCategories, services: svcList } = useServices();
   const [root, child] = segments;
   const settings = database.settings;
   let seo: SeoInput;
@@ -207,6 +209,24 @@ function RouteSeo() {
           ],
         }
       : { title: 'Product not found', description: 'This product is not available.', noindex: true };
+  } else if (root === 'services' && child) {
+    const category = svcCategories.find((c) => c.id === child);
+    const service = segments[2] ? svcList.find((x) => x.id === segments[2] && x.categoryId === child) : undefined;
+    if (service && category) {
+      seo = {
+        title: `${service.title} | ${category.name}`,
+        description: `${service.description} ${service.deliveryNote}`.trim().slice(0, 160),
+        path,
+        jsonLd: [
+          { '@context': 'https://schema.org', '@type': 'Service', name: service.title, description: service.description, serviceType: category.name, provider: { '@type': 'Organization', name: settings.studioName, url: SITE_URL } },
+          { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [{ name: 'Home', url: `${SITE_URL}/` }, { name: 'Services', url: `${SITE_URL}/services` }, { name: category.name, url: `${SITE_URL}/services/${category.id}` }, { name: service.title, url: `${SITE_URL}${path}` }].map((item, index) => ({ '@type': 'ListItem', position: index + 1, name: item.name, item: item.url })) },
+        ],
+      };
+    } else if (category && !segments[2]) {
+      seo = { title: `${category.name} Services`, description: `${category.description} Request a quotation from Shrishti Creation Point.`.slice(0, 160), path };
+    } else {
+      seo = { title: 'Service not found', description: 'This service is not available.', noindex: true };
+    }
   } else if (root === 'login' || root === 'signup' || root === 'forgot-password' || root === 'reset-password' || root === 'account' || root === 'canva') {
     seo = { title: root === 'login' ? 'Log in' : root === 'signup' ? 'Create an account' : 'Your account', description: 'Customer account for Shrishti Creation Point.', noindex: true };
   } else if (root === 'preview' || root === 'enquiry' || root === 'admin') {
