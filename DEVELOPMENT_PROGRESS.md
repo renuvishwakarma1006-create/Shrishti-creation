@@ -42,3 +42,8 @@ Last updated: 2026-12-13 · Work branch: `claude/nifty-newton-ven6wg` (= `founda
 
 ## Blocked on owner (does not stop other work)
 R1 WhatsApp · R2 payments · R3 SMTP · R4 password protection · R5 domain · R7 prices/GST/location · R8 video approach.
+
+## Studio editor + Video studio (dev branch, not yet live)
+- **Design editor** (`src/components/DesignEditor.tsx`): added Canva-style layers panel (select, hide), arrange (front/back), align to page, duplicate, opacity, letter spacing, line height, underline, uppercase, corner radius, shadow, flip, heading/text/body presets, triangle and star shapes, page colour, JPG export, keyboard shortcuts (Delete, Ctrl/Cmd+D, Ctrl/Cmd+Z/Y, arrow nudge). Tested in headless Chromium (add, align, duplicate, undo, delete, layers count); existing e2e suites still pass 27/27 and 35/35.
+- **Video studio** (`/video-studio`, `src/pages/VideoStudioPage.tsx`): in-browser, no upload and no cost. Multi-clip timeline, trim, split, reorder, photo duration, fill/fit, looks, text overlays with timing/style, music with volume, 9:16 / 1:1 / 16:9, real-time export to MP4 (H.264 + Opus where the browser supports it) or WebM. Tested: 4 s video + photo + text exported to an 8 s 720x1280 MP4 with audio.
+- Not built yet: saving video projects (needs migration 004 approval), transitions, audio waveform, PDF export, stock media library (licensing), mobile touch-optimised timeline.
