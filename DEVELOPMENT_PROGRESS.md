@@ -78,3 +78,6 @@ Redesigned to the owner's reference: dark glass layout, media bin with thumbnail
 - Inspected both editors and the environment; wrote EDITOR_ARCHITECTURE.md, EDITOR_FEATURE_STATUS.md, EDITOR_TEST_REPORT.md, EDITOR_COST_REQUIREMENTS.md.
 - Design studio: multi-page (add/duplicate/delete/reorder, thumbnails), real multi-page PDF export (RGB), PNG for all pages, IndexedDB autosave with refresh recovery. Verified in headless Chromium.
 - Remaining programme (see status file): editing tools (group, lock, crop, filters…), element search, marketplace and media library (needs DB migrations, which need owner approval), video multi-track + save/reopen, AI (needs the owner's GPU machine / approval).
+
+## Video studio restyle (reference screenshot supplied by owner)
+Flat dark theme with blue accent, left icon rail (add, templates, elements, media, text, audio, slide), filmstrip thumbnails on clips with a yellow selection outline. Layout and styling only; features unchanged. Verified in headless Chromium with a generated test video; no console errors.
