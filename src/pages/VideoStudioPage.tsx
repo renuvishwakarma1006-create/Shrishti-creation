@@ -1,24 +1,37 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
-import { ArrowLeft, ChevronLeft, ChevronRight, Download, Film, ImagePlus, Music2, Pause, Play, Scissors, Trash2, Type, Volume2, VolumeX } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type ReactNode } from 'react';
+import {
+  ArrowLeft, ChevronLeft, ChevronRight, Download, Eye, EyeOff, Film, ImagePlus, Lock, Maximize2, Music2, Pause, Play, Redo2,
+  Rewind, FastForward, Scissors, Search, Sparkles, Trash2, Type, Undo2, Unlock, Volume2, VolumeX, X, Square,
+} from 'lucide-react';
 import { useRouter } from '@/lib/router';
+import { VIDEO_TEMPLATES, type VideoTemplate } from '@/lib/videoTemplates';
 
 /**
- * In-browser video studio. Everything (preview, mixing, export) runs on the customer's device with
- * built-in browser APIs (canvas, Web Audio, MediaRecorder): no upload, no server rendering, no cost.
+ * In-browser video studio. Preview, mixing and export run on the customer's device with built-in
+ * browser APIs (canvas, Web Audio, MediaRecorder): no upload, no server rendering, no cost.
  * Media is never uploaded or stored by this page.
  */
 
+type Adjust = { brightness: number; contrast: number; saturate: number; hue: number; blur: number };
+const NEUTRAL: Adjust = { brightness: 100, contrast: 100, saturate: 100, hue: 0, blur: 0 };
+
 type Clip = {
   id: string;
-  kind: 'video' | 'image';
+  binId: string; // media bin item this clip uses ('' for generated slides)
+  kind: 'video' | 'image' | 'slide';
   name: string;
   url: string;
-  sourceDuration: number; // seconds (images: 30 = maximum on-screen time)
-  start: number; // trim in (video only)
-  end: number; // trim out; for images start is 0 and end is the on-screen time
+  sourceDuration: number;
+  start: number;
+  end: number;
   fit: 'cover' | 'contain';
   muted: boolean;
-  filter: 'none' | 'warm' | 'mono' | 'vivid';
+  look: 'none' | 'warm' | 'mono' | 'vivid' | 'cool';
+  adjust: Adjust;
+  motion: 'none' | 'zoomIn' | 'zoomOut';
+  fadeIn: boolean;
+  bg1: string;
+  bg2: string;
 };
 
 type Overlay = {
@@ -28,9 +41,14 @@ type Overlay = {
   length: number;
   size: number;
   color: string;
-  position: 'top' | 'center' | 'bottom';
+  y: number;
   style: 'bold' | 'outline' | 'box';
+  font: 'sans' | 'serif';
+  anim: 'fade' | 'slideUp' | 'zoom' | 'type' | 'none';
 };
+
+type BinItem = { id: string; kind: 'video' | 'image'; name: string; url: string; duration: number; thumb: string; peaks: number[] };
+type TrackId = 'text' | 'video' | 'music';
 
 const ASPECTS = {
   '9:16': { label: 'Reel / Story 9:16', width: 720, height: 1280 },
@@ -39,20 +57,66 @@ const ASPECTS = {
 } as const;
 type AspectId = keyof typeof ASPECTS;
 
-const FILTERS: Record<Clip['filter'], string> = {
-  none: 'none',
+const LOOKS: Record<Clip['look'], string> = {
+  none: '',
   warm: 'sepia(0.35) saturate(1.3) brightness(1.05)',
   mono: 'grayscale(1) contrast(1.1)',
   vivid: 'saturate(1.6) contrast(1.1)',
+  cool: 'hue-rotate(185deg) saturate(0.9) brightness(1.05)',
 };
 
 const MAX_FILE_BYTES = 300 * 1024 * 1024;
+const WAVE_LIMIT_BYTES = 80 * 1024 * 1024;
 const uid = () => Math.random().toString(36).slice(2, 10);
 const clipLength = (clip: Clip) => Math.max(0.2, clip.end - clip.start);
-const fmt = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}.${Math.floor((seconds % 1) * 10)}`;
+const fmt = (seconds: number) => `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(Math.floor(seconds % 60)).padStart(2, '0')}.${Math.floor((seconds % 1) * 10)}`;
+const filterFor = (clip: Clip) => {
+  const a = clip.adjust;
+  const parts = [LOOKS[clip.look], `brightness(${a.brightness}%)`, `contrast(${a.contrast}%)`, `saturate(${a.saturate}%)`, a.hue ? `hue-rotate(${a.hue}deg)` : '', a.blur ? `blur(${a.blur}px)` : ''];
+  return parts.filter(Boolean).join(' ');
+};
+const ease = (x: number) => 1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 3);
+
+async function computePeaks(url: string, buckets = 160): Promise<number[]> {
+  try {
+    const response = await fetch(url);
+    const data = await response.arrayBuffer();
+    const ctx = new AudioContext();
+    const buffer = await ctx.decodeAudioData(data);
+    void ctx.close();
+    const channel = buffer.getChannelData(0);
+    const size = Math.max(1, Math.floor(channel.length / buckets));
+    return Array.from({ length: buckets }, (_, i) => {
+      let max = 0;
+      for (let j = i * size; j < Math.min(channel.length, (i + 1) * size); j += Math.max(1, Math.floor(size / 40))) max = Math.max(max, Math.abs(channel[j]));
+      return Math.min(1, max);
+    });
+  } catch {
+    return [];
+  }
+}
+
+function Wave({ peaks, className = '' }: { peaks: number[]; className?: string }) {
+  if (!peaks.length) return null;
+  return (
+    <svg viewBox={`0 0 ${peaks.length} 20`} preserveAspectRatio="none" className={`h-full w-full ${className}`} aria-hidden>
+      {peaks.map((p, i) => <rect key={i} x={i} y={10 - Math.max(0.5, p * 10)} width={0.7} height={Math.max(1, p * 20)} rx={0.3} fill="currentColor" />)}
+    </svg>
+  );
+}
+
+function Slider({ label, value, min, max, step = 1, unit = '', onChange }: { label: string; value: number; min: number; max: number; step?: number; unit?: string; onChange: (v: number) => void }) {
+  return (
+    <div className="mt-3">
+      <div className="mb-1 flex justify-between text-[10px] font-bold uppercase tracking-[0.14em] text-white/45"><span>{label}</span><span>{Number.isInteger(value) ? value : value.toFixed(1)}{unit}</span></div>
+      <input type="range" aria-label={label} min={min} max={max} step={step} value={value} onChange={(e) => onChange(Number(e.target.value))} className="w-full accent-[#ff7a90]" />
+    </div>
+  );
+}
 
 export default function VideoStudioPage() {
   const { navigate } = useRouter();
+  const stageRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const mediaRef = useRef(new Map<string, HTMLVideoElement | HTMLImageElement>());
   const musicRef = useRef<HTMLAudioElement | null>(null);
@@ -60,30 +124,34 @@ export default function VideoStudioPage() {
   const rafRef = useRef(0);
   const playStartRef = useRef({ wall: 0, at: 0 });
   const timeRef = useRef(0);
-  const activeClipRef = useRef<string>('');
-  const exportRef = useRef<{ recorder: MediaRecorder; chunks: Blob[] } | null>(null);
+  const activeClipRef = useRef('');
+  const exportRef = useRef<{ recorder: MediaRecorder } | null>(null);
+  const undoRef = useRef<{ clips: Clip[]; overlays: Overlay[] }[]>([]);
+  const redoRef = useRef<{ clips: Clip[]; overlays: Overlay[] }[]>([]);
+  const lastPushRef = useRef(0);
 
   const [aspect, setAspect] = useState<AspectId>('9:16');
   const [clips, setClips] = useState<Clip[]>([]);
   const [overlays, setOverlays] = useState<Overlay[]>([]);
+  const [bin, setBin] = useState<BinItem[]>([]);
+  const [binQuery, setBinQuery] = useState('');
   const [selected, setSelected] = useState<{ type: 'clip' | 'text'; id: string } | null>(null);
+  const [tab, setTab] = useState<'edit' | 'animation' | 'adjust' | 'templates'>('edit');
   const [time, setTime] = useState(0);
   const [playing, setPlaying] = useState(false);
-  const [musicName, setMusicName] = useState('');
-  const [musicVolume, setMusicVolume] = useState(0.6);
+  const [music, setMusic] = useState<{ name: string; duration: number; peaks: number[] } | null>(null);
+  const [musicVolume, setMusicVolume] = useState(0.75);
+  const [locked, setLocked] = useState<Record<TrackId, boolean>>({ text: false, video: false, music: false });
+  const [muted, setMuted] = useState<Record<TrackId, boolean>>({ text: false, video: false, music: false });
+  const [hidden, setHidden] = useState<Record<TrackId, boolean>>({ text: false, video: false, music: false });
   const [message, setMessage] = useState('');
   const [exporting, setExporting] = useState(false);
   const [result, setResult] = useState<{ url: string; ext: string } | null>(null);
+  const [, setHistoryTick] = useState(0);
 
   const total = useMemo(() => clips.reduce((sum, clip) => sum + clipLength(clip), 0), [clips]);
-  const totalRef = useRef(0);
-  totalRef.current = total;
-  const clipsRef = useRef(clips);
-  clipsRef.current = clips;
-  const overlaysRef = useRef(overlays);
-  overlaysRef.current = overlays;
-  const aspectRef = useRef(aspect);
-  aspectRef.current = aspect;
+  const live = useRef({ clips, overlays, total, aspect, hidden, muted, musicVolume });
+  live.current = { clips, overlays, total, aspect, hidden, muted, musicVolume };
 
   const spec = ASPECTS[aspect];
   const selectedClip = selected?.type === 'clip' ? clips.find((c) => c.id === selected.id) : undefined;
@@ -91,10 +159,49 @@ export default function VideoStudioPage() {
 
   const note = (text: string) => {
     setMessage(text);
-    window.setTimeout(() => setMessage((current) => (current === text ? '' : current)), 3500);
+    window.setTimeout(() => setMessage((current) => (current === text ? '' : current)), 4000);
+  };
+
+  /* ---------------------------------------------------------- undo / redo */
+
+  const pushHistory = (force = false) => {
+    const now = Date.now();
+    if (!force && now - lastPushRef.current < 700) return;
+    lastPushRef.current = now;
+    undoRef.current.push({ clips: live.current.clips, overlays: live.current.overlays });
+    if (undoRef.current.length > 60) undoRef.current.shift();
+    redoRef.current = [];
+    setHistoryTick((v) => v + 1);
+  };
+  const undo = () => {
+    const previous = undoRef.current.pop();
+    if (!previous) return;
+    redoRef.current.push({ clips: live.current.clips, overlays: live.current.overlays });
+    setClips(previous.clips);
+    setOverlays(previous.overlays);
+    setHistoryTick((v) => v + 1);
+  };
+  const redo = () => {
+    const next = redoRef.current.pop();
+    if (!next) return;
+    undoRef.current.push({ clips: live.current.clips, overlays: live.current.overlays });
+    setClips(next.clips);
+    setOverlays(next.overlays);
+    setHistoryTick((v) => v + 1);
   };
 
   /* ---------------------------------------------------------- audio graph (created on a user gesture) */
+
+  const applyGains = useCallback(() => {
+    const graph = audioRef.current;
+    if (!graph) return;
+    const { clips: list, muted: m, musicVolume: volume } = live.current;
+    list.forEach((clip) => {
+      const gain = graph.clipGains.get(clip.id);
+      if (gain) gain.gain.value = clip.muted || m.video ? 0 : 1;
+    });
+    if (graph.musicGain) graph.musicGain.gain.value = m.music ? 0 : volume;
+  }, []);
 
   const ensureAudio = useCallback(() => {
     if (!audioRef.current) {
@@ -106,7 +213,7 @@ export default function VideoStudioPage() {
     }
     const graph = audioRef.current;
     if (graph.ctx.state === 'suspended') void graph.ctx.resume();
-    clipsRef.current.forEach((clip) => {
+    live.current.clips.forEach((clip) => {
       const element = mediaRef.current.get(clip.id);
       if (clip.kind !== 'video' || !(element instanceof HTMLVideoElement) || graph.wired.has(clip.id)) return;
       const source = graph.ctx.createMediaElementSource(element);
@@ -126,31 +233,20 @@ export default function VideoStudioPage() {
       graph.musicGain = gain;
       graph.musicWired = true;
     }
-    clipsRef.current.forEach((clip) => {
-      const gain = graph.clipGains.get(clip.id);
-      if (gain) gain.gain.value = clip.muted ? 0 : 1;
-    });
-    if (graph.musicGain) graph.musicGain.gain.value = musicVolume;
+    applyGains();
     return graph;
-  }, [musicVolume]);
+  }, [applyGains]);
 
-  useEffect(() => {
-    const graph = audioRef.current;
-    if (!graph) return;
-    clips.forEach((clip) => {
-      const gain = graph.clipGains.get(clip.id);
-      if (gain) gain.gain.value = clip.muted ? 0 : 1;
-    });
-    if (graph.musicGain) graph.musicGain.gain.value = musicVolume;
-  }, [clips, musicVolume]);
+  useEffect(applyGains, [clips, muted, musicVolume, applyGains]);
 
   /* ---------------------------------------------------------- drawing */
 
   const locate = (t: number) => {
     let offset = 0;
-    for (const clip of clipsRef.current) {
+    const list = live.current.clips;
+    for (const clip of list) {
       const length = clipLength(clip);
-      if (t < offset + length || clip === clipsRef.current[clipsRef.current.length - 1]) return { clip, local: Math.min(length, Math.max(0, t - offset)) };
+      if (t < offset + length || clip === list[list.length - 1]) return { clip, local: Math.min(length, Math.max(0, t - offset)) };
       offset += length;
     }
     return null;
@@ -160,53 +256,83 @@ export default function VideoStudioPage() {
     const canvas = canvasRef.current;
     const ctx = canvas?.getContext('2d');
     if (!canvas || !ctx) return;
-    const { width, height } = ASPECTS[aspectRef.current];
+    const { width, height } = ASPECTS[live.current.aspect];
     ctx.filter = 'none';
-    ctx.fillStyle = '#0f1013';
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = '#0c0b10';
     ctx.fillRect(0, 0, width, height);
     const found = locate(t);
-    if (found) {
-      const element = mediaRef.current.get(found.clip.id);
-      const w = element instanceof HTMLVideoElement ? element.videoWidth : element?.naturalWidth ?? 0;
-      const h = element instanceof HTMLVideoElement ? element.videoHeight : element?.naturalHeight ?? 0;
-      if (element && w && h) {
-        const scale = found.clip.fit === 'cover' ? Math.max(width / w, height / h) : Math.min(width / w, height / h);
-        ctx.filter = FILTERS[found.clip.filter];
-        ctx.drawImage(element, (width - w * scale) / 2, (height - h * scale) / 2, w * scale, h * scale);
-        ctx.filter = 'none';
-      }
-    } else {
-      ctx.fillStyle = '#8a8b90';
-      ctx.font = `600 ${Math.round(width / 22)}px DM Sans, sans-serif`;
+    if (!found) {
+      ctx.fillStyle = 'rgba(255,255,255,0.45)';
+      ctx.font = `600 ${Math.round(width / 24)}px DM Sans, sans-serif`;
       ctx.textAlign = 'center';
-      ctx.fillText('Add a video or photo to begin', width / 2, height / 2);
-    }
-    overlaysRef.current.forEach((overlay) => {
-      if (t < overlay.at || t > overlay.at + overlay.length) return;
-      const fade = Math.min(1, (t - overlay.at) / 0.25, (overlay.at + overlay.length - t) / 0.25);
-      const size = Math.round((overlay.size / 100) * width);
+      ctx.fillText('Add media or pick a template to begin', width / 2, height / 2);
+    } else if (!live.current.hidden.video) {
+      const { clip, local } = found;
+      const progress = local / clipLength(clip);
+      const zoom = clip.motion === 'zoomIn' ? 1 + 0.12 * progress : clip.motion === 'zoomOut' ? 1.12 - 0.12 * progress : 1;
       ctx.save();
-      ctx.globalAlpha = Math.max(0, fade);
-      ctx.font = `800 ${size}px DM Sans, Arial, sans-serif`;
+      if (clip.fadeIn) ctx.globalAlpha = Math.min(1, local / 0.5);
+      ctx.translate(width / 2, height / 2);
+      ctx.scale(zoom, zoom);
+      ctx.translate(-width / 2, -height / 2);
+      if (clip.kind === 'slide') {
+        const gradient = ctx.createLinearGradient(0, 0, width, height);
+        gradient.addColorStop(0, clip.bg1);
+        gradient.addColorStop(1, clip.bg2);
+        ctx.fillStyle = gradient;
+        ctx.fillRect(-width, -height, width * 3, height * 3);
+      } else {
+        const element = mediaRef.current.get(clip.id);
+        const w = element instanceof HTMLVideoElement ? element.videoWidth : element?.naturalWidth ?? 0;
+        const h = element instanceof HTMLVideoElement ? element.videoHeight : element?.naturalHeight ?? 0;
+        if (element && w && h) {
+          const scale = clip.fit === 'cover' ? Math.max(width / w, height / h) : Math.min(width / w, height / h);
+          ctx.filter = filterFor(clip);
+          ctx.drawImage(element, (width - w * scale) / 2, (height - h * scale) / 2, w * scale, h * scale);
+        }
+      }
+      ctx.restore();
+      ctx.filter = 'none';
+    }
+    if (live.current.hidden.text) return;
+    live.current.overlays.forEach((overlay) => {
+      const age = t - overlay.at;
+      if (age < 0 || age > overlay.length) return;
+      const fadeOut = Math.min(1, (overlay.length - age) / 0.25);
+      const fadeIn = overlay.anim === 'none' ? 1 : Math.min(1, age / 0.3);
+      const size = Math.round((overlay.size / 100) * width);
+      const family = overlay.font === 'serif' ? '"DM Serif Display", Georgia, serif' : 'DM Sans, Arial, sans-serif';
+      let text = overlay.text;
+      if (overlay.anim === 'type') text = text.slice(0, Math.max(0, Math.floor(age / 0.06)));
+      const lines = text.split('\n');
+      const y = overlay.y * height;
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, Math.min(fadeIn, fadeOut));
+      ctx.translate(width / 2, y);
+      if (overlay.anim === 'slideUp') ctx.translate(0, (1 - ease(age / 0.6)) * size * 1.2);
+      if (overlay.anim === 'zoom') {
+        const s = 0.6 + 0.4 * ease(age / 0.6);
+        ctx.scale(s, s);
+      }
+      ctx.font = `${overlay.font === 'serif' ? 400 : 800} ${size}px ${family}`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      const y = overlay.position === 'top' ? height * 0.14 : overlay.position === 'center' ? height / 2 : height * 0.84;
-      const lines = overlay.text.split('\n');
       lines.forEach((line, index) => {
-        const ly = y + (index - (lines.length - 1) / 2) * size * 1.15;
-        if (overlay.style === 'box') {
+        const ly = (index - (overlay.text.split('\n').length - 1) / 2) * size * 1.18;
+        if (overlay.style === 'box' && line) {
           const metrics = ctx.measureText(line);
           ctx.fillStyle = 'rgba(15,16,19,0.72)';
-          ctx.fillRect(width / 2 - metrics.width / 2 - size * 0.4, ly - size * 0.62, metrics.width + size * 0.8, size * 1.24);
+          ctx.fillRect(-metrics.width / 2 - size * 0.4, ly - size * 0.62, metrics.width + size * 0.8, size * 1.24);
         }
         if (overlay.style === 'outline') {
           ctx.lineWidth = Math.max(3, size / 8);
           ctx.strokeStyle = '#0f1013';
           ctx.lineJoin = 'round';
-          ctx.strokeText(line, width / 2, ly);
+          ctx.strokeText(line, 0, ly);
         }
         ctx.fillStyle = overlay.color;
-        ctx.fillText(line, width / 2, ly);
+        ctx.fillText(line, 0, ly);
       });
       ctx.restore();
     });
@@ -214,7 +340,7 @@ export default function VideoStudioPage() {
 
   useEffect(() => {
     draw(time);
-  }, [draw, time, clips, overlays, aspect]);
+  }, [draw, time, clips, overlays, aspect, hidden]);
 
   /* ---------------------------------------------------------- playback */
 
@@ -240,17 +366,17 @@ export default function VideoStudioPage() {
   const tick = useCallback(() => {
     const { wall, at } = playStartRef.current;
     const t = at + (performance.now() - wall) / 1000;
-    if (t >= totalRef.current) {
-      timeRef.current = totalRef.current;
-      setTime(totalRef.current);
-      draw(totalRef.current);
+    if (t >= live.current.total) {
+      timeRef.current = live.current.total;
+      setTime(live.current.total);
+      draw(live.current.total);
       stop();
       finishExport();
       return;
     }
     timeRef.current = t;
     const found = locate(t);
-    if (found) {
+    if (found && found.clip.kind !== 'slide') {
       const element = mediaRef.current.get(found.clip.id);
       if (found.clip.id !== activeClipRef.current) {
         pauseAllMedia();
@@ -259,10 +385,14 @@ export default function VideoStudioPage() {
           element.currentTime = found.clip.start + found.local;
           void element.play().catch(() => undefined);
         }
-        if (musicRef.current && musicRef.current.paused && musicRef.current.src) void musicRef.current.play().catch(() => undefined);
+        if (musicRef.current?.src && musicRef.current.paused) void musicRef.current.play().catch(() => undefined);
       } else if (element instanceof HTMLVideoElement && Math.abs(element.currentTime - (found.clip.start + found.local)) > 0.35) {
         element.currentTime = found.clip.start + found.local;
       }
+    } else if (found && found.clip.id !== activeClipRef.current) {
+      pauseAllMedia();
+      activeClipRef.current = found.clip.id;
+      if (musicRef.current?.src) void musicRef.current.play().catch(() => undefined);
     }
     draw(t);
     setTime(t);
@@ -270,19 +400,19 @@ export default function VideoStudioPage() {
   }, [draw, finishExport, stop]);
 
   const play = useCallback(() => {
-    if (!clipsRef.current.length) return;
+    if (!live.current.clips.length) return;
     ensureAudio();
-    const from = timeRef.current >= totalRef.current - 0.05 ? 0 : timeRef.current;
+    const from = timeRef.current >= live.current.total - 0.05 ? 0 : timeRef.current;
     timeRef.current = from;
     playStartRef.current = { wall: performance.now(), at: from };
-    if (musicRef.current && musicRef.current.src) musicRef.current.currentTime = from;
+    if (musicRef.current?.src) musicRef.current.currentTime = from;
     activeClipRef.current = '';
     setPlaying(true);
     rafRef.current = requestAnimationFrame(tick);
   }, [ensureAudio, tick]);
 
   const seek = (t: number) => {
-    const value = Math.min(totalRef.current, Math.max(0, t));
+    const value = Math.min(live.current.total, Math.max(0, t));
     if (playing) stop();
     timeRef.current = value;
     setTime(value);
@@ -296,51 +426,86 @@ export default function VideoStudioPage() {
 
   useEffect(() => () => {
     cancelAnimationFrame(rafRef.current);
-    mediaRef.current.forEach((_, id) => {
-      const clip = clipsRef.current.find((c) => c.id === id);
-      if (clip) URL.revokeObjectURL(clip.url);
-    });
     void audioRef.current?.ctx.close();
   }, []);
 
   /* ---------------------------------------------------------- media in */
 
+  const newClip = (partial: Partial<Clip> & Pick<Clip, 'kind' | 'name'>): Clip => ({
+    id: uid(), binId: '', url: '', sourceDuration: 4, start: 0, end: 4, fit: 'cover', muted: false, look: 'none', adjust: { ...NEUTRAL }, motion: 'none', fadeIn: false, bg1: '#e42b52', bg2: '#ffaf70', ...partial,
+  });
+
+  const loadElement = async (kind: 'video' | 'image', url: string): Promise<HTMLVideoElement | HTMLImageElement> => {
+    if (kind === 'image') {
+      const image = new Image();
+      image.src = url;
+      await image.decode();
+      return image;
+    }
+    const video = document.createElement('video');
+    video.src = url;
+    video.preload = 'auto';
+    video.playsInline = true;
+    await new Promise<void>((resolve, reject) => {
+      video.onloadeddata = () => resolve();
+      video.onerror = () => reject(new Error('unreadable'));
+    });
+    return video;
+  };
+
+  const videoThumb = (video: HTMLVideoElement) =>
+    new Promise<string>((resolve) => {
+      const done = () => {
+        try {
+          const c = document.createElement('canvas');
+          c.width = 240;
+          c.height = Math.round((240 * (video.videoHeight || 9)) / (video.videoWidth || 16));
+          c.getContext('2d')?.drawImage(video, 0, 0, c.width, c.height);
+          resolve(c.toDataURL('image/jpeg', 0.7));
+        } catch {
+          resolve('');
+        }
+      };
+      video.onseeked = done;
+      video.currentTime = Math.min(0.2, (video.duration || 1) / 2);
+    });
+
+  const addToTimeline = async (item: BinItem) => {
+    try {
+      const element = await loadElement(item.kind, item.url);
+      const clip = newClip({
+        binId: item.id, kind: item.kind, name: item.name, url: item.url,
+        sourceDuration: item.kind === 'video' ? item.duration : 30, end: item.kind === 'video' ? item.duration : 4, muted: item.kind === 'image',
+        motion: item.kind === 'image' ? 'zoomIn' : 'none',
+      });
+      pushHistory(true);
+      mediaRef.current.set(clip.id, element);
+      setClips((list) => [...list, clip]);
+      setSelected({ type: 'clip', id: clip.id });
+      setTab('edit');
+    } catch {
+      note(`${item.name} could not be opened in this browser.`);
+    }
+  };
+
   const addFiles = async (event: ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(event.target.files ?? []);
     event.target.value = '';
     for (const file of files) {
-      if (file.size > MAX_FILE_BYTES) {
-        note(`${file.name} is larger than 300 MB. Please choose a smaller file.`);
-        continue;
-      }
+      if (file.size > MAX_FILE_BYTES) { note(`${file.name} is larger than 300 MB. Please choose a smaller file.`); continue; }
       const isVideo = file.type.startsWith('video/');
-      if (!isVideo && !file.type.startsWith('image/')) {
-        note(`${file.name} is not a video or image.`);
-        continue;
-      }
+      if (!isVideo && !file.type.startsWith('image/')) { note(`${file.name} is not a video or image.`); continue; }
       const url = URL.createObjectURL(file);
-      const id = uid();
       try {
-        if (isVideo) {
-          const video = document.createElement('video');
-          video.src = url;
-          video.preload = 'auto';
-          video.playsInline = true;
-          await new Promise<void>((resolve, reject) => {
-            video.onloadeddata = () => resolve();
-            video.onerror = () => reject(new Error('unreadable'));
-          });
-          mediaRef.current.set(id, video);
-          const duration = Number.isFinite(video.duration) ? video.duration : 5;
-          setClips((list) => [...list, { id, kind: 'video', name: file.name, url, sourceDuration: duration, start: 0, end: duration, fit: 'cover', muted: false, filter: 'none' }]);
-        } else {
-          const image = new Image();
-          image.src = url;
-          await image.decode();
-          mediaRef.current.set(id, image);
-          setClips((list) => [...list, { id, kind: 'image', name: file.name, url, sourceDuration: 30, start: 0, end: 4, fit: 'cover', muted: true, filter: 'none' }]);
-        }
-        setSelected({ type: 'clip', id });
+        const element = await loadElement(isVideo ? 'video' : 'image', url);
+        const item: BinItem = {
+          id: uid(), kind: isVideo ? 'video' : 'image', name: file.name, url,
+          duration: element instanceof HTMLVideoElement && Number.isFinite(element.duration) ? element.duration : 4,
+          thumb: element instanceof HTMLVideoElement ? await videoThumb(element) : url, peaks: [],
+        };
+        setBin((list) => [...list, item]);
+        await addToTimeline(item);
+        if (isVideo && file.size < WAVE_LIMIT_BYTES) void computePeaks(url).then((peaks) => setBin((list) => list.map((b) => (b.id === item.id ? { ...b, peaks } : b))));
       } catch {
         URL.revokeObjectURL(url);
         note(`${file.name} could not be opened in this browser.`);
@@ -348,26 +513,43 @@ export default function VideoStudioPage() {
     }
   };
 
-  const addMusic = (event: ChangeEvent<HTMLInputElement>) => {
+  const addMusic = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     event.target.value = '';
     if (!file) return;
     if (!file.type.startsWith('audio/')) return note('Please choose an audio file.');
     if (musicRef.current?.src) URL.revokeObjectURL(musicRef.current.src);
     const audio = musicRef.current ?? new Audio();
-    audio.src = URL.createObjectURL(file);
-    audio.loop = false;
+    const url = URL.createObjectURL(file);
+    audio.src = url;
     musicRef.current = audio;
-    setMusicName(file.name);
+    await new Promise<void>((resolve) => { audio.onloadedmetadata = () => resolve(); audio.onerror = () => resolve(); });
+    setMusic({ name: file.name, duration: Number.isFinite(audio.duration) ? audio.duration : 0, peaks: [] });
+    void computePeaks(url).then((peaks) => setMusic((m) => (m ? { ...m, peaks } : m)));
     note('Music added. Only use music you own or are licensed to use.');
+  };
+
+  const removeBin = (id: string) => {
+    const item = bin.find((b) => b.id === id);
+    if (!item) return;
+    pushHistory(true);
+    setClips((list) => list.filter((c) => c.binId !== id));
+    setBin((list) => list.filter((b) => b.id !== id));
+    setSelected(null);
   };
 
   /* ---------------------------------------------------------- editing */
 
-  const patchClip = (id: string, patch: Partial<Clip>) => setClips((list) => list.map((c) => (c.id === id ? { ...c, ...patch } : c)));
-  const patchText = (id: string, patch: Partial<Overlay>) => setOverlays((list) => list.map((o) => (o.id === id ? { ...o, ...patch } : o)));
+  const guard = (track: TrackId) => {
+    if (locked[track]) { note(`The ${track} track is locked. Unlock it to edit.`); return false; }
+    return true;
+  };
+  const patchClip = (id: string, patch: Partial<Clip>) => { if (!guard('video')) return; pushHistory(); setClips((list) => list.map((c) => (c.id === id ? { ...c, ...patch } : c))); };
+  const patchText = (id: string, patch: Partial<Overlay>) => { if (!guard('text')) return; pushHistory(); setOverlays((list) => list.map((o) => (o.id === id ? { ...o, ...patch } : o))); };
 
-  const moveClip = (id: string, direction: -1 | 1) =>
+  const moveClip = (id: string, direction: -1 | 1) => {
+    if (!guard('video')) return;
+    pushHistory(true);
     setClips((list) => {
       const index = list.findIndex((c) => c.id === id);
       const target = index + direction;
@@ -376,40 +558,65 @@ export default function VideoStudioPage() {
       [copy[index], copy[target]] = [copy[target], copy[index]];
       return copy;
     });
-
-  const removeClip = (id: string) => {
-    setClips((list) => list.filter((c) => c.id !== id));
-    const clip = clips.find((c) => c.id === id);
-    if (clip) URL.revokeObjectURL(clip.url);
-    mediaRef.current.delete(id);
-    setSelected(null);
   };
 
+  const removeClip = (id: string) => { if (!guard('video')) return; pushHistory(true); setClips((list) => list.filter((c) => c.id !== id)); setSelected(null); };
+
   const splitAtPlayhead = () => {
+    if (!guard('video')) return;
     const found = locate(timeRef.current);
     if (!found || found.local < 0.3 || clipLength(found.clip) - found.local < 0.3) return note('Move the playhead inside a clip (not at its very edge) to split it.');
     const at = found.clip.start + found.local;
     const id = uid();
     const source = mediaRef.current.get(found.clip.id);
-    if (!source) return;
-    // A second element lets both halves play independently from the same file.
-    let twin: HTMLVideoElement | HTMLImageElement;
-    if (source instanceof HTMLVideoElement) {
-      twin = document.createElement('video');
-      twin.src = found.clip.url;
-      twin.preload = 'auto';
-      twin.playsInline = true;
-    } else {
-      twin = source;
+    if (found.clip.kind !== 'slide') {
+      if (!source) return;
+      let twin: HTMLVideoElement | HTMLImageElement = source;
+      if (source instanceof HTMLVideoElement) {
+        twin = document.createElement('video');
+        twin.src = found.clip.url;
+        twin.preload = 'auto';
+        twin.playsInline = true;
+      }
+      mediaRef.current.set(id, twin);
     }
-    mediaRef.current.set(id, twin);
-    setClips((list) => list.flatMap((c) => (c.id === found.clip.id ? [{ ...c, end: at }, { ...c, id, start: at, name: `${c.name} (part 2)` }] : [c])));
+    pushHistory(true);
+    setClips((list) => list.flatMap((c) => (c.id === found.clip.id ? [{ ...c, end: at }, { ...c, id, start: at, fadeIn: false, name: `${c.name} (part 2)` }] : [c])));
   };
 
   const addText = () => {
+    if (!guard('text')) return;
+    pushHistory(true);
     const id = uid();
-    setOverlays((list) => [...list, { id, text: 'Your text', at: Math.min(timeRef.current, Math.max(0, totalRef.current - 0.5)), length: Math.min(3, Math.max(1, totalRef.current || 3)), size: 9, color: '#ffffff', position: 'bottom', style: 'outline' }]);
+    setOverlays((list) => [...list, { id, text: 'Your text', at: Math.min(timeRef.current, Math.max(0, live.current.total - 0.5)), length: Math.min(3, Math.max(1, live.current.total || 3)), size: 9, color: '#ffffff', y: 0.84, style: 'outline', font: 'sans', anim: 'fade' }]);
     setSelected({ type: 'text', id });
+    setTab('edit');
+  };
+
+  const addSlide = (bg1 = '#e42b52', bg2 = '#ffaf70') => {
+    if (!guard('video')) return;
+    pushHistory(true);
+    const clip = newClip({ kind: 'slide', name: 'Colour slide', end: 4, bg1, bg2, muted: true });
+    setClips((list) => [...list, clip]);
+    setSelected({ type: 'clip', id: clip.id });
+    setTab('edit');
+  };
+
+  const applyTemplate = (template: VideoTemplate) => {
+    pushHistory(true);
+    let cursor = live.current.total;
+    const newClips: Clip[] = [];
+    const newOverlays: Overlay[] = [];
+    template.slides.forEach((slide, index) => {
+      newClips.push(newClip({ kind: 'slide', name: `${template.name} ${index + 1}`, end: slide.length, bg1: slide.bg1, bg2: slide.bg2, muted: true, fadeIn: true }));
+      slide.texts.forEach((t) => newOverlays.push({ id: uid(), text: t.text, at: cursor + 0.3 + (t.delay ?? 0), length: Math.max(1, slide.length - 0.6 - (t.delay ?? 0)), size: t.size, color: t.color, y: t.y, style: t.style, font: t.font, anim: t.anim }));
+      cursor += slide.length;
+    });
+    setClips((list) => [...list, ...newClips]);
+    setOverlays((list) => [...list, ...newOverlays]);
+    setSelected({ type: 'clip', id: newClips[0].id });
+    setTab('edit');
+    note(`${template.name} added. Select any text on the timeline to put in your own wording.`);
   };
 
   /* ---------------------------------------------------------- export */
@@ -419,7 +626,7 @@ export default function VideoStudioPage() {
     if (!canvas || !clips.length) return;
     if (typeof MediaRecorder === 'undefined') return note('This browser cannot export video. Please use a recent Chrome, Edge or Firefox.');
     const graph = ensureAudio();
-    graph.speakers.gain.value = 0; // record silently
+    graph.speakers.gain.value = 0;
     const stream = canvas.captureStream(30);
     graph.dest.stream.getAudioTracks().forEach((track) => stream.addTrack(track));
     const types = ['video/mp4;codecs=avc1', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
@@ -431,15 +638,12 @@ export default function VideoStudioPage() {
       graph.speakers.gain.value = 1;
       const type = recorder.mimeType || 'video/webm';
       const url = URL.createObjectURL(new Blob(chunks, { type }));
-      setResult((previous) => {
-        if (previous) URL.revokeObjectURL(previous.url);
-        return { url, ext: type.includes('mp4') ? 'mp4' : 'webm' };
-      });
+      setResult((previous) => { if (previous) URL.revokeObjectURL(previous.url); return { url, ext: type.includes('mp4') ? 'mp4' : 'webm' }; });
       setExporting(false);
       exportRef.current = null;
       note('Your video is ready to download.');
     };
-    exportRef.current = { recorder, chunks };
+    exportRef.current = { recorder };
     setResult(null);
     setExporting(true);
     timeRef.current = 0;
@@ -461,144 +665,284 @@ export default function VideoStudioPage() {
     setExporting(false);
   };
 
+  /* ---------------------------------------------------------- keyboard */
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName) && !(target as HTMLInputElement).type?.match(/range|color/)) return;
+      const mod = event.metaKey || event.ctrlKey;
+      if (mod && event.key.toLowerCase() === 'z') { event.preventDefault(); if (event.shiftKey) redo(); else undo(); }
+      else if (mod && event.key.toLowerCase() === 'y') { event.preventDefault(); redo(); }
+      else if (event.key === ' ' && target?.tagName !== 'BUTTON') { event.preventDefault(); if (exporting) return; if (playing) stop(); else play(); }
+      else if ((event.key === 'Delete' || event.key === 'Backspace') && selected) {
+        event.preventDefault();
+        if (selected.type === 'clip') removeClip(selected.id);
+        else if (guard('text')) { pushHistory(true); setOverlays((list) => list.filter((o) => o.id !== selected.id)); setSelected(null); }
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
+
   /* ---------------------------------------------------------- ui */
 
-  const field = 'w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-xs text-white outline-none focus:border-[#ffaf70]';
-  const label = 'mb-1 mt-3 flex justify-between text-[10px] font-bold uppercase tracking-[0.14em] text-white/45';
-  const button = 'inline-flex items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs font-bold text-white/80 transition hover:border-[#ffaf70] hover:text-white disabled:opacity-40';
-  const pxPerSecond = Math.max(40, Math.min(120, 900 / Math.max(total, 1)));
+  const glass = 'rounded-2xl border border-white/[0.07] bg-white/[0.04] backdrop-blur';
+  const button = 'inline-flex items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/[0.05] px-3 py-2 text-xs font-bold text-white/80 transition hover:border-[#ff7a90] hover:text-white disabled:opacity-40';
+  const on = '!border-[#ff7a90] !bg-[#ff7a90]/15 !text-[#ffb3c0]';
+  const pxPerSecond = Math.max(36, Math.min(110, 760 / Math.max(total, 1)));
+  const timelineWidth = Math.max(total * pxPerSecond, 320);
+  const filteredBin = bin.filter((b) => b.name.toLowerCase().includes(binQuery.toLowerCase()));
+  const lanes = (() => {
+    const ends: number[] = [];
+    const map = new Map<string, number>();
+    [...overlays].sort((a, b) => a.at - b.at).forEach((o) => {
+      let lane = ends.findIndex((end) => end <= o.at + 0.01);
+      if (lane < 0) { lane = ends.length; ends.push(0); }
+      ends[lane] = o.at + Math.max(o.length, 34 / pxPerSecond);
+      map.set(o.id, lane);
+    });
+    return { map, count: Math.max(1, ends.length) };
+  })();
+  const textTrackHeight = Math.max(48, lanes.count * 28 + 12);
+  const ruleStep = total > 40 ? 10 : total > 15 ? 5 : 1;
+
+  const TrackHeader = ({ id, icon, height = 48 }: { id: TrackId; icon: ReactNode; height?: number }) => (
+    <div style={{ height }} className="flex items-center gap-1.5 rounded-xl bg-white/[0.04] px-2 text-white/60">
+      <span className="text-white/40">{icon}</span>
+      <button type="button" aria-label={`${locked[id] ? 'Unlock' : 'Lock'} ${id} track`} onClick={() => setLocked((s) => ({ ...s, [id]: !s[id] }))} className={locked[id] ? 'text-[#ff7a90]' : 'hover:text-white'}>{locked[id] ? <Lock size={13} /> : <Unlock size={13} />}</button>
+      {id !== 'text' ? <button type="button" aria-label={`${muted[id] ? 'Unmute' : 'Mute'} ${id} track`} onClick={() => setMuted((s) => ({ ...s, [id]: !s[id] }))} className={muted[id] ? 'text-[#ff7a90]' : 'hover:text-white'}>{muted[id] ? <VolumeX size={13} /> : <Volume2 size={13} />}</button> : null}
+      {id !== 'music' ? <button type="button" aria-label={`${hidden[id] ? 'Show' : 'Hide'} ${id} track`} onClick={() => setHidden((s) => ({ ...s, [id]: !s[id] }))} className={hidden[id] ? 'text-[#ff7a90]' : 'hover:text-white'}>{hidden[id] ? <EyeOff size={13} /> : <Eye size={13} />}</button> : null}
+    </div>
+  );
+
+  const tabs: { id: typeof tab; label: string }[] = [
+    { id: 'edit', label: selectedText ? 'Text' : 'Video' },
+    { id: 'animation', label: 'Animation' },
+    { id: 'adjust', label: 'Adjust' },
+    { id: 'templates', label: 'Templates' },
+  ];
 
   return (
-    <div className="flex h-screen flex-col bg-[#14151a] text-white" data-testid="video-studio">
-      <header className="flex items-center justify-between gap-3 border-b border-white/10 px-4 py-3">
-        <div className="flex items-center gap-3">
+    <div className="flex h-screen flex-col bg-[radial-gradient(ellipse_at_top,#2a1a28_0%,#14101a_45%,#0c0b10_100%)] text-white" data-testid="video-studio">
+      <header className={`${glass} m-3 mb-0 flex flex-wrap items-center justify-between gap-2 px-3 py-2.5`}>
+        <div className="flex items-center gap-2">
           <button type="button" onClick={() => navigate('/')} className={button}><ArrowLeft size={15} /> Back</button>
-          <div>
-            <p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#ffaf70]">Video studio</p>
-            <h1 className="font-display text-lg font-semibold">Make a reel, ad or invitation video</h1>
-          </div>
+          <button type="button" onClick={undo} disabled={!undoRef.current.length} aria-label="Undo" className={button}><Undo2 size={15} /></button>
+          <button type="button" onClick={redo} disabled={!redoRef.current.length} aria-label="Redo" className={button}><Redo2 size={15} /></button>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <button type="button" onClick={addText} className={button}><Type size={15} /> Text</button>
+          <label className={`${button} cursor-pointer`}><ImagePlus size={15} /> Video or photo<input type="file" accept="video/*,image/*" multiple onChange={(e) => void addFiles(e)} className="hidden" aria-label="Add video or photo" /></label>
+          <button type="button" onClick={() => addSlide()} className={button}><Square size={15} /> Slide</button>
+          <label className={`${button} cursor-pointer`}><Music2 size={15} /> Music<input type="file" accept="audio/*" onChange={(e) => void addMusic(e)} className="hidden" aria-label="Add music" /></label>
         </div>
         <div className="flex items-center gap-2">
+          <select value={aspect} onChange={(e) => setAspect(e.target.value as AspectId)} aria-label="Video format" className="rounded-xl border border-white/10 bg-[#1a1520] px-3 py-2 text-xs font-bold text-white/80">
+            {(Object.keys(ASPECTS) as AspectId[]).map((id) => <option key={id} value={id}>{ASPECTS[id].label}</option>)}
+          </select>
           {result ? <a href={result.url} download={`shrishti-video.${result.ext}`} className="inline-flex items-center gap-2 rounded-xl bg-[#63d39b] px-4 py-2 text-xs font-bold text-[#14151a]"><Download size={15} /> Download .{result.ext}</a> : null}
-          {exporting ? <button type="button" onClick={cancelExport} className={button}>Cancel export</button> : <button type="button" onClick={runExport} disabled={!clips.length} className="inline-flex items-center gap-2 rounded-xl bg-[#e42b52] px-4 py-2 text-xs font-bold text-white disabled:opacity-40"><Film size={15} /> Export video</button>}
+          {exporting ? <button type="button" onClick={cancelExport} className={button}>Cancel export</button> : <button type="button" onClick={runExport} disabled={!clips.length} className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#e42b52] to-[#ff7a90] px-4 py-2 text-xs font-bold text-white disabled:opacity-40"><Film size={15} /> Export video</button>}
         </div>
       </header>
 
-      <div className="grid min-h-0 flex-1 grid-cols-1 overflow-y-auto lg:grid-cols-[220px_minmax(0,1fr)_260px] lg:overflow-hidden">
-        <aside className="space-y-2 border-white/10 p-4 lg:overflow-y-auto lg:border-r">
-          <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-white/45">Add</p>
-          <label className={`${button} w-full cursor-pointer`}><ImagePlus size={15} /> Video or photo<input type="file" accept="video/*,image/*" multiple onChange={(e) => void addFiles(e)} className="hidden" aria-label="Add video or photo" /></label>
-          <button type="button" onClick={addText} className={`${button} w-full`}><Type size={15} /> Text</button>
-          <label className={`${button} w-full cursor-pointer`}><Music2 size={15} /> Music<input type="file" accept="audio/*" onChange={addMusic} className="hidden" aria-label="Add music" /></label>
-          {musicName ? <p className="truncate text-[10px] text-white/50">{musicName}</p> : null}
-          {musicName ? (<><p className={label}><span>Music volume</span><span>{Math.round(musicVolume * 100)}%</span></p><input type="range" min={0} max={1} step={0.05} value={musicVolume} onChange={(e) => setMusicVolume(Number(e.target.value))} className="w-full accent-[#ffaf70]" /></>) : null}
-          <p className="pt-3 text-[10px] font-bold uppercase tracking-[0.16em] text-white/45">Format</p>
-          <div className="space-y-1.5">
-            {(Object.keys(ASPECTS) as AspectId[]).map((id) => (
-              <button key={id} type="button" onClick={() => setAspect(id)} className={`${button} w-full justify-start ${aspect === id ? '!border-[#ffaf70] !text-[#ffaf70]' : ''}`}>{ASPECTS[id].label}</button>
+      <div className="grid min-h-0 flex-1 grid-cols-1 gap-3 overflow-y-auto p-3 lg:grid-cols-[230px_minmax(0,1fr)_280px] lg:overflow-hidden">
+        {/* ------------------------------------------------ media bin */}
+        <aside className={`${glass} flex min-h-[200px] flex-col p-3 lg:overflow-hidden`}>
+          <h2 className="font-display text-lg font-semibold">Project media</h2>
+          <label className="mt-3 flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2 text-xs"><Search size={13} className="text-white/40" /><input value={binQuery} onChange={(e) => setBinQuery(e.target.value)} placeholder="Search" aria-label="Search media" className="w-full bg-transparent outline-none placeholder:text-white/30" /></label>
+          <div className="mt-3 min-h-0 flex-1 space-y-2.5 overflow-y-auto pr-1" data-testid="media-bin">
+            {filteredBin.map((item) => (
+              <div key={item.id} className="group relative overflow-hidden rounded-xl border border-white/10 bg-black/30">
+                <button type="button" onClick={() => void addToTimeline(item)} className="block w-full text-left" aria-label={`Add ${item.name} to timeline`}>
+                  <div className="relative aspect-video bg-black/40">{item.thumb ? <img src={item.thumb} alt="" className="h-full w-full object-cover" /> : null}<span className="absolute left-1.5 top-1.5 rounded bg-black/60 px-1.5 py-0.5 text-[9px] font-semibold">{item.kind === 'video' ? fmt(item.duration).slice(0, 5) : 'Photo'}</span></div>
+                  <p className="truncate px-2 py-1.5 text-[10px] text-white/70">{item.name}</p>
+                </button>
+                <button type="button" onClick={() => removeBin(item.id)} aria-label={`Remove ${item.name}`} className="absolute right-1 top-1 hidden rounded-full bg-black/70 p-1 text-white/80 group-hover:block"><X size={11} /></button>
+              </div>
             ))}
+            {!bin.length ? <p className="rounded-xl border border-dashed border-white/15 p-4 text-center text-[11px] leading-5 text-white/40">Add videos or photos from your device. Click a thumbnail to place it on the timeline again.</p> : null}
           </div>
-          <p className="pt-3 text-[10px] leading-4 text-white/35">Your files stay on your device. Use only photos, video and music you own or have permission to use. Best for clips up to about 60 seconds.</p>
+          <p className="mt-2 text-[10px] leading-4 text-white/30">Files stay on your device. Use only media and music you own or may use.</p>
         </aside>
 
-        <main className="flex min-h-[360px] min-w-0 flex-col">
-          <div className="flex min-h-0 flex-1 items-center justify-center p-4">
-            <canvas ref={canvasRef} width={spec.width} height={spec.height} className="max-h-full max-w-full rounded-xl bg-black shadow-[0_20px_60px_rgba(0,0,0,0.5)]" style={{ aspectRatio: `${spec.width} / ${spec.height}`, maxHeight: '52vh' }} aria-label="Video preview" />
-          </div>
-          <div className="flex items-center gap-3 border-t border-white/10 px-4 py-2.5">
-            <button type="button" onClick={() => (playing ? stop() : play())} disabled={!clips.length || exporting} className={`${button} !px-3`} aria-label={playing ? 'Pause' : 'Play'}>{playing ? <Pause size={15} /> : <Play size={15} />}</button>
-            <input type="range" min={0} max={Math.max(total, 0.1)} step={0.05} value={time} onChange={(e) => seek(Number(e.target.value))} disabled={exporting} className="flex-1 accent-[#e42b52]" aria-label="Playhead" />
-            <span className="w-28 text-right font-mono text-[11px] text-white/60">{fmt(time)} / {fmt(total)}</span>
-            <button type="button" onClick={splitAtPlayhead} disabled={!clips.length || exporting} className={button}><Scissors size={14} /> Split</button>
-          </div>
-          <div className="overflow-x-auto border-t border-white/10 bg-[#101115] px-4 py-3" data-testid="timeline">
-            <div className="relative" style={{ width: Math.max(total * pxPerSecond, 300), minHeight: 112 }}>
-              <div className="flex gap-0.5">
-                {clips.map((clip) => {
-                  const width = clipLength(clip) * pxPerSecond;
-                  const active = selected?.type === 'clip' && selected.id === clip.id;
-                  return (
-                    <button key={clip.id} type="button" onClick={() => setSelected({ type: 'clip', id: clip.id })} style={{ width }} className={`h-12 shrink-0 overflow-hidden rounded-lg border px-2 text-left text-[10px] font-semibold ${active ? 'border-[#ffaf70] bg-[#ffaf70]/20' : 'border-white/10 bg-white/10'}`}>
-                      <span className="block truncate">{clip.kind === 'video' ? '▶ ' : '▣ '}{clip.name}</span><span className="text-white/45">{clipLength(clip).toFixed(1)}s</span>
-                    </button>
-                  );
-                })}
-                {!clips.length ? <p className="py-3 text-xs text-white/35">Your clips appear here in order.</p> : null}
-              </div>
-              <div className="relative mt-2 h-8">
-                {overlays.map((overlay) => (
-                  <button key={overlay.id} type="button" onClick={() => setSelected({ type: 'text', id: overlay.id })} style={{ left: overlay.at * pxPerSecond, width: Math.max(30, overlay.length * pxPerSecond) }} className={`absolute top-0 h-7 truncate rounded-md border px-2 text-left text-[10px] font-semibold ${selected?.type === 'text' && selected.id === overlay.id ? 'border-[#e42b52] bg-[#e42b52]/30' : 'border-white/10 bg-[#e42b52]/15'}`}>T {overlay.text.split('\n')[0]}</button>
-                ))}
-              </div>
-              <div className="pointer-events-none absolute inset-y-0 w-0.5 bg-[#e42b52]" style={{ left: time * pxPerSecond }} />
+        {/* ------------------------------------------------ preview */}
+        <main className="flex min-h-[380px] min-w-0 flex-col gap-3">
+          <div ref={stageRef} className={`${glass} relative flex min-h-0 flex-1 items-center justify-center overflow-hidden p-3 pb-[72px]`}>
+            <canvas ref={canvasRef} width={spec.width} height={spec.height} className="max-h-full max-w-full rounded-xl bg-black shadow-[0_20px_60px_rgba(0,0,0,0.55)]" style={{ aspectRatio: `${spec.width} / ${spec.height}`, maxHeight: '100%' }} aria-label="Video preview" />
+            <div className="absolute inset-x-4 bottom-4 flex items-center gap-2 rounded-2xl border border-white/10 bg-black/55 px-3 py-2 backdrop-blur-md">
+              <button type="button" onClick={() => (playing ? stop() : play())} disabled={!clips.length || exporting} className="flex h-8 w-8 items-center justify-center rounded-full bg-white/10 hover:bg-white/20 disabled:opacity-40" aria-label={playing ? 'Pause' : 'Play'}>{playing ? <Pause size={14} /> : <Play size={14} />}</button>
+              <button type="button" onClick={() => seek(time - 5)} disabled={exporting} aria-label="Back 5 seconds" className="text-white/60 hover:text-white"><Rewind size={15} /></button>
+              <button type="button" onClick={() => seek(time + 5)} disabled={exporting} aria-label="Forward 5 seconds" className="text-white/60 hover:text-white"><FastForward size={15} /></button>
+              <span className="font-mono text-[11px] text-white/70">{fmt(time)}<span className="text-white/35"> / {fmt(total)}</span></span>
+              <input type="range" min={0} max={Math.max(total, 0.1)} step={0.05} value={time} onChange={(e) => seek(Number(e.target.value))} disabled={exporting} className="min-w-0 flex-1 accent-[#ff7a90]" aria-label="Playhead" />
+              <button type="button" onClick={() => void stageRef.current?.requestFullscreen?.()} aria-label="Full screen" className="text-white/60 hover:text-white"><Maximize2 size={15} /></button>
             </div>
           </div>
         </main>
 
-        <aside className="border-white/10 p-4 lg:overflow-y-auto lg:border-l" data-testid="video-properties">
-          <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-white/45">Properties</p>
-          {!selectedClip && !selectedText ? <p className="mt-4 text-xs leading-5 text-white/40">Select a clip or text on the timeline to change it.</p> : null}
-          {selectedClip ? (
-            <div>
-              <p className="mt-3 truncate text-sm font-semibold">{selectedClip.name}</p>
-              <div className="mt-3 flex gap-2">
-                <button type="button" onClick={() => moveClip(selectedClip.id, -1)} className={button} aria-label="Move earlier"><ChevronLeft size={14} /></button>
-                <button type="button" onClick={() => moveClip(selectedClip.id, 1)} className={button} aria-label="Move later"><ChevronRight size={14} /></button>
-                <button type="button" onClick={() => removeClip(selectedClip.id)} className={`${button} flex-1 !text-[#ff7a90]`}><Trash2 size={14} /> Remove</button>
+        {/* ------------------------------------------------ right panel */}
+        <aside className={`${glass} flex min-h-[260px] flex-col p-3 lg:overflow-y-auto`} data-testid="video-properties">
+          <div className="grid grid-cols-4 gap-1 rounded-xl bg-black/30 p-1 text-[11px] font-bold">
+            {tabs.map((t) => <button key={t.id} type="button" onClick={() => setTab(t.id)} className={`rounded-lg px-1 py-2 ${tab === t.id ? 'bg-white/12 text-white' : 'text-white/45 hover:text-white'}`}>{t.label}</button>)}
+          </div>
+
+          {tab === 'edit' ? (
+            <div className="mt-2">
+              <div className="rounded-xl bg-black/25 p-3">
+                <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-white/40">Music</p>
+                <p className="flex items-end justify-between font-display text-2xl"><span>Volume</span><span>{Math.round(musicVolume * 100)}%</span></p>
+                <input type="range" min={0} max={1} step={0.05} value={musicVolume} onChange={(e) => setMusicVolume(Number(e.target.value))} aria-label="Music volume" className="mt-1 w-full accent-[#ff7a90]" />
+                <p className="mt-1 truncate text-[11px] text-white/45">{music ? music.name : 'No music yet. Use the Music button above.'}</p>
               </div>
-              {selectedClip.kind === 'video' ? (
-                <>
-                  <p className={label}><span>Trim start</span><span>{selectedClip.start.toFixed(1)}s</span></p>
-                  <input type="range" min={0} max={Math.max(0, selectedClip.end - 0.3)} step={0.1} value={selectedClip.start} onChange={(e) => patchClip(selectedClip.id, { start: Number(e.target.value) })} className="w-full accent-[#ffaf70]" aria-label="Trim start" />
-                  <p className={label}><span>Trim end</span><span>{selectedClip.end.toFixed(1)}s</span></p>
-                  <input type="range" min={selectedClip.start + 0.3} max={selectedClip.sourceDuration} step={0.1} value={selectedClip.end} onChange={(e) => patchClip(selectedClip.id, { end: Number(e.target.value) })} className="w-full accent-[#ffaf70]" aria-label="Trim end" />
-                  <button type="button" onClick={() => patchClip(selectedClip.id, { muted: !selectedClip.muted })} className={`${button} mt-3 w-full`}>{selectedClip.muted ? <VolumeX size={14} /> : <Volume2 size={14} />} {selectedClip.muted ? 'Sound off' : 'Sound on'}</button>
-                </>
-              ) : (
-                <>
-                  <p className={label}><span>Show for</span><span>{selectedClip.end.toFixed(1)}s</span></p>
-                  <input type="range" min={1} max={20} step={0.5} value={selectedClip.end} onChange={(e) => patchClip(selectedClip.id, { end: Number(e.target.value) })} className="w-full accent-[#ffaf70]" aria-label="Photo duration" />
-                </>
-              )}
-              <p className={label}><span>Fit</span></p>
-              <div className="grid grid-cols-2 gap-2">
-                {(['cover', 'contain'] as const).map((fit) => <button key={fit} type="button" onClick={() => patchClip(selectedClip.id, { fit })} className={`${button} capitalize ${selectedClip.fit === fit ? '!border-[#ffaf70] !text-[#ffaf70]' : ''}`}>{fit === 'cover' ? 'Fill' : 'Fit'}</button>)}
-              </div>
-              <p className={label}><span>Look</span></p>
-              <div className="grid grid-cols-2 gap-2">
-                {(Object.keys(FILTERS) as Clip['filter'][]).map((name) => <button key={name} type="button" onClick={() => patchClip(selectedClip.id, { filter: name })} className={`${button} capitalize ${selectedClip.filter === name ? '!border-[#ffaf70] !text-[#ffaf70]' : ''}`}>{name === 'none' ? 'Original' : name}</button>)}
-              </div>
+              {selectedClip ? (
+                <div>
+                  <p className="mt-4 truncate text-sm font-semibold">{selectedClip.name}</p>
+                  <div className="mt-2 flex gap-2">
+                    <button type="button" onClick={() => moveClip(selectedClip.id, -1)} className={button} aria-label="Move earlier"><ChevronLeft size={14} /></button>
+                    <button type="button" onClick={() => moveClip(selectedClip.id, 1)} className={button} aria-label="Move later"><ChevronRight size={14} /></button>
+                    <button type="button" onClick={() => removeClip(selectedClip.id)} className={`${button} flex-1 !text-[#ff7a90]`}><Trash2 size={14} /> Remove</button>
+                  </div>
+                  {selectedClip.kind === 'video' ? (
+                    <>
+                      <Slider label="Trim start" value={selectedClip.start} min={0} max={Math.max(0, selectedClip.end - 0.3)} step={0.1} unit="s" onChange={(v) => patchClip(selectedClip.id, { start: v })} />
+                      <Slider label="Trim end" value={selectedClip.end} min={selectedClip.start + 0.3} max={selectedClip.sourceDuration} step={0.1} unit="s" onChange={(v) => patchClip(selectedClip.id, { end: v })} />
+                      <button type="button" onClick={() => patchClip(selectedClip.id, { muted: !selectedClip.muted })} className={`${button} mt-3 w-full`}>{selectedClip.muted ? <VolumeX size={14} /> : <Volume2 size={14} />} {selectedClip.muted ? 'Sound off' : 'Sound on'}</button>
+                    </>
+                  ) : (
+                    <Slider label="Show for" value={selectedClip.end} min={1} max={30} step={0.5} unit="s" onChange={(v) => patchClip(selectedClip.id, { end: v })} />
+                  )}
+                  {selectedClip.kind === 'slide' ? (
+                    <div className="mt-3 grid grid-cols-2 gap-2">
+                      <label className="text-[10px] font-bold uppercase tracking-[0.14em] text-white/45">Colour 1<input type="color" aria-label="Slide colour 1" value={selectedClip.bg1} onChange={(e) => patchClip(selectedClip.id, { bg1: e.target.value })} className="mt-1 h-9 w-full rounded-lg border border-white/10 bg-transparent" /></label>
+                      <label className="text-[10px] font-bold uppercase tracking-[0.14em] text-white/45">Colour 2<input type="color" aria-label="Slide colour 2" value={selectedClip.bg2} onChange={(e) => patchClip(selectedClip.id, { bg2: e.target.value })} className="mt-1 h-9 w-full rounded-lg border border-white/10 bg-transparent" /></label>
+                    </div>
+                  ) : (
+                    <div className="mt-3 grid grid-cols-2 gap-2">
+                      {(['cover', 'contain'] as const).map((fit) => <button key={fit} type="button" onClick={() => patchClip(selectedClip.id, { fit })} className={`${button} ${selectedClip.fit === fit ? on : ''}`}>{fit === 'cover' ? 'Fill frame' : 'Fit inside'}</button>)}
+                    </div>
+                  )}
+                </div>
+              ) : null}
+              {selectedText ? (
+                <div>
+                  <p className="mt-4 text-[10px] font-bold uppercase tracking-[0.14em] text-white/45">Text</p>
+                  <textarea value={selectedText.text} onChange={(e) => patchText(selectedText.id, { text: e.target.value })} rows={3} aria-label="Overlay text" className="mt-1 w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-xs outline-none focus:border-[#ff7a90]" />
+                  <Slider label="Starts at" value={selectedText.at} min={0} max={Math.max(total, 1)} step={0.1} unit="s" onChange={(v) => patchText(selectedText.id, { at: v })} />
+                  <Slider label="Visible for" value={selectedText.length} min={0.5} max={Math.max(total, 5)} step={0.1} unit="s" onChange={(v) => patchText(selectedText.id, { length: v })} />
+                  <Slider label="Size" value={selectedText.size} min={3} max={20} step={0.5} onChange={(v) => patchText(selectedText.id, { size: v })} />
+                  <Slider label="Vertical position" value={Math.round(selectedText.y * 100)} min={5} max={95} unit="%" onChange={(v) => patchText(selectedText.id, { y: v / 100 })} />
+                  <div className="mt-3 grid grid-cols-2 gap-2">{(['sans', 'serif'] as const).map((f) => <button key={f} type="button" onClick={() => patchText(selectedText.id, { font: f })} className={`${button} ${selectedText.font === f ? on : ''}`}>{f === 'sans' ? 'Modern' : 'Elegant'}</button>)}</div>
+                  <div className="mt-2 grid grid-cols-3 gap-2">{(['bold', 'outline', 'box'] as const).map((s) => <button key={s} type="button" onClick={() => patchText(selectedText.id, { style: s })} className={`${button} capitalize ${selectedText.style === s ? on : ''}`}>{s}</button>)}</div>
+                  <input type="color" aria-label="Text colour" value={selectedText.color} onChange={(e) => patchText(selectedText.id, { color: e.target.value })} className="mt-3 h-9 w-full rounded-lg border border-white/10 bg-transparent" />
+                  <button type="button" onClick={() => { if (!guard('text')) return; pushHistory(true); setOverlays((list) => list.filter((o) => o.id !== selectedText.id)); setSelected(null); }} className={`${button} mt-3 w-full !text-[#ff7a90]`}><Trash2 size={14} /> Remove text</button>
+                </div>
+              ) : null}
+              {!selectedClip && !selectedText ? <p className="mt-4 text-xs leading-5 text-white/40">Select a clip or a text on the timeline to edit it, or open Templates for a ready-made start.</p> : null}
             </div>
           ) : null}
-          {selectedText ? (
-            <div>
-              <p className={label}><span>Text</span></p>
-              <textarea value={selectedText.text} onChange={(e) => patchText(selectedText.id, { text: e.target.value })} rows={3} className={field} aria-label="Overlay text" />
-              <p className={label}><span>Starts at</span><span>{selectedText.at.toFixed(1)}s</span></p>
-              <input type="range" min={0} max={Math.max(total, 1)} step={0.1} value={selectedText.at} onChange={(e) => patchText(selectedText.id, { at: Number(e.target.value) })} className="w-full accent-[#ffaf70]" aria-label="Text start" />
-              <p className={label}><span>Visible for</span><span>{selectedText.length.toFixed(1)}s</span></p>
-              <input type="range" min={0.5} max={Math.max(total, 5)} step={0.1} value={selectedText.length} onChange={(e) => patchText(selectedText.id, { length: Number(e.target.value) })} className="w-full accent-[#ffaf70]" aria-label="Text length" />
-              <p className={label}><span>Size</span><span>{selectedText.size}</span></p>
-              <input type="range" min={3} max={20} step={0.5} value={selectedText.size} onChange={(e) => patchText(selectedText.id, { size: Number(e.target.value) })} className="w-full accent-[#ffaf70]" aria-label="Text size" />
-              <p className={label}><span>Position</span></p>
-              <div className="grid grid-cols-3 gap-2">
-                {(['top', 'center', 'bottom'] as const).map((p) => <button key={p} type="button" onClick={() => patchText(selectedText.id, { position: p })} className={`${button} capitalize ${selectedText.position === p ? '!border-[#ffaf70] !text-[#ffaf70]' : ''}`}>{p}</button>)}
-              </div>
-              <p className={label}><span>Style</span></p>
-              <div className="grid grid-cols-3 gap-2">
-                {(['bold', 'outline', 'box'] as const).map((s) => <button key={s} type="button" onClick={() => patchText(selectedText.id, { style: s })} className={`${button} capitalize ${selectedText.style === s ? '!border-[#ffaf70] !text-[#ffaf70]' : ''}`}>{s}</button>)}
-              </div>
-              <p className={label}><span>Colour</span></p>
-              <input type="color" value={selectedText.color} onChange={(e) => patchText(selectedText.id, { color: e.target.value })} className="h-9 w-full rounded-lg border border-white/10 bg-transparent" aria-label="Text colour" />
-              <button type="button" onClick={() => { setOverlays((list) => list.filter((o) => o.id !== selectedText.id)); setSelected(null); }} className={`${button} mt-4 w-full !text-[#ff7a90]`}><Trash2 size={14} /> Remove text</button>
+
+          {tab === 'animation' ? (
+            <div className="mt-3">
+              {selectedText ? (
+                <>
+                  <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-white/45">Text animation</p>
+                  <div className="mt-2 grid grid-cols-2 gap-2">{([['none', 'None'], ['fade', 'Fade'], ['slideUp', 'Slide up'], ['zoom', 'Pop in'], ['type', 'Typewriter']] as const).map(([id, label]) => <button key={id} type="button" onClick={() => patchText(selectedText.id, { anim: id })} className={`${button} ${selectedText.anim === id ? on : ''}`}>{label}</button>)}</div>
+                </>
+              ) : selectedClip ? (
+                <>
+                  <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-white/45">Motion</p>
+                  <div className="mt-2 grid grid-cols-3 gap-2">{([['none', 'None'], ['zoomIn', 'Zoom in'], ['zoomOut', 'Zoom out']] as const).map(([id, label]) => <button key={id} type="button" onClick={() => patchClip(selectedClip.id, { motion: id })} className={`${button} ${selectedClip.motion === id ? on : ''}`}>{label}</button>)}</div>
+                  <button type="button" onClick={() => patchClip(selectedClip.id, { fadeIn: !selectedClip.fadeIn })} className={`${button} mt-3 w-full ${selectedClip.fadeIn ? on : ''}`}>Fade in from black</button>
+                </>
+              ) : <p className="text-xs leading-5 text-white/40">Select a clip or a text on the timeline to animate it.</p>}
+            </div>
+          ) : null}
+
+          {tab === 'adjust' ? (
+            <div className="mt-3">
+              {selectedClip && selectedClip.kind !== 'slide' ? (
+                <>
+                  <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-white/45">Look</p>
+                  <div className="mt-2 grid grid-cols-3 gap-2">{(Object.keys(LOOKS) as Clip['look'][]).map((name) => <button key={name} type="button" onClick={() => patchClip(selectedClip.id, { look: name })} className={`${button} capitalize ${selectedClip.look === name ? on : ''}`}>{name === 'none' ? 'Original' : name}</button>)}</div>
+                  <Slider label="Brightness" value={selectedClip.adjust.brightness} min={50} max={150} unit="%" onChange={(v) => patchClip(selectedClip.id, { adjust: { ...selectedClip.adjust, brightness: v } })} />
+                  <Slider label="Contrast" value={selectedClip.adjust.contrast} min={50} max={150} unit="%" onChange={(v) => patchClip(selectedClip.id, { adjust: { ...selectedClip.adjust, contrast: v } })} />
+                  <Slider label="Saturation" value={selectedClip.adjust.saturate} min={0} max={200} unit="%" onChange={(v) => patchClip(selectedClip.id, { adjust: { ...selectedClip.adjust, saturate: v } })} />
+                  <Slider label="Hue" value={selectedClip.adjust.hue} min={-180} max={180} unit="°" onChange={(v) => patchClip(selectedClip.id, { adjust: { ...selectedClip.adjust, hue: v } })} />
+                  <Slider label="Blur" value={selectedClip.adjust.blur} min={0} max={12} unit="px" onChange={(v) => patchClip(selectedClip.id, { adjust: { ...selectedClip.adjust, blur: v } })} />
+                  <button type="button" onClick={() => patchClip(selectedClip.id, { adjust: { ...NEUTRAL }, look: 'none' })} className={`${button} mt-3 w-full`}>Reset adjustments</button>
+                  <p className="mt-2 text-[10px] text-white/30">Colour adjustments need a recent Chrome, Edge or Firefox; Safari may ignore them in export.</p>
+                </>
+              ) : <p className="text-xs leading-5 text-white/40">Select a video or photo clip on the timeline to adjust its colour.</p>}
+            </div>
+          ) : null}
+
+          {tab === 'templates' ? (
+            <div className="mt-3 space-y-2" data-testid="video-templates">
+              <p className="text-xs leading-5 text-white/45">Pick a starting point, then replace the placeholder words with your own. They are added to the end of your timeline.</p>
+              {VIDEO_TEMPLATES.map((template) => (
+                <button key={template.id} type="button" onClick={() => applyTemplate(template)} className="flex w-full items-center gap-3 rounded-xl border border-white/10 bg-white/[0.04] p-2.5 text-left transition hover:border-[#ff7a90]">
+                  <span className="h-12 w-12 shrink-0 rounded-lg" style={{ background: `linear-gradient(135deg, ${template.swatch[0]}, ${template.swatch[1]})` }} />
+                  <span><span className="block text-xs font-bold">{template.name}</span><span className="block text-[10px] text-white/45">{template.blurb}</span></span>
+                </button>
+              ))}
+              <div className="rounded-xl border border-dashed border-white/15 p-3 text-[10px] leading-4 text-white/35"><Sparkles size={12} className="mb-1 inline text-[#ffb3c0]" /> Templates use your own words. Nothing is generated automatically.</div>
             </div>
           ) : null}
         </aside>
       </div>
 
-      <footer className="flex min-h-[44px] items-center gap-3 border-t border-white/10 px-4 py-2 text-xs text-white/60" role="status">
-        {exporting ? <><span className="h-2 w-2 animate-pulse rounded-full bg-[#e42b52]" /> Exporting in real time — keep this tab open ({fmt(time)} / {fmt(total)})</> : message || 'Add clips, trim them, add text and music, then export. Everything stays on your device.'}
-      </footer>
+      {/* ---------------------------------------------------- timeline */}
+      <section className={`${glass} m-3 mt-0 grid grid-cols-[88px_minmax(0,1fr)] gap-2 p-2`} data-testid="timeline">
+        <div className="space-y-1.5 pt-[26px]">
+          <TrackHeader id="text" icon={<Type size={13} />} height={textTrackHeight} />
+          <TrackHeader id="video" icon={<Film size={13} />} />
+          <TrackHeader id="music" icon={<Music2 size={13} />} />
+        </div>
+        <div className="overflow-x-auto">
+          <div className="relative" style={{ width: timelineWidth }}>
+            <div className="relative h-6 text-[10px] text-white/35" aria-hidden>
+              {Array.from({ length: Math.floor(total / ruleStep) + 1 }, (_, i) => i * ruleStep).map((s) => <span key={s} className="absolute top-1" style={{ left: s * pxPerSecond }}>{fmt(s).slice(0, 5)}</span>)}
+            </div>
+            <div className="space-y-1.5">
+              <div className="relative rounded-xl bg-white/[0.03]" style={{ height: textTrackHeight }}>
+                {overlays.map((overlay) => (
+                  <button key={overlay.id} type="button" onClick={() => { setSelected({ type: 'text', id: overlay.id }); setTab('edit'); }} style={{ left: overlay.at * pxPerSecond, width: Math.max(34, overlay.length * pxPerSecond), top: 6 + (lanes.map.get(overlay.id) ?? 0) * 28 }} className={`absolute flex h-6 items-center gap-1 truncate rounded-lg border px-2 text-left text-[10px] font-semibold ${hidden.text ? 'opacity-40' : ''} ${selected?.type === 'text' && selected.id === overlay.id ? 'border-white bg-[#ff7a90]/35' : 'border-white/15 bg-white/10'}`}><Type size={11} className="shrink-0" /><span className="truncate">{overlay.text.split('\n')[0]}</span></button>
+                ))}
+              </div>
+              <div className="flex h-12 gap-0.5 rounded-xl bg-white/[0.03]" role="list">
+                {clips.map((clip) => {
+                  const active = selected?.type === 'clip' && selected.id === clip.id;
+                  const peaks = bin.find((b) => b.id === clip.binId)?.peaks ?? [];
+                  const thumb = bin.find((b) => b.id === clip.binId)?.thumb;
+                  return (
+                    <button key={clip.id} role="listitem" type="button" onClick={() => { setSelected({ type: 'clip', id: clip.id }); setTab('edit'); }} style={{ width: clipLength(clip) * pxPerSecond, background: clip.kind === 'slide' ? `linear-gradient(135deg, ${clip.bg1}, ${clip.bg2})` : undefined }} className={`relative h-12 shrink-0 overflow-hidden rounded-xl border text-left text-[10px] font-semibold ${hidden.video ? 'opacity-40' : ''} ${active ? 'border-white shadow-[0_0_0_2px_rgba(255,255,255,0.9)]' : 'border-white/15 bg-white/10'}`}>
+                      {thumb ? <img src={thumb} alt="" className="absolute inset-0 h-full w-full object-cover opacity-45" /> : null}
+                      {clip.kind === 'video' && peaks.length ? <span className="absolute inset-x-0 bottom-0 h-5 text-[#ffb3c0]/80"><Wave peaks={peaks} /></span> : null}
+                      <span className="relative block truncate px-2 pt-1 [text-shadow:0_1px_3px_rgba(0,0,0,0.7)]">{clip.kind === 'video' ? '▶ ' : clip.kind === 'image' ? '▣ ' : '■ '}{clip.name}</span>
+                      <span className="relative block px-2 text-white/80 [text-shadow:0_1px_3px_rgba(0,0,0,0.7)]">{clipLength(clip).toFixed(1)}s</span>
+                    </button>
+                  );
+                })}
+                {!clips.length ? <p className="px-3 py-3.5 text-xs text-white/35">Your clips appear here in order.</p> : null}
+              </div>
+              <div className="relative h-12 rounded-xl bg-white/[0.03]">
+                {music ? (
+                  <div className={`absolute left-0 top-1.5 h-9 overflow-hidden rounded-lg border border-white/15 bg-[#ff7a90]/15 px-2 text-[#ff9fb0] ${hidden.music ? 'opacity-40' : ''}`} style={{ width: Math.min(Math.max(music.duration || total, 1), Math.max(total, 1)) * pxPerSecond }}>
+                    <span className="absolute left-2 top-0.5 z-10 truncate text-[10px] font-semibold text-white/80">♪ {music.name}</span>
+                    <span className="absolute inset-x-0 bottom-0 top-3"><Wave peaks={music.peaks} /></span>
+                  </div>
+                ) : <p className="px-3 py-3.5 text-xs text-white/30">Add music with the Music button.</p>}
+              </div>
+            </div>
+            <div className="pointer-events-none absolute bottom-0 top-0 w-0.5 bg-[#ff7a90]" style={{ left: time * pxPerSecond }} />
+          </div>
+        </div>
+        <div className="col-span-2 flex items-center justify-between gap-3 px-1 text-[11px] text-white/55" role="status">
+          <span>{exporting ? `Exporting in real time. Keep this tab open (${fmt(time)} / ${fmt(total)})` : message || 'Pick a template or add media, trim, add text and music, then export. Space plays, Delete removes, Ctrl+Z undoes.'}</span>
+          <button type="button" onClick={splitAtPlayhead} disabled={!clips.length || exporting} className={`${button} shrink-0`}><Scissors size={13} /> Split at playhead</button>
+        </div>
+      </section>
     </div>
   );
 }
