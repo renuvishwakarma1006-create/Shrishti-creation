@@ -140,3 +140,14 @@ test('no phone: no acknowledgement attempt and no per-phone throttle, global thr
   const g: Backend = { async projectMatches() { return false; }, async countSince() { return MAX_GLOBAL; }, async insert() {} };
   assert.equal((await createHandler(g)(post({ ...valid, customerPhone: '' }))).status, 429);
 });
+
+test('optional user linking: sets user_id only when the backend resolves a signed-in user; anonymous and failures stay unlinked', async () => {
+  const inserted: EnquiryRow[] = [];
+  const make = (userFromAuth?: Backend['userFromAuth']) => createHandler({ async projectMatches() { return false; }, async countSince() { return 0; }, async insert(r) { inserted.push(r); }, userFromAuth }, undefined, () => Date.parse('2026-12-13T10:00:00Z'));
+  const send = (h: ReturnType<typeof make>, auth?: string) => h(new Request('https://x', { method: 'POST', headers: { origin: 'https://shrishti-creation.vercel.app', ...(auth ? { authorization: auth } : {}) }, body: JSON.stringify(valid) }));
+  assert.equal((await send(make(async (a) => (a === 'Bearer good' ? 'user-1' : null)), 'Bearer good')).status, 200);
+  assert.equal(inserted.at(-1)!.user_id, 'user-1');
+  await send(make(async () => null), 'Bearer bad'); assert.equal(inserted.at(-1)!.user_id, undefined);
+  await send(make(async () => { throw new Error('auth down'); }), 'Bearer good'); assert.equal(inserted.at(-1)!.user_id, undefined);
+  await send(make(), 'Bearer good'); assert.equal(inserted.at(-1)!.user_id, undefined);
+});

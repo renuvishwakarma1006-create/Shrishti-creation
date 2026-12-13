@@ -15,3 +15,11 @@ verify_jwt = false
 # and accepts browser calls only from the origin allow-list. JWT verification is off for the same reason as design-preview.
 [functions.submit-enquiry]
 verify_jwt = false
+
+# canva: only signed-in users may call it; it validates the JWT itself and holds the Canva secrets (see functions/canva/core.ts)
+[functions.canva]
+verify_jwt = true
+
+# payments: Razorpay webhook receiver, PREPARED NOT DEPLOYED. Razorpay cannot send a Supabase JWT; the HMAC signature is the authentication.
+[functions.payments]
+verify_jwt = false

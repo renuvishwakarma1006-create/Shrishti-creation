@@ -1,9 +1,9 @@
-import { ArrowUpRight, Layers, PenTool } from 'lucide-react';
+import { ArrowUpRight } from 'lucide-react';
 import { Link } from '@/lib/router';
 import { Badge } from '@/components/ui';
-import type { Category, DesignTemplate, Product } from '@/lib/types';
+import type { Category, Product } from '@/lib/types';
 
-/** Product and template cards share the same hover language across every browsing page. */
+/** Product cards share the same hover language across every browsing page. */
 
 export function ProductCard({ product, category }: { product: Product; category?: Category }) {
   return (
@@ -37,44 +37,9 @@ export function ProductCard({ product, category }: { product: Product; category?
         ) : null}
       </div>
       <span className="mt-2 inline-flex items-center gap-1 text-xs font-bold text-[#e42b52]">
-        See details &amp; templates <ArrowUpRight size={13} />
+        View details <ArrowUpRight size={13} />
       </span>
     </Link>
-  );
-}
-
-export function TemplateCard({ template, productName }: { template: DesignTemplate; productName?: string }) {
-  const editableCount = template.elements.filter((element) => element.editable).length;
-  return (
-    <div className="group card-3d flex flex-col text-left">
-      <Link to={`/templates/${template.id}`} className="block">
-        <div className="relative aspect-[0.86] overflow-hidden rounded-[1.25rem] bg-[#eee8df]">
-          <img
-            src={template.previewImage}
-            alt={template.name}
-            loading="lazy"
-            className="h-full w-full object-cover transition duration-700 group-hover:scale-105"
-          />
-          <div className="absolute inset-0 bg-gradient-to-t from-[#1e2024]/75 via-transparent to-transparent" />
-          <div className="absolute bottom-4 left-4 right-4">
-            <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-[#ffbe82]">{productName ?? 'Template'}</p>
-            <p className="mt-1 font-display text-lg font-semibold tracking-[-0.03em] text-white">{template.name}</p>
-          </div>
-          <span className="absolute right-3 top-3 flex items-center gap-1 rounded-full bg-white/90 px-2.5 py-1 text-[9px] font-bold uppercase tracking-[0.12em] text-[#1e2024]">
-            <Layers size={11} /> {editableCount} editable
-          </span>
-        </div>
-        <p className="mt-3 text-[11px] font-semibold text-[#8a8b90]">{template.style}</p>
-      </Link>
-      {template.status === 'active' ? (
-        <Link
-          to={`/editor/${template.id}`}
-          className="mt-3 flex items-center justify-center gap-2 rounded-xl border border-[#1e2024] bg-[#1e2024] px-4 py-2.5 text-[11px] font-bold text-white transition hover:border-[#e42b52] hover:bg-[#e42b52]"
-        >
-          <PenTool size={13} /> Customize Your Design
-        </Link>
-      ) : null}
-    </div>
   );
 }
 

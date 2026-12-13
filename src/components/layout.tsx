@@ -1,6 +1,7 @@
 import { useAuth } from '@/lib/auth';
+import { useDepthMotion } from '@/components/Motion3D';
 import { useEffect, useState, type ReactNode } from 'react';
-import { ArrowUpRight, Home, Images, Info, Instagram, Layers, Mail, MapPin, Menu, MessageCircle, PenTool, Phone, Sparkles, UserRound, X } from 'lucide-react';
+import { ArrowUpRight, Home, Images, Info, Instagram, Layers, Mail, MapPin, Menu, MessageCircle, Phone, Sparkles, UserRound, X } from 'lucide-react';
 import { Link, useRouter } from '@/lib/router';
 import { useCatalog } from '@/lib/store';
 import { navigation } from '@/data/site';
@@ -12,9 +13,9 @@ import type { WebsiteSettings } from '@/lib/types';
 
 const navIcons: Record<string, typeof Home> = {
   '/': Home,
-  '/products': Layers,
-  '/categories': Sparkles,
-  '/templates': PenTool,
+  '/services': Layers,
+  '/pricing': Sparkles,
+  '/account': UserRound,
   '/portfolio': Images,
   '/about': Info,
   '/contact': Phone,
@@ -38,12 +39,12 @@ function Header() {
           <BrandMark compact />
         </Link>
 
-        <nav className="hidden items-center gap-6 lg:flex" aria-label="Primary">
+        <nav className="hidden items-center gap-6 xl:flex" aria-label="Primary">
           {navigation.map((item) => (
             <Link
               key={item.to}
               to={item.to}
-              className="nav-link"
+              className="nav-link whitespace-nowrap"
               activeClassName="text-[#e42b52]"
             >
               {item.label}
@@ -52,8 +53,8 @@ function Header() {
         </nav>
 
         <div className="hidden items-center gap-3 sm:flex">
-          <Link to="/templates" className="button-coral px-5 py-3">
-            <Sparkles size={15} /> Start designing
+          <Link to="/services" className="button-coral px-5 py-3">
+            <Sparkles size={15} /> Start Your Design
           </Link>
           <a
             href={whatsappLink(settings, 'Hello Shrishti Creation Point, I would like to start a design project.')}
@@ -83,7 +84,7 @@ function Header() {
         <button
           type="button"
           onClick={() => setOpen((value) => !value)}
-          className="rounded-xl border border-[#e8e1d9] p-2.5 lg:hidden"
+          className="rounded-xl border border-[#e8e1d9] p-2.5 xl:hidden"
           aria-label="Toggle menu"
           aria-expanded={open}
         >
@@ -92,12 +93,12 @@ function Header() {
       </div>
 
       {open ? (
-        <div className="border-t border-[#ebe7e1] bg-[#fbfaf8] px-5 py-5 lg:hidden">
-          <Link to="/templates" className="button-coral w-full justify-center">
-            <Sparkles size={15} /> Start designing
+        <div className="border-t border-[#ebe7e1] bg-[#fbfaf8] px-5 py-5 xl:hidden">
+          <Link to="/services" className="button-coral w-full justify-center">
+            <Sparkles size={15} /> Start Your Design
           </Link>
           <p className="mt-3 text-center text-[11px] font-semibold text-[#99999e]">
-            New here? Pick a template and make it yours — no login needed.
+            New here? Tell us what you need — no login needed.
           </p>
 
           <div className="mt-5 flex flex-col gap-1">
@@ -144,7 +145,7 @@ function Footer() {
   const { database } = useCatalog();
   const settings = database.settings;
 
-  const explore = navigation.slice(0, 5);
+  const explore = navigation.slice(0, 6);
   const support = [
     { label: 'Frequently asked questions', to: '/faq' },
     { label: 'Privacy policy', to: '/privacy' },
@@ -238,9 +239,10 @@ function WhatsAppFab({ settings }: { settings: WebsiteSettings }) {
 export function Layout({ children }: { children: ReactNode }) {
   const { database } = useCatalog();
   const settings = database.settings;
+  useDepthMotion();
 
   return (
-    <div className="min-h-screen overflow-x-hidden bg-[#fbfaf8] text-[#1e2024]">
+    <div className="site-3d min-h-screen overflow-x-hidden bg-[#fbfaf8] text-[#1e2024]">
       <div className="bg-[#1e2024] px-6 py-2.5 text-center text-[11px] font-semibold tracking-wide text-white sm:text-xs">
         <span className="text-[#ffac70]">Open for creative briefs</span>
         <span className="mx-2 text-white/30">•</span>

@@ -103,8 +103,8 @@ export default function PreviewPage({ token }: { token: string }) {
               <LinkButton variant="coral" href={whatsappLink(settings, `Hello ${settings.studioName}, I am looking at this design preview: ${window.location.href}`)} external className="justify-center">
                 <MessageCircle size={16} /> Discuss on WhatsApp
               </LinkButton>
-              <Link to={`/editor/${project.templateId}`} className="button-outline justify-center">
-                Open in editor <ArrowUpRight size={15} />
+              <Link to="/services" className="button-outline justify-center">
+                Browse services <ArrowUpRight size={15} />
               </Link>
             </div>
           </div>

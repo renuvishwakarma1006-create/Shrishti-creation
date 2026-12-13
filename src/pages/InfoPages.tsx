@@ -2,13 +2,18 @@ import { useMemo, useState } from 'react';
 import { ArrowUpRight, Camera, Clock, Mail, MapPin, MessageCircle, Minus, Phone, Plus, Printer, Sparkles } from 'lucide-react';
 import { activeProducts, useCatalog } from '@/lib/store';
 import { faqs, howItWorks, whyChooseUs } from '@/data/site';
-import { Button, Container, EmptyState, Eyebrow, Field, LinkButton, Section, TextArea, TextInput } from '@/components/ui';
+import { Button, Container, EmptyState, Modal, Eyebrow, Field, LinkButton, Section, TextArea, TextInput } from '@/components/ui';
 import { mailLink, telLink, whatsappLink } from '@/lib/whatsapp';
+
+/** The seven portfolio groups from the studio brief. A chip with no work yet still shows, with an honest empty state. */
+export const PORTFOLIO_CATEGORIES = ['Wedding invitations', 'Festival designs', 'Business branding', 'Social media', 'Flex and advertising', 'Printing and stationery', 'Video and presentation'];
 
 export function PortfolioPage() {
   const { database } = useCatalog();
   const items = database.portfolio.filter((item) => item.status === 'active').sort((a, b) => a.sortOrder - b.sortOrder);
-  const types = useMemo(() => Array.from(new Set(items.map((item) => item.type))), [items]);
+  const types = useMemo(() => Array.from(new Set([...PORTFOLIO_CATEGORIES, ...items.map((item) => item.type)])), [items]);
+  const [open, setOpen] = useState<string | null>(null);
+  const opened = items.find((i) => i.id === open);
   const [filter, setFilter] = useState<string>('all');
   const visible = filter === 'all' ? items : items.filter((item) => item.type === filter);
   const settings = database.settings;
@@ -23,8 +28,7 @@ export function PortfolioPage() {
               Work we are<br /><em className="font-serif font-normal text-[#e42b52]">glad to show.</em>
             </h1>
             <p className="max-w-sm text-sm leading-6 text-[#686a70]">
-              Selected projects across invitations, stationery, marketing collateral, packaging, signage and festive
-              creative. Sample imagery is labelled until the studio supplies its own photographs.
+              Invitations, festival designs, branding, social media, flex advertising, printing and video. Sample imagery is labelled until the studio supplies its own finished work.
             </p>
           </div>
         </Container>
@@ -54,11 +58,12 @@ export function PortfolioPage() {
 
       <Container className="pb-20">
         {visible.length === 0 ? (
-          <EmptyState title="Nothing in this category yet." text="Try another filter, or browse the full portfolio." />
+          <EmptyState title="Nothing in this category yet." text="The studio is still adding finished work here. Try another filter, or tell us what you need." action={<LinkButton variant="coral" href="/services">Start Your Design</LinkButton>} />
         ) : (
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {visible.map((item, index) => (
               <article key={item.id} className={`group relative overflow-hidden rounded-[1.5rem] ${index === 0 ? 'sm:col-span-2' : ''}`}>
+                <button type="button" onClick={() => setOpen(item.id)} aria-label={`View ${item.title} full size`} className="absolute inset-0 z-10 cursor-zoom-in" />
                 <div className={`relative overflow-hidden ${index === 0 ? 'aspect-[1.9]' : 'aspect-[1.15]'}`}>
                   <img src={item.image} alt={item.title} loading="lazy" className="h-full w-full object-cover transition duration-700 group-hover:scale-105" />
                   <div className="absolute inset-0 bg-gradient-to-t from-[#1e2024]/80 via-[#1e2024]/5 to-transparent" />
@@ -72,6 +77,13 @@ export function PortfolioPage() {
           </div>
         )}
       </Container>
+
+      {opened ? (
+        <Modal open onClose={() => setOpen(null)} maxWidth="max-w-4xl" labelledBy="portfolio-modal-title">
+          <img src={opened.image} alt={opened.title} className="max-h-[75vh] w-full object-contain bg-[#f5f1eb]" />
+          <div className="p-5"><p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#e42b52]">{opened.type}</p><h2 id="portfolio-modal-title" className="mt-1 font-display text-xl font-semibold">{opened.title}</h2><p className="mt-1 text-[11px] text-[#99999e]">Images may be illustrative samples until the studio adds its own finished work.</p></div>
+        </Modal>
+      ) : null}
 
       <section className="bg-[#ffaf70] px-5 py-16 sm:px-8 lg:px-10">
         <Container className="flex flex-col justify-between gap-8 sm:flex-row sm:items-center">
@@ -93,7 +105,6 @@ export function AboutPage() {
   const stats = [
     { label: 'Design categories', value: String(database.categories.length) },
     { label: 'Services listed', value: String(activeProducts(database).length) },
-    { label: 'Editable templates', value: String(database.templates.filter((t) => t.status === 'active').length) },
   ];
 
   return (
@@ -328,7 +339,7 @@ export function PrivacyPage() {
   const { database } = useCatalog();
   const settings = database.settings;
   const sections = [
-    { title: 'What we collect', body: 'When you send an enquiry we receive the details you choose to share — your name, phone number, the product you are interested in, your printing preferences and any notes. If you customise a template, the design you create is stored so it can be reopened.' },
+    { title: 'What we collect', body: 'When you send an enquiry we receive the details you choose to share — your name, phone number, the product you are interested in, your printing preferences and any notes. If you connect your Canva account, we store your Canva connection (tokens encrypted on our server) and the links to designs you choose to save, until you disconnect.' },
     { title: 'Why we collect it', body: 'Only to prepare your quotation, produce your design and printing, and reply to you. We do not build advertising profiles and we do not sell your information.' },
     { title: 'How it is stored', body: 'Enquiries and saved designs are stored in our studio database. Design previews are kept in a private storage bucket and shared only through a link you send us. No payment information is ever collected, because there is no online checkout.' },
     { title: 'Sharing', body: 'We do not share your details with third parties, except where a printer or courier needs the minimum information required to complete your job — and only for that job.' },
@@ -366,7 +377,7 @@ export function TermsPage() {
   const settings = database.settings;
   const sections = [
     { title: 'Quotations, not prices', body: 'This website shows services and options, not fixed prices. Every job is quoted individually on WhatsApp after we understand the size, material, finish and quantity. A quotation is valid for the period stated in it.' },
-    { title: 'Design work', body: 'When you customise one of our templates you are licensing that direction for your own use. The studio master template is never changed. Original artwork created specifically for you is prepared as agreed in your quotation.' },
+    { title: 'Design work', body: 'Designs you create in Canva remain subject to the terms of Canva itself and licences. Original artwork created specifically for you is prepared as agreed in your quotation.' },
     { title: 'Your content and approvals', body: 'You confirm that any text, images and logos you supply are yours to use. Nothing is printed until you approve the proof. Please check spelling, dates and numbers carefully on the proof — approvals are taken as final.' },
     { title: 'Reasonable variation', body: 'Printed colour can vary slightly between screens, machines and paper stocks. Small variations in trim and finish are normal in printing and are not treated as defects.' },
     { title: 'Payments and delivery', body: 'Payment terms, advance amounts and delivery or pick-up arrangements are agreed in your quotation. Local work is usually collected from the studio; other locations are confirmed individually.' },

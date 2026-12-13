@@ -149,24 +149,69 @@ for (const [ack, expectSent] of [['sent', true], ['not-configured', false]]) {
 }
 state.ack = undefined;
 
-// 5. editor: new design -> Continue -> RPC save + function upload, strong token
+// 5. restructured site: navigation, services, portfolio, removed editors, quote form
+const BASE = 'http://localhost:4599';
 { const page = await newPage(); calls.length = 0;
-  await page.goto('http://localhost:4599/editor/marigold-evening'); await page.waitForSelector('canvas', { timeout: 15000 }); await page.waitForTimeout(1500);
-  await page.getByRole('button', { name: /continue to your whatsapp enquiry/i }).click();
-  await page.waitForFunction(() => location.pathname.startsWith('/enquiry/'), null, { timeout: 15000 });
-  const tok = decodeURIComponent(page.url().split('/enquiry/')[1]);
-  const save = rpcCalls('save_design_project')[0]; const up = calls.find(c => c.p === '/functions/v1/design-preview' && c.body?.dataUrl);
-  ok('editor: token is 22-char base64url (128-bit)', /^[A-Za-z0-9_-]{22}$/.test(tok));
-  ok('editor: row saved via RPC with document + same token', !!save && save.body.p_token === tok && save.body.p_document && typeof save.body.p_document === 'object');
-  ok('editor: preview uploaded via the Edge Function for the same id+token', !!up && up.body.token === tok && up.body.projectId === save.body.p_id && up.body.dataUrl.startsWith('data:image/png'));
-  ok('editor: no preview image inside the RPC payload', !('p_preview_data_url' in save.body));
-  ok('editor: no direct design_projects/design_assets/storage requests', forbidden().length === 0);
-  await page.waitForSelector('img[alt="Your customised design"]', { timeout: 5000 }).catch(()=>{});
-  ok('enquiry page shows the new design immediately', (await page.locator('img[alt="Your customised design"]').count()) === 1);
-  // and the link works in a fresh browser (token round trip incl. storage marker)
-  const fresh = await newPage(); calls.length = 0; await fresh.goto(`http://localhost:4599/preview/${tok}`);
-  await fresh.waitForSelector('img[alt="Customised design preview"]', { timeout: 8000 });
-  ok('new design preview link works in a fresh browser', true);
-  await page.context().close(); await fresh.context().close(); }
+  await page.goto(BASE + '/'); await page.waitForSelector('header nav');
+  const nav = (await page.locator('header nav a').allInnerTexts()).map(t => t.trim());
+  ok('primary nav is Home, Services, Our Work, About Us, Pricing, Contact, My Account', JSON.stringify(nav) === JSON.stringify(['Home', 'Services', 'Our Work', 'About Us', 'Pricing', 'Contact', 'My Account']));
+  const body = await page.locator('body').innerText();
+  ok('home has no editor / video studio / template wording', !/video studio|design studio|template|start designing/i.test(body));
+  ok('home has Start Your Design, enquiry and WhatsApp actions', (await page.locator('a[href="/services"]').count()) >= 2 && (await page.locator('a[href="/quote"]').count()) >= 1 && (await page.locator('a[href*="wa.me"]').count()) >= 1);
+  await page.context().close(); }
+{ const page = await newPage();
+  await page.goto(BASE + '/services'); await page.waitForSelector('h1');
+  ok('services page shows the 7 categories', (await page.locator('h2[id^="cat-"]').count()) === 7);
+  await page.getByLabel('Search services').fill('logo'); await page.waitForTimeout(200);
+  ok('services search filters', (await page.locator('a[href^="/services/branding/"]').count()) === 1);
+  await page.goto(BASE + '/pricing'); await page.waitForSelector('h1');
+  ok('pricing page: 80+ services, no invented prices, each says Request a quote', (await page.locator('text=/₹/').count()) === 0 && (await page.locator('text=Request a quote').count()) >= 80);
+  await page.goto(BASE + '/services/wedding-invitations'); await page.waitForSelector('h1');
+  ok('category page shows its services', (await page.locator('a[href^="/services/wedding-invitations/"]').count()) === 16);
+  await page.locator('a[href^="/services/wedding-invitations/"]').first().click(); await page.waitForSelector('a[href^="/quote?service="]');
+  ok('service detail has Order, Enquiry, Canva and WhatsApp actions', (await page.locator('a[href*="intent=order"]').count()) === 1 && (await page.locator('a[href^="/quote?service="]').count()) === 2);
+  ok('service detail Canva and WhatsApp', (await page.locator('a[href^="/account?canva="]').count()) === 1 && (await page.locator('a[href*="wa.me"]').count()) >= 1);
+  await page.goto(BASE + '/services/nope/nothing'); await page.waitForSelector('text=was not found');
+  ok('unknown service shows a friendly message', true);
+  await page.context().close(); }
+for (const old of ['/editor/marigold-evening', '/video-studio', '/template-library', '/templates', '/templates/marigold-evening']) {
+  const page = await newPage(); await page.goto(BASE + old); await page.waitForSelector('h1');
+  ok(`old editor link ${old} lands on services (no canvas, no editor)`, (await page.locator('canvas').count()) === 0 && /design and print/i.test(await page.locator('h1').innerText()));
+  await page.context().close();
+}
+{ const page = await newPage(); await page.goto(BASE + '/portfolio'); await page.waitForSelector('h1');
+  const before = await page.locator('article').count();
+  const chips = page.locator('button', { hasText: /^(Invitation suite|Stationery identity)$/ });
+  if (await chips.count()) { await chips.first().click(); await page.waitForTimeout(150); }
+  ok('portfolio filter narrows the gallery', before > 0 && (await page.locator('article').count()) < before);
+  await page.context().close(); }
+{ // quote request: goes through submit-enquiry, no project, validated link, honeypot empty
+  for (const mode of ['ok', 'down', 'reject']) {
+    state.enquiryFn = mode === 'ok' ? 'up' : mode;
+    const page = await newPage(); calls.length = 0;
+    await page.goto(BASE + '/quote?service=hindu-wedding-invitations'); await page.waitForSelector('form[aria-label="Request a quote"]');
+    await page.getByLabel('Your name').fill('Asha'); await page.getByLabel('Phone (optional)').fill('9876543210');
+    await page.getByLabel('Your brief').fill('Names Asha and Ravi, 12 February, maroon and gold');
+    await page.getByLabel('Design link (optional)').fill('https://www.canva.com/design/DAF/view');
+    await page.getByRole('button', { name: 'Send request' }).click(); await page.waitForTimeout(1500);
+    const fn = calls.find(c => c.p === '/functions/v1/submit-enquiry'); const text = await page.locator('body').innerText();
+    if (mode === 'ok') ok('quote request sent via submit-enquiry with link, no project, empty honeypot, success shown', !!fn && fn.body.projectId === null && fn.body.shareToken === null && fn.body.previewUrl === 'https://www.canva.com/design/DAF/view' && fn.body.productId === 'hindu-wedding-invitations' && fn.body.website === '' && /request received/i.test(text));
+    if (mode === 'down') ok('quote request: function down -> retry message, no direct insert, no success', !calls.some(c => c.p === '/rest/v1/enquiries' && c.m === 'POST') && /could not send your enquiry right now/i.test(text) && !/request received/i.test(text));
+    if (mode === 'reject') ok('quote request: server refusal shown to customer', /too many enquiries/i.test(text) && !/request received/i.test(text));
+    await page.context().close();
+  }
+  state.enquiryFn = 'up';
+  const page = await newPage(); calls.length = 0;
+  await page.goto(BASE + '/quote'); await page.waitForSelector('form');
+  await page.getByLabel('Your brief').fill('x'); await page.getByLabel('Design link (optional)').fill('http://insecure.example/x');
+  await page.getByRole('button', { name: 'Send request' }).click(); await page.waitForTimeout(300);
+  ok('quote request rejects a non-https design link before sending', /must start with https/i.test(await page.locator('body').innerText()) && !calls.some(c => c.p === '/functions/v1/submit-enquiry'));
+  await page.getByLabel('Design link (optional)').fill(''); await page.getByLabel('Your brief').fill('');
+  await page.getByRole('button', { name: 'Send request' }).click(); await page.waitForTimeout(200);
+  ok('quote request needs a brief or a link', /tell us a little/i.test(await page.locator('body').innerText()));
+  await page.context().close(); }
+{ const page = await newPage(); await page.goto(BASE + '/admin'); await page.waitForTimeout(1200);
+  ok('admin still asks a signed-out visitor to sign in (no studio data)', /sign in|log in|studio/i.test(await page.locator('body').innerText()) && (await page.locator('text=Design records').count()) === 0 && (await page.locator('input[type=password]').count()) === 1);
+  await page.context().close(); }
 
 console.log(`--- PASS: ${pass}  FAIL: ${fail}`); await browser.close(); server.close(); process.exit(fail ? 1 : 0);

@@ -16,7 +16,7 @@ export function SharedProjectStatus({
   kind: 'preview' | 'enquiry';
 }) {
   const { navigate } = useRouter();
-  const browse = <Button variant="coral" onClick={() => navigate('/templates')}>Browse templates</Button>;
+  const browse = <Button variant="coral" onClick={() => navigate('/services')}>Browse services</Button>;
   const noun = kind === 'preview' ? 'preview link' : 'design link';
 
   if (state.status === 'ready') return null;
@@ -34,7 +34,7 @@ export function SharedProjectStatus({
       <Container className="py-24">
         <EmptyState
           title={`This ${noun} is not valid.`}
-          text="The link looks incomplete or mistyped. Please ask for the full link to be copied again, or start a new design from a template."
+          text="The link looks incomplete or mistyped. Please ask for the full link to be copied again, or contact the studio for a new one."
           action={browse}
         />
       </Container>
@@ -61,7 +61,7 @@ export function SharedProjectStatus({
         action={
           <div className="flex flex-col gap-3 sm:flex-row">
             <Button variant="coral" onClick={retry}>Try again</Button>
-            <Button variant="outline" onClick={() => navigate('/templates')}>Browse templates</Button>
+            <Button variant="outline" onClick={() => navigate('/services')}>Browse services</Button>
           </div>
         }
       />

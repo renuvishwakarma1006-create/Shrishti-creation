@@ -76,7 +76,7 @@ function EnquiryForm({ project }: { project: DesignProject }) {
         <EmptyState
           title="The template for this design is no longer available."
           text="Your saved design was found, but its template has been removed or deactivated by the studio. Please contact the studio on WhatsApp, or start a new design from a template."
-          action={<Button variant="coral" onClick={() => navigate('/templates')}>Browse templates</Button>}
+          action={<Button variant="coral" onClick={() => navigate('/services')}>Browse services</Button>}
         />
       </Container>
     );
@@ -196,8 +196,8 @@ function EnquiryForm({ project }: { project: DesignProject }) {
   return (
     <>
       <Container className="pt-8">
-        <Link to={`/templates/${template.id}`} className="flex items-center gap-2 text-xs font-bold text-[#62646b] transition hover:text-[#e42b52]">
-          <ArrowLeft size={15} /> Back to the template
+        <Link to="/services" className="flex items-center gap-2 text-xs font-bold text-[#62646b] transition hover:text-[#e42b52]">
+          <ArrowLeft size={15} /> Back to services
         </Link>
       </Container>
 

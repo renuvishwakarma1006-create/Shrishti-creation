@@ -1,0 +1,89 @@
+/**
+ * Razorpay payment preparation. NOT DEPLOYED and NOT ACTIVE: no keys exist, and payments need the owner's merchant account.
+ *
+ * Rules enforced here:
+ *  - A payment becomes `paid` ONLY from a webhook whose HMAC-SHA256 signature over the RAW body checks out.
+ *    The customer's browser returning from checkout never marks anything paid.
+ *  - The amount reported by Razorpay must equal the amount stored when the order was created (paise).
+ *  - Each webhook event id is recorded once; a repeat delivery changes nothing.
+ *  - No card data ever reaches this code. Secrets come from Edge Function secrets (RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET, RAZORPAY_WEBHOOK_SECRET).
+ * VERIFY against Razorpay's current docs before activation: header names, event names and the signature scheme.
+ */
+const enc = new TextEncoder();
+
+const toHex = (buf: ArrayBuffer): string => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
+
+export async function hmacSha256Hex(secret: string, message: string): Promise<string> {
+  const key = await crypto.subtle.importKey('raw', enc.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  return toHex(await crypto.subtle.sign('HMAC', key, enc.encode(message)));
+}
+
+/** Constant-time comparison so a wrong signature leaks nothing through timing. */
+export function safeEqual(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
+
+export async function verifyWebhookSignature(rawBody: string, signature: string | null, secret: string): Promise<boolean> {
+  if (!signature || !secret) return false;
+  return safeEqual(await hmacSha256Hex(secret, rawBody), signature.trim().toLowerCase());
+}
+
+/** Checkout return signature: HMAC of "order_id|payment_id". Useful as an extra check; it still never marks an order paid by itself. */
+export async function verifyCheckoutSignature(orderId: string, paymentId: string, signature: string | null, secret: string): Promise<boolean> {
+  if (!signature || !secret) return false;
+  return safeEqual(await hmacSha256Hex(secret, `${orderId}|${paymentId}`), signature.trim().toLowerCase());
+}
+
+export const rupeesToPaise = (rupees: number): number => {
+  if (!Number.isFinite(rupees) || rupees <= 0) throw new Error('amount must be a positive number');
+  return Math.round(rupees * 100);
+};
+
+export type PaymentRecord = { provider_order_id: string; amount_paise: number; status: string };
+export type PaymentStore = {
+  recordEvent(event: { event_id: string; event_type: string; payload: unknown }): Promise<'new' | 'duplicate'>;
+  getPayment(providerOrderId: string): Promise<PaymentRecord | null>;
+  updatePayment(providerOrderId: string, patch: { status?: string; provider_payment_id?: string; refund_status?: string }): Promise<void>;
+  log(level: 'info' | 'warn' | 'error', message: string): Promise<void>;
+};
+
+export type WebhookResult = { status: number; body: { ok: boolean; note?: string } };
+
+type RazorpayEvent = { event?: string; payload?: { payment?: { entity?: { id?: string; order_id?: string; amount?: number; status?: string } }; refund?: { entity?: { payment_id?: string; status?: string } } } };
+
+export async function handleWebhook(input: { rawBody: string; signature: string | null; eventId: string | null; secret: string | undefined }, store: PaymentStore): Promise<WebhookResult> {
+  if (!input.secret) return { status: 503, body: { ok: false, note: 'payments are not configured' } };
+  if (!(await verifyWebhookSignature(input.rawBody, input.signature, input.secret))) {
+    await store.log('warn', 'webhook rejected: bad signature');
+    return { status: 400, body: { ok: false, note: 'invalid signature' } };
+  }
+  let event: RazorpayEvent;
+  try { event = JSON.parse(input.rawBody) as RazorpayEvent; } catch { return { status: 400, body: { ok: false, note: 'invalid body' } }; }
+  const type = event.event ?? '';
+  const eventId = input.eventId || `${type}:${event.payload?.payment?.entity?.id ?? ''}`;
+  if ((await store.recordEvent({ event_id: eventId, event_type: type, payload: event })) === 'duplicate') return { status: 200, body: { ok: true, note: 'duplicate ignored' } };
+
+  const pay = event.payload?.payment?.entity;
+  if (type === 'payment.captured' || type === 'order.paid') {
+    if (!pay?.order_id) return { status: 200, body: { ok: true, note: 'no order in event' } };
+    const record = await store.getPayment(pay.order_id);
+    if (!record) { await store.log('warn', 'captured payment for an unknown order'); return { status: 200, body: { ok: true, note: 'unknown order' } }; }
+    if (pay.amount !== record.amount_paise) { await store.log('error', 'amount mismatch: payment not marked paid'); return { status: 200, body: { ok: true, note: 'amount mismatch' } }; }
+    await store.updatePayment(pay.order_id, { status: 'paid', provider_payment_id: pay.id });
+    return { status: 200, body: { ok: true, note: 'paid' } };
+  }
+  if (type === 'payment.failed' && pay?.order_id) {
+    const record = await store.getPayment(pay.order_id);
+    if (record && record.status !== 'paid') await store.updatePayment(pay.order_id, { status: 'failed' });
+    return { status: 200, body: { ok: true, note: 'failed recorded' } };
+  }
+  if (type === 'refund.processed' || type === 'refund.created') {
+    const orderId = event.payload?.payment?.entity?.order_id;
+    if (orderId) await store.updatePayment(orderId, { status: type === 'refund.processed' ? 'refunded' : 'refund_pending', refund_status: type === 'refund.processed' ? 'processed' : 'requested' });
+    return { status: 200, body: { ok: true, note: 'refund recorded' } };
+  }
+  return { status: 200, body: { ok: true, note: 'event ignored' } };
+}

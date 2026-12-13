@@ -22,12 +22,12 @@ export const defaultSettings: WebsiteSettings = {
 
 export const navigation = [
   { label: 'Home', to: '/' },
-  { label: 'All products', to: '/products' },
-  { label: 'Categories', to: '/categories' },
-  { label: 'Templates', to: '/templates' },
-  { label: 'Portfolio', to: '/portfolio' },
-  { label: 'About', to: '/about' },
+  { label: 'Services', to: '/services' },
+  { label: 'Our Work', to: '/portfolio' },
+  { label: 'About Us', to: '/about' },
+  { label: 'Pricing', to: '/pricing' },
   { label: 'Contact', to: '/contact' },
+  { label: 'My Account', to: '/account' },
 ];
 
 export const portfolioItems: PortfolioItem[] = [
@@ -128,7 +128,7 @@ export const faqs = [
   {
     question: 'Do you only print the designs shown in the catalogue?',
     answer:
-      'The catalogue is a starting point, not a limit. You can choose a listed service, adapt one of our templates in the editor, or send a reference and a rough brief on WhatsApp.',
+      'The catalogue is a starting point, not a limit. You can choose a listed service, design it yourself in Canva and send us the link, or send a reference and a rough brief on WhatsApp.',
   },
   {
     question: 'Can I bring my own design or reference?',
@@ -136,19 +136,14 @@ export const faqs = [
       'Yes. Share the file or reference on WhatsApp. We check it for print suitability — resolution, colour mode, bleed and safe area — and tell you honestly if anything needs fixing.',
   },
   {
+    question: 'Can I design it myself in Canva?',
+    answer:
+      'Yes. Connect your Canva account from your dashboard, start a design sized for your service, finish it in Canva, then send us the link. Editing happens in Canva; we handle review, polishing and printing.',
+  },
+  {
     question: 'How do I receive a quotation?',
     answer:
       'There is no online checkout and no fixed online price. Once you send your requirement, the studio reviews the size, paper, finish and quantity, then shares a personal quotation on WhatsApp.',
-  },
-  {
-    question: 'What happens after I customise a template?',
-    answer:
-      'Your edits are saved as your own copy of the design — the studio master template is never changed. You can reopen your saved design any time in this browser and continue editing.',
-  },
-  {
-    question: 'Can I edit every part of a template?',
-    answer:
-      'No, and that is deliberate. Only the fields the designer marked as editable — such as names, dates, venue or your logo — can be changed. The locked elements keep the design looking right.',
   },
   {
     question: 'Is there a minimum quantity?',
@@ -187,9 +182,9 @@ export const whyChooseUs = [
 ];
 
 export const howItWorks = [
-  { step: '01', title: 'Choose a product', text: 'Browse the catalogue or tell us what you are making and who it is for.' },
-  { step: '02', title: 'Select a template', text: 'Start from one of our ready-made directions, or bring your own reference.' },
-  { step: '03', title: 'Customise your design', text: 'Edit only the fields we have unlocked — names, dates, text, your logo and photos.' },
-  { step: '04', title: 'Preview your design', text: 'Check the proof on screen and confirm the printing details you need.' },
-  { step: '05', title: 'Send your enquiry', text: 'Your details open in WhatsApp with everything attached — you press send yourself.' },
+  { step: '01', title: 'Choose a service', text: 'Browse the services or tell us what you are making and who it is for.' },
+  { step: '02', title: 'Share your brief', text: 'Send names, dates, colours and references, or a design you made in Canva.' },
+  { step: '03', title: 'Review the proof', text: 'Check the design on screen and confirm sizes, paper and quantity.' },
+  { step: '04', title: 'Approve and print', text: 'Nothing is printed until you approve it. We prepare print-ready files.' },
+  { step: '05', title: 'Collect or deliver', text: 'Pick up from the studio, or ask about delivery with your quotation.' },
 ];

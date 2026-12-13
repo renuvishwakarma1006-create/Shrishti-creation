@@ -1,5 +1,6 @@
 import { Suspense, lazy } from 'react';
-import { CatalogProvider, findCategory, findProduct, findTemplate, useCatalog } from '@/lib/store';
+import { CatalogProvider, findCategory, findProduct, useCatalog } from '@/lib/store';
+import { useServices } from '@/lib/services';
 import { BUSINESS_ADDRESS, PUBLISH_LOCAL_SEO, SITE_URL, useSeo, type SeoInput } from '@/lib/seo';
 import { RouterProvider, useRouter } from '@/lib/router';
 import { AuthProvider } from '@/lib/auth';
@@ -14,15 +15,17 @@ const HomePage = lazy(() => import('@/pages/HomePage'));
 const AllProductsPage = lazy(() => import('@/pages/CataloguePages').then((m) => ({ default: m.AllProductsPage })));
 const CategoriesPage = lazy(() => import('@/pages/CataloguePages').then((m) => ({ default: m.CategoriesPage })));
 const ProductDetailPage = lazy(() => import('@/pages/CataloguePages').then((m) => ({ default: m.ProductDetailPage })));
-const TemplatesPage = lazy(() => import('@/pages/TemplatePages').then((m) => ({ default: m.TemplatesPage })));
-const TemplateDetailPage = lazy(() => import('@/pages/TemplatePages').then((m) => ({ default: m.TemplateDetailPage })));
+const ServicesPage = lazy(() => import('@/pages/ServicePages').then((m) => ({ default: m.ServicesPage })));
+const ServiceCategoryPage = lazy(() => import('@/pages/ServicePages').then((m) => ({ default: m.ServiceCategoryPage })));
+const ServiceDetailPage = lazy(() => import('@/pages/ServicePages').then((m) => ({ default: m.ServiceDetailPage })));
+const PricingPage = lazy(() => import('@/pages/ServicePages').then((m) => ({ default: m.PricingPage })));
+const QuotePage = lazy(() => import('@/pages/ServicePages').then((m) => ({ default: m.QuotePage })));
 const PortfolioPage = lazy(() => import('@/pages/InfoPages').then((m) => ({ default: m.PortfolioPage })));
 const AboutPage = lazy(() => import('@/pages/InfoPages').then((m) => ({ default: m.AboutPage })));
 const ContactPage = lazy(() => import('@/pages/InfoPages').then((m) => ({ default: m.ContactPage })));
 const FaqPage = lazy(() => import('@/pages/InfoPages').then((m) => ({ default: m.FaqPage })));
 const PrivacyPage = lazy(() => import('@/pages/InfoPages').then((m) => ({ default: m.PrivacyPage })));
 const TermsPage = lazy(() => import('@/pages/InfoPages').then((m) => ({ default: m.TermsPage })));
-const EditorPage = lazy(() => import('@/pages/EditorPage'));
 const EnquiryPage = lazy(() => import('@/pages/EnquiryPage'));
 const PreviewPage = lazy(() => import('@/pages/PreviewPage'));
 const AdminPage = lazy(() => import('@/pages/AdminPage'));
@@ -30,6 +33,7 @@ const LoginPage = lazy(() => import('@/pages/AuthPages').then((m) => ({ default:
 const SignupPage = lazy(() => import('@/pages/AuthPages').then((m) => ({ default: m.SignupPage })));
 const ForgotPasswordPage = lazy(() => import('@/pages/AuthPages').then((m) => ({ default: m.ForgotPasswordPage })));
 const ResetPasswordPage = lazy(() => import('@/pages/AuthPages').then((m) => ({ default: m.ResetPasswordPage })));
+const CanvaCallbackPage = lazy(() => import('@/components/CustomerDashboard').then((m) => ({ default: m.CanvaCallbackPage })));
 const AccountPage = lazy(() => import('@/pages/AuthPages').then((m) => ({ default: m.AccountPage })));
 
 /**
@@ -42,13 +46,6 @@ function Routes() {
   const [root, child] = segments;
 
   /* ---------------------------------------------------- full-screen routes */
-  if (root === 'editor') {
-    return (
-      <Suspense fallback={<RouteFallback />}>
-        <EditorPage templateId={child ?? ''} />
-      </Suspense>
-    );
-  }
   if (root === 'admin') {
     return (
       <Suspense fallback={<RouteFallback />}>
@@ -67,12 +64,12 @@ function Routes() {
   /* --------------------------------------------- marketing pages in layout */
   return (
     <Layout>
-      <Suspense fallback={<RouteFallback />}>{renderPage(root, child)}</Suspense>
+      <Suspense fallback={<RouteFallback />}>{renderPage(root, child, segments[2])}</Suspense>
     </Layout>
   );
 }
 
-function renderPage(root: string | undefined, child: string | undefined) {
+function renderPage(root: string | undefined, child: string | undefined, third?: string) {
   switch (root) {
     case undefined:
       return <HomePage />;
@@ -80,8 +77,18 @@ function renderPage(root: string | undefined, child: string | undefined) {
       return child ? <ProductDetailPage /> : <AllProductsPage />;
     case 'categories':
       return <CategoriesPage />;
+    case 'services':
+      return !child ? <ServicesPage /> : third ? <ServiceDetailPage categoryId={child} serviceId={third} /> : <ServiceCategoryPage categoryId={child} />;
+    case 'quote':
+      return <QuotePage />;
+    case 'pricing':
+      return <PricingPage />;
+    // The built-in editors were discontinued; old links land on the services list instead of a dead end.
+    case 'editor':
+    case 'video-studio':
+    case 'template-library':
     case 'templates':
-      return child ? <TemplateDetailPage /> : <TemplatesPage />;
+      return <ServicesPage />;
     case 'enquiry':
       return child ? <EnquiryPage token={child} /> : <NotFound />;
     case 'portfolio':
@@ -106,6 +113,8 @@ function renderPage(root: string | undefined, child: string | undefined) {
       return <ResetPasswordPage />;
     case 'account':
       return <AccountPage />;
+    case 'canva':
+      return child === 'callback' ? <CanvaCallbackPage /> : <NotFound />;
     default:
       return <NotFound />;
   }
@@ -115,7 +124,9 @@ function renderPage(root: string | undefined, child: string | undefined) {
 const STATIC_SEO: Record<string, { title: string; description: string }> = {
   products: { title: 'Printing & Design Products', description: 'Browse wedding cards, visiting cards, posters, flex banners, brochures, packaging and more — designed and printed at Shrishti Creation Point.' },
   categories: { title: 'Product Categories', description: 'Explore every design and printing category: invitations, business stationery, marketing material, packaging, books and custom work.' },
-  templates: { title: 'Design Templates', description: 'Pick a ready-made template and customise names, dates, text, logo and photos in our online design editor.' },
+  services: { title: 'Design & Printing Services', description: 'Wedding and festival designs, business printing, flex advertising, social media, branding and video design from Shrishti Creation Point. Request a quotation.' },
+  pricing: { title: 'Pricing & Quotations', description: 'How pricing works at Shrishti Creation Point: send an enquiry, receive a written quotation, approve it, then your order is confirmed.' },
+  quote: { title: 'Enquiry & Quotation Request', description: 'Tell us what you need and receive a personal quotation for design and printing work.' },
   portfolio: { title: 'Portfolio', description: 'Selected design and printing projects by Shrishti Creation Point.' },
   about: { title: 'About the Studio', description: 'Shrishti Creation Point is a graphic design and printing studio run by Manoj Vishwakarma.' },
   contact: { title: 'Contact', description: 'Call, WhatsApp or visit Shrishti Creation Point for design and printing enquiries.' },
@@ -126,7 +137,7 @@ const STATIC_SEO: Record<string, { title: string; description: string }> = {
 
 const HOME_SEO: SeoInput = {
   title: 'Graphic Design & Printing Studio',
-  description: 'Create, customise and print: wedding invitations, visiting cards, posters, banners, brochures and packaging from Shrishti Creation Point.',
+  description: 'Creative design and printing services: wedding invitations, visiting cards, posters, banners, brochures, logos and video invitations from Shrishti Creation Point.',
   path: '/',
 };
 
@@ -134,6 +145,7 @@ const HOME_SEO: SeoInput = {
 function RouteSeo() {
   const { segments, path } = useRouter();
   const { database } = useCatalog();
+  const { categories: svcCategories, services: svcList } = useServices();
   const [root, child] = segments;
   const settings = database.settings;
   let seo: SeoInput;
@@ -197,14 +209,27 @@ function RouteSeo() {
           ],
         }
       : { title: 'Product not found', description: 'This product is not available.', noindex: true };
-  } else if (root === 'templates' && child) {
-    const template = findTemplate(database, child);
-    seo = template
-      ? { title: `${template.name} template`, description: `Customise the ${template.name} template online and send it to Shrishti Creation Point for printing.`, path, image: template.previewImage }
-      : { title: 'Template not found', description: 'This template is not available.', noindex: true };
-  } else if (root === 'login' || root === 'signup' || root === 'forgot-password' || root === 'reset-password' || root === 'account') {
+  } else if (root === 'services' && child) {
+    const category = svcCategories.find((c) => c.id === child);
+    const service = segments[2] ? svcList.find((x) => x.id === segments[2] && x.categoryId === child) : undefined;
+    if (service && category) {
+      seo = {
+        title: `${service.title} | ${category.name}`,
+        description: `${service.description} ${service.deliveryNote}`.trim().slice(0, 160),
+        path,
+        jsonLd: [
+          { '@context': 'https://schema.org', '@type': 'Service', name: service.title, description: service.description, serviceType: category.name, provider: { '@type': 'Organization', name: settings.studioName, url: SITE_URL } },
+          { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [{ name: 'Home', url: `${SITE_URL}/` }, { name: 'Services', url: `${SITE_URL}/services` }, { name: category.name, url: `${SITE_URL}/services/${category.id}` }, { name: service.title, url: `${SITE_URL}${path}` }].map((item, index) => ({ '@type': 'ListItem', position: index + 1, name: item.name, item: item.url })) },
+        ],
+      };
+    } else if (category && !segments[2]) {
+      seo = { title: `${category.name} Services`, description: `${category.description} Request a quotation from Shrishti Creation Point.`.slice(0, 160), path };
+    } else {
+      seo = { title: 'Service not found', description: 'This service is not available.', noindex: true };
+    }
+  } else if (root === 'login' || root === 'signup' || root === 'forgot-password' || root === 'reset-password' || root === 'account' || root === 'canva') {
     seo = { title: root === 'login' ? 'Log in' : root === 'signup' ? 'Create an account' : 'Your account', description: 'Customer account for Shrishti Creation Point.', noindex: true };
-  } else if (root === 'preview' || root === 'enquiry' || root === 'editor' || root === 'admin') {
+  } else if (root === 'preview' || root === 'enquiry' || root === 'admin') {
     seo = { title: root === 'admin' ? 'Studio' : 'Your design', description: 'Private design page.', noindex: true };
   } else if (root && STATIC_SEO[root] && !child) {
     seo = { ...STATIC_SEO[root], path };

@@ -32,6 +32,18 @@ const backend: Backend = {
     const { error } = await db.from('enquiries').insert(row);
     if (error) throw new Error(`insert failed: ${error.message}`);
   },
+  // Links an enquiry to the signed-in customer. Switched on ONLY after migration 003 adds enquiries.user_id
+  // (set the secret LINK_ENQUIRIES_TO_USER=true then); until then it is absent and nothing changes.
+  ...(Deno.env.get('LINK_ENQUIRIES_TO_USER') === 'true'
+    ? {
+        async userFromAuth(authorization: string | null) {
+          const token = authorization?.replace(/^Bearer\s+/i, '');
+          if (!token) return null;
+          const { data, error } = await db.auth.getUser(token);
+          return error ? null : data.user?.id ?? null;
+        },
+      }
+    : {}),
   // Sends only when the WhatsApp secrets are set; otherwise reports 'not-configured'.
   acknowledge(row) {
     return sendAck(

@@ -1,3 +1,47 @@
+# PROJECT AUDIT: Shrishti Creation Point (master transformation, 2026-12-13)
+
+This section supersedes the older audit text below it where they differ. Method: read the repository, built and ran it, inspected the live Supabase project read-only earlier in the project, and ran every test suite listed in `DEVELOPMENT_PROGRESS.md`. Environment variable NAMES only; no secret values were read or printed.
+
+## A. What exists now (dev branch `claude/nifty-newton-ven6wg`)
+
+| Area | Reality |
+|---|---|
+| Frontend | React 18, TypeScript, Vite 7, Tailwind 3, own History-API router. Built-in design and video editors REMOVED (Fabric dependency uninstalled). |
+| Routes | `/`, `/services`, `/services/:category`, `/services/:category/:service`, `/pricing`, `/quote`, `/portfolio`, `/about`, `/contact`, `/faq`, `/privacy`, `/terms`, `/products`, `/categories`, auth pages, `/account`, `/canva/callback`, `/admin`. Old `/editor`, `/video-studio`, `/template-library`, `/templates` land on Services. |
+| Data | Supabase project `qpexxmnkdcfgsfonjilz` (live): categories 11, products 6, templates 1, design_projects 24, design_assets 5, enquiries 5, admin_profiles 1, website_settings 0, portfolio_items 0. Auth, RLS and storage exist. See `DATABASE_AUDIT.md`. |
+| Edge Functions (live) | `submit-enquiry` (deployed, validated, throttled), `design-preview`. `whatsapp-ack` is internal-only. |
+| Edge Functions (prepared, not deployed) | `canva` (OAuth + design API), `payments` (Razorpay webhook). |
+| Hosting | Vercel project `shrishti-creation`; production = `main`; branch previews are protected by Vercel login. |
+| Automation | n8n workspace is connected for reading, but no Shrishti workflow is built or active. |
+
+## B. Feature classification
+
+| Feature | Class | Notes |
+|---|---|---|
+| Public site, navigation, SEO tags, sitemap, robots | Completed and working | Local business SEO deliberately disabled until the owner confirms the address. |
+| Service catalogue (7 categories, 88 services, search, detail, pricing page) | Completed and working | Built-in list used until migration 003 is applied. Prices are never invented. |
+| Enquiry and order-request form | Completed and working | Goes through the live `submit-enquiry` function. |
+| Portfolio gallery (7 category chips, filter, full-size preview) | Partially completed | Images are labelled illustrative samples; the owner must upload real, authorised work. `portfolio_items` has 0 rows. |
+| Customer sign-up, login, reset, profile | Requires manual approval | Works against the live Supabase Auth; browser tested only against a mock. |
+| Customer dashboard (8 sections) | Partially completed | Built and mock-tested; Orders, Quotations, My designs and Uploads show "setup pending" until migrations 003 and 004 are applied. |
+| Canva integration (server + UI) | Requires external credentials | Fully coded and unit-tested against a FAKE Canva. Needs Canva developer app, secrets, deployment. Not tested against real Canva. |
+| Admin: Enquiries, Print products, Categories, Settings, Design records | Completed and working | Existing, kept. |
+| Admin: Services, Orders, Quotations, Notifications, Canva setup | Requires manual approval | Built; usable after migrations 003/004. Not browser-tested against real tables. |
+| Admin: Customers list, Gallery manager, Uploaded-files viewer, Website content editor | Missing | See `REMAINING_TASKS.md`. |
+| Notifications queue (templates, outbox) | Requires manual approval | Tables + admin screen prepared (migration 004). Nothing sends. |
+| WhatsApp messaging | Requires external credentials | `submit-enquiry` has acknowledgement code that needs official WhatsApp Business credentials and consent; click-to-chat links work today. |
+| n8n workflows | Missing | Nothing built; needs credentials and owner review. |
+| Razorpay | Requires external credentials | Webhook verifier prepared and tested (14 tests); no keys, not deployed, not active. Order-creation endpoint and checkout UI not built. |
+| Old editor-era data (design_projects, design_assets, templates) | Completed and working | Preserved, shown read-only as "Design records". |
+
+## C. Known risks and issues
+1. `main` (live) still contains the old editors until the owner approves merging the restructure.
+2. Migrations 003 and 004 are unapplied; until then dashboard and admin order features show "setup pending".
+3. Canva endpoint details were verified only from search excerpts; items marked VERIFY in `CANVA_INTEGRATION_PLAN.md` must be checked against the Canva developer portal.
+4. Sample testimonials in `src/data/site.ts` are marked samples and are NOT shown on the home page (no genuine testimonials exist yet).
+
+---
+
 # PROJECT AUDIT — Shrishti Creation Point
 
 Audit date: 2026-12-13. Method: read the repository, built and ran it, inspected the live Supabase project (read-only queries and the Supabase security advisor) and the GitHub/Vercel state. Nothing was assumed.

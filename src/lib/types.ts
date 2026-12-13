@@ -65,6 +65,7 @@ export type TemplateElement = {
   width?: number;
   height?: number;
   angle?: number;
+  opacity?: number;
   text?: string;
   fontFamily?: string;
   fontSize?: number;
@@ -80,6 +81,10 @@ export type TemplateElement = {
   rx?: number;
   src?: string;
   role?: 'logo' | 'photo';
+  /** Built-in graphic id (see src/data/graphics.ts); drawn in `fill`. */
+  graphic?: string;
+  /** Second colour for a diagonal gradient fill on rectangles. */
+  fillTo?: string;
 };
 
 export type DesignTemplate = {

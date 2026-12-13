@@ -9,5 +9,7 @@ Disallow: /login
 Disallow: /editor/
 Disallow: /preview/
 Disallow: /enquiry/
+Disallow: /canva/
+Disallow: /quote?
 
 Sitemap: https://shrishti-creation.vercel.app/sitemap.xml
