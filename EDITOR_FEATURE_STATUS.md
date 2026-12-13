@@ -45,3 +45,6 @@ Legend: VERIFIED = exercised in a headless browser this session; BUILT = impleme
 Verified in a headless browser: Backdrops tab (12 original Indian-style backdrops x 6 palettes, applies to the page and removes a covering colour rectangle), multi-select panel, group (Ctrl+G) / ungroup, lock/unlock, copy/paste, snap-to-grid toggle (UI present), photo adjustments (brightness/contrast/saturation/blur), text outline and highlight.
 Not verified visually: distribute spacing, filters on a real photo, snap behaviour while dragging.
 Still NOT built: curved text, crop/mask UI, background removal, CMYK/PDF-X, multi-track video, ffmpeg export, AI generation, marketplace. Pinterest reference images were not copied; all backdrops are drawn in code.
+
+## Update: Video studio Indian-style scenes
+Added animated slide decorations (arch, mandala, paisley) and 3 templates (Mehrab arch invitation, Mandala festival greeting, Paisley save the date). Verified in a headless browser preview (played frame rendered, no console errors). Video export of these scenes not re-tested.

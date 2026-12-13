@@ -1,6 +1,6 @@
 /** Ready-made video starting points. Text is placeholder wording the customer replaces: no business facts are invented. */
 
-export type Decor = 'none' | 'frame' | 'circles' | 'confetti' | 'rays' | 'stripes' | 'sparkles';
+export type Decor = 'none' | 'frame' | 'circles' | 'confetti' | 'rays' | 'stripes' | 'sparkles' | 'arch' | 'mandala' | 'paisley';
 export type Category = 'Wedding' | 'Birthday' | 'Business' | 'Festival' | 'Social' | 'Offer';
 export const CATEGORIES: Category[] = ['Wedding', 'Birthday', 'Business', 'Festival', 'Social', 'Offer'];
 
@@ -307,6 +307,29 @@ export const VIDEO_TEMPLATES: VideoTemplate[] = [
     slides: [
       { length: 3, bg1: '#ffd23f', bg2: '#ff9f1c', decor: 'confetti', texts: [L('CONGRATS!', 0.45, 15, '#1e2024', 'sans', 'zoom')] },
       { length: 4, bg1: '#e42b52', bg2: '#ffaf70', decor: 'sparkles', accent: '#ffffff', texts: [L('Name, we are proud\nof you', 0.5, 9, '#ffffff', 'serif', 'slideUp')] },
+    ],
+  },
+  {
+    id: 'wedding-mehrab', name: 'Mehrab arch invitation', blurb: 'Golden arch frame, three slides', category: 'Wedding', swatch: ['#5a0f24', '#e6c27a'],
+    slides: [
+      { length: 4, bg1: '#4a0b1e', bg2: '#7a1c36', decor: 'arch', accent: gold, texts: [L('॥ Shubh Vivah ॥', 0.4, 7, '#5a0f24', 'serif', 'zoom'), L('Bride & Groom', 0.52, 9, '#5a0f24', 'serif', 'slideUp', 0.5)] },
+      { length: 4, bg1: '#4a0b1e', bg2: '#7a1c36', decor: 'arch', accent: gold, texts: [L('request your presence', 0.42, 6, '#5a0f24', 'serif', 'type'), L('DD · MM · YYYY', 0.55, 7, '#a8742a', 'serif', 'fade', 0.6)] },
+      { length: 4, bg1: '#2a0610', bg2: '#5a0f24', decor: 'sparkles', accent: gold, texts: [L('Venue · City', 0.5, 8, gold, 'serif', 'slideUp')] },
+    ],
+  },
+  {
+    id: 'festival-mandala', name: 'Mandala festival greeting', blurb: 'Rotating mandala, three slides', category: 'Festival', swatch: ['#ff7a00', '#7a1c36'],
+    slides: [
+      { length: 4, bg1: '#ff8c1a', bg2: '#c8400a', decor: 'mandala', accent: 'rgba(255,230,160,0.55)', texts: [L('Happy Festival', 0.5, 12, '#ffffff', 'serif', 'zoom')] },
+      { length: 4, bg1: '#7a1c36', bg2: '#3d0b1c', decor: 'mandala', accent: 'rgba(230,194,122,0.5)', texts: [L('Wishing you light,\njoy & prosperity', 0.5, 8, gold, 'serif', 'slideUp')] },
+      { length: 3, bg1: '#ff8c1a', bg2: '#c8400a', decor: 'sparkles', accent: '#ffffff', texts: [L('From our family to yours', 0.5, 6, '#ffffff', 'sans', 'fade')] },
+    ],
+  },
+  {
+    id: 'wedding-paisley', name: 'Paisley save the date', blurb: 'Drifting paisley, two slides', category: 'Wedding', swatch: ['#0f4c5c', '#e6c27a'],
+    slides: [
+      { length: 4, bg1: '#0f4c5c', bg2: '#0a2f3a', decor: 'paisley', accent: 'rgba(230,194,122,0.5)', texts: [L('Save the date', 0.45, 10, gold, 'serif', 'zoom')] },
+      { length: 4, bg1: '#0a2f3a', bg2: '#0f4c5c', decor: 'paisley', accent: 'rgba(230,194,122,0.5)', texts: [L('Name & Name', 0.45, 10, '#ffffff', 'serif', 'slideUp'), L('DD · MM · YYYY', 0.58, 6, gold, 'serif', 'fade', 0.6)] },
     ],
   },
 ];

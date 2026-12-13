@@ -154,6 +154,54 @@ function drawDecor(ctx: CanvasRenderingContext2D, kind: Decor, w: number, h: num
       ctx.closePath();
       ctx.fill();
     }
+  } else if (kind === 'arch') {
+    const mx = w * 0.12, top = h * 0.1, bottom = h * 0.9, r = (w - mx * 2) / 2;
+    const arch = (inset: number) => {
+      ctx.beginPath();
+      ctx.moveTo(mx + inset, bottom - inset);
+      ctx.lineTo(mx + inset, top + r + inset * 0.2);
+      ctx.bezierCurveTo(mx + inset, top + r * 0.3, w / 2 - r * 0.35, top + inset * 0.2, w / 2, top - r * 0.1 + inset);
+      ctx.bezierCurveTo(w / 2 + r * 0.35, top + inset * 0.2, w - mx - inset, top + r * 0.3, w - mx - inset, top + r + inset * 0.2);
+      ctx.lineTo(w - mx - inset, bottom - inset);
+      ctx.closePath();
+    };
+    arch(0); ctx.fillStyle = 'rgba(255,244,222,0.96)'; ctx.fill();
+    ctx.lineWidth = w * 0.014; ctx.strokeStyle = accent; ctx.stroke();
+    arch(w * 0.03); ctx.lineWidth = w * 0.004; ctx.stroke();
+    for (let i = 0; i < 26; i++) {
+      const y = top + r + ((bottom - top - r) * i) / 25;
+      const pulse = 0.6 + 0.4 * Math.sin(t * 2 + i * 0.5);
+      ctx.fillStyle = accent; ctx.globalAlpha = pulse;
+      [mx - w * 0.04, w - mx + w * 0.04].forEach((x) => { ctx.beginPath(); ctx.arc(x, y, w * 0.007, 0, Math.PI * 2); ctx.fill(); });
+    }
+    ctx.globalAlpha = 1;
+  } else if (kind === 'mandala') {
+    const R = Math.min(w, h) * 0.62;
+    ctx.translate(w / 2, h / 2);
+    [[1, 0.1, 16], [0.72, -0.14, 12], [0.46, 0.2, 8]].forEach(([scale, speed, petals]) => {
+      ctx.save(); ctx.rotate(t * speed);
+      for (let i = 0; i < petals; i++) {
+        ctx.rotate((Math.PI * 2) / petals);
+        ctx.beginPath();
+        ctx.ellipse(0, -R * scale * 0.7, R * scale * 0.09, R * scale * 0.3, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    });
+    ctx.beginPath(); ctx.arc(0, 0, R * 0.12, 0, Math.PI * 2); ctx.fill();
+  } else if (kind === 'paisley') {
+    for (let i = 0; i < 9; i++) {
+      const x = (((rand(i) * w + t * 14 * (0.5 + rand(i + 4))) % (w + 100)) - 50);
+      const y = rand(i + 20) * h;
+      const s = w * (0.05 + rand(i + 7) * 0.05);
+      ctx.save(); ctx.translate(x, y); ctx.rotate(-0.6 + Math.sin(t + i) * 0.15);
+      ctx.beginPath();
+      ctx.moveTo(0, -s * 2);
+      ctx.bezierCurveTo(s * 1.6, -s * 1.2, s * 1.4, s * 1.4, -s * 0.2, s * 1.6);
+      ctx.bezierCurveTo(-s * 1.6, s * 1.5, -s * 1.3, -s * 0.2, -s * 0.2, -s * 0.5);
+      ctx.bezierCurveTo(s * 0.5, -s * 0.8, s * 0.4, -s * 1.2, 0, -s * 2);
+      ctx.fill(); ctx.restore();
+    }
   }
   ctx.restore();
 }
