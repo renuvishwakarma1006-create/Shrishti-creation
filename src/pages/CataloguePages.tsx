@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ArrowLeft, ArrowRight, ArrowUpRight, Check, Layers, MessageCircle, Search, Sparkles } from 'lucide-react';
+import { ArrowLeft, ArrowRight, ArrowUpRight, Check, Layers, MessageCircle, Search, Sliders, Sparkles } from 'lucide-react';
 import { Link, useRouter } from '@/lib/router';
 import {
   activeCategories,
@@ -11,7 +11,7 @@ import {
   useCatalog,
 } from '@/lib/store';
 import { Breadcrumbs, Button, Container, EmptyState, Eyebrow, LinkButton, Section, Select, StepGuide } from '@/components/ui';
-import { CategoryCard, ProductCard, TemplateCard } from '@/components/cards';
+import { CategoryTile, ProductCard, TemplateCard } from '@/components/cards';
 import { whatsappLink } from '@/lib/whatsapp';
 
 function PageHeader({ eyebrow, title, accent, children }: { eyebrow: string; title: string; accent?: string; children?: React.ReactNode }) {
@@ -136,25 +136,92 @@ export function AllProductsPage() {
 
 export function CategoriesPage() {
   const { database } = useCatalog();
-  const categories = activeCategories(database);
+  const { query } = useRouter();
+  const [search, setSearch] = useState(query.get('q') ?? '');
+  const [sort, setSort] = useState<'default' | 'az' | 'most'>('default');
+  const [filterOpen, setFilterOpen] = useState(false);
+  const all = activeCategories(database);
+  const products = activeProducts(database);
+
+  const rows = useMemo(() => {
+    const words = search.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    const list = all
+      .map((category) => {
+        const items = products.filter((product) => product.categoryId === category.id);
+        return { category, count: items.length, image: items.find((item) => item.image)?.image };
+      })
+      .filter(({ category }) => {
+        const haystack = `${category.name} ${category.shortName} ${category.description}`.toLowerCase();
+        return words.every((word) => haystack.includes(word));
+      });
+    if (sort === 'az') return [...list].sort((a, b) => a.category.name.localeCompare(b.category.name));
+    if (sort === 'most') return [...list].sort((a, b) => b.count - a.count);
+    return list;
+  }, [all, products, search, sort]);
+
+  const categories = all;
 
   return (
     <>
       <PageHeader eyebrow="Product categories" title="Find your starting" accent="point.">
-        Twelve organised categories — from wedding invitations and corporate stationery to outdoor
+        Organised categories — from wedding invitations and corporate stationery to outdoor
         printing and social media design.
       </PageHeader>
 
       <Container className="pb-16">
-        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {categories.map((category) => (
-            <CategoryCard
-              key={category.id}
-              category={category}
-              count={activeProducts(database).filter((product) => product.categoryId === category.id).length}
+        <div className="relative flex items-center gap-3">
+          <div className="relative flex-1">
+            <Search size={17} className="absolute left-4 top-1/2 -translate-y-1/2 text-[#a9a9ae]" />
+            <input
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              aria-label="Search categories"
+              placeholder="Search category"
+              className="w-full rounded-full border border-[#e4ddd4] bg-white py-3.5 pl-11 pr-4 text-sm outline-none transition focus:border-[#e42b52]"
             />
-          ))}
+          </div>
+          <button
+            type="button"
+            onClick={() => setFilterOpen((open) => !open)}
+            aria-label="Sort categories"
+            aria-expanded={filterOpen}
+            className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-[#e4ddd4] bg-white text-[#1e2024] transition hover:border-[#e42b52] hover:text-[#e42b52]"
+          >
+            <Sliders size={18} />
+          </button>
+          {filterOpen ? (
+            <div role="menu" className="absolute right-0 top-14 z-20 w-56 rounded-2xl border border-[#ebe5de] bg-white p-2 shadow-[0_18px_40px_rgba(42,31,24,0.12)]">
+              {([['default', 'Default order'], ['az', 'Name A to Z'], ['most', 'Most products']] as const).map(([value, label]) => (
+                <button
+                  key={value}
+                  type="button"
+                  role="menuitemradio"
+                  aria-checked={sort === value}
+                  onClick={() => { setSort(value); setFilterOpen(false); }}
+                  className={`flex w-full items-center justify-between rounded-xl px-3 py-2.5 text-left text-sm font-semibold transition hover:bg-[#f5f1eb] ${sort === value ? 'text-[#e42b52]' : 'text-[#3c3e43]'}`}
+                >
+                  {label}{sort === value ? <Check size={15} /> : null}
+                </button>
+              ))}
+            </div>
+          ) : null}
         </div>
+
+        {rows.length === 0 ? (
+          <div className="mt-8">
+            <EmptyState
+              title="No categories match that search."
+              text="Try a shorter word, or clear the search to see every category."
+              action={<Button variant="dark" onClick={() => setSearch('')}>Clear search</Button>}
+            />
+          </div>
+        ) : (
+          <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {rows.map(({ category, count, image }) => (
+              <CategoryTile key={category.id} category={category} count={count} image={image} />
+            ))}
+          </div>
+        )}
       </Container>
 
       <Section className="bg-[#f5f1eb] pt-16">

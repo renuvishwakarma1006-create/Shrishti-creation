@@ -99,3 +99,30 @@ export function CategoryCard({ category, count }: { category: Category; count: n
     </Link>
   );
 }
+
+/**
+ * Large image tile for the category list: the first product's picture fills the tile, with the category
+ * name and product count over a dark gradient. Falls back to a brand gradient when a category is empty.
+ */
+export function CategoryTile({ category, count, image }: { category: Category; count: number; image?: string }) {
+  return (
+    <Link
+      to={`/products?category=${category.id}`}
+      className="group relative block aspect-[16/9] overflow-hidden rounded-[1.75rem] bg-gradient-to-br from-[#e42b52] via-[#ff6a4d] to-[#ffaf70] shadow-[0_10px_30px_rgba(42,31,24,0.08)] sm:aspect-[2/1] lg:aspect-[16/9]"
+    >
+      {image ? (
+        <img src={image} alt="" loading="lazy" className="absolute inset-0 h-full w-full object-cover transition duration-700 group-hover:scale-105" />
+      ) : null}
+      <div className="absolute inset-0 bg-gradient-to-t from-[#1e2024]/95 via-[#1e2024]/60 via-45% to-[#1e2024]/5" />
+      <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-4 p-5 sm:p-6">
+        <div className="min-w-0">
+          <h3 className="font-display text-2xl font-semibold leading-tight tracking-[-0.02em] text-white">{category.name}</h3>
+          <p className="mt-1 text-sm font-medium text-white/80">{count} {count === 1 ? 'Product' : 'Products'}</p>
+        </div>
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white text-[#1e2024] transition group-hover:bg-[#ffaf70]">
+          <ArrowUpRight size={17} />
+        </span>
+      </div>
+    </Link>
+  );
+}
