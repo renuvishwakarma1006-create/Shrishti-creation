@@ -14,3 +14,6 @@ Environment: headless Chromium (Playwright) against the Vite dev server; Supabas
 
 ## Not yet tested
 Upload image then export; save then reopen multi-page against a real database; video project workflows beyond the earlier export test; permissions and Storage policies (no such features built yet); mobile layouts of the new page strip; performance with large images or long videos.
+
+## Latest round
+tsc clean; eslint 0 errors; mocked e2e 27/27 and auth e2e 35/35; headless checks of backdrops, group/ungroup, lock, copy/paste, curved text, crop, photo adjustments, three new video scenes. Not tested: snapping while dragging, distribute, photo filters on large images, video export of new scenes.

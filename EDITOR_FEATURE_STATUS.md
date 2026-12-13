@@ -48,3 +48,6 @@ Still NOT built: curved text, crop/mask UI, background removal, CMYK/PDF-X, mult
 
 ## Update: Video studio Indian-style scenes
 Added animated slide decorations (arch, mandala, paisley) and 3 templates (Mehrab arch invitation, Mandala festival greeting, Paisley save the date). Verified in a headless browser preview (played frame rendered, no console errors). Video export of these scenes not re-tested.
+
+## Update: curved text and photo crop
+Curved text (add from Text tab; edit wording, curve -100..100, size, colour) and photo crop (trim left/right/top/bottom) verified in a headless browser with no console errors. Curved text is a group of letters, so double-click typing does not apply; edit it in the panel.

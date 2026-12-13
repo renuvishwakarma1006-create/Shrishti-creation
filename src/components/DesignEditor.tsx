@@ -108,6 +108,8 @@ type EditorObjectData = {
   kind: TemplateElementKind;
   editable: boolean;
   uploaded?: boolean;
+  crop?: { l: number; t: number; r: number; b: number };
+  curve?: { text: string; amount: number; size: number; fill: string; font: string; weight: string };
 };
 
 type EditorObject = FabricObject & { data?: EditorObjectData };
@@ -135,6 +137,27 @@ function isEditable(object: FabricObject | null): boolean {
 
 function objectData(object: FabricObject | null): EditorObjectData | undefined {
   return (object as EditorObject | null)?.data;
+}
+
+function buildCurvedText(spec: NonNullable<EditorObjectData['curve']>): Group {
+  const chars = Array.from(spec.text || ' ').map((ch) => new FabricText(ch, { fontFamily: spec.font, fontSize: spec.size, fontWeight: spec.weight, fill: spec.fill, originX: 'center', originY: 'center' }));
+  const widths = chars.map((c) => Math.max(c.width ?? 0, spec.size * 0.3));
+  const total = widths.reduce((a, b) => a + b, 0);
+  const theta = (Math.abs(spec.amount) / 100) * Math.PI * 1.6;
+  if (theta < 0.02) {
+    let x = -total / 2;
+    chars.forEach((c, i) => { c.set({ left: x + widths[i] / 2, top: 0 }); x += widths[i]; });
+  } else {
+    const radius = total / theta;
+    const dir = spec.amount > 0 ? 1 : -1;
+    let run = 0;
+    chars.forEach((c, i) => {
+      const phi = (run + widths[i] / 2) / radius - theta / 2;
+      run += widths[i];
+      c.set({ left: radius * Math.sin(phi), top: dir * (-radius * Math.cos(phi) + radius), angle: (dir * phi * 180) / Math.PI });
+    });
+  }
+  return new Group(chars, { originX: 'center', originY: 'center' });
 }
 
 function isTextObject(object: FabricObject | null): object is FabricText {
@@ -1174,6 +1197,55 @@ export default function DesignEditor({ template, product, onClose, onContinue }:
     canvas.requestRenderAll();
   };
 
+  const addCurvedText = () => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const spec = { text: 'Curved text', amount: 60, size: 44, fill: '#e42b52', font: fonts[0], weight: '800' };
+    const group = buildCurvedText(spec);
+    group.set({ left: template.canvasWidth / 2, top: template.canvasHeight / 2 });
+    group.set('data', { id: `custom-${randomId()}`, label: 'Curved text', kind: 'text', editable: true, curve: spec } as never);
+    canvas.add(group);
+    canvas.setActiveObject(group);
+    setActive(group);
+    canvas.requestRenderAll();
+    recordHistory();
+  };
+
+  const updateCurve = (patch: Partial<NonNullable<EditorObjectData['curve']>>, commit = true) => {
+    const canvas = canvasRef.current;
+    const old = active as EditorObject | null;
+    if (!canvas || !old?.data?.curve) return;
+    const spec = { ...old.data.curve, ...patch };
+    const centre = old.getCenterPoint();
+    const next = buildCurvedText(spec);
+    next.set({ left: centre.x, top: centre.y, angle: old.angle ?? 0 });
+    next.set('data', { ...old.data, curve: spec } as never);
+    canvas.remove(old);
+    canvas.add(next);
+    canvas.setActiveObject(next);
+    setActive(next);
+    canvas.requestRenderAll();
+    if (commit) recordHistory();
+  };
+
+  const setCrop = (side: 'l' | 't' | 'r' | 'b', value: number, commit = false) => {
+    const canvas = canvasRef.current;
+    if (!canvas || !active || !(active instanceof FabricImage)) return;
+    const holder = active as unknown as { data: EditorObjectData };
+    const next = { l: 0, t: 0, r: 0, b: 0, ...(holder.data.crop ?? {}), [side]: value };
+    if (next.l + next.r > 90) return;
+    if (next.t + next.b > 90) return;
+    const el = active.getElement() as HTMLImageElement;
+    const natW = el.naturalWidth || el.width;
+    const natH = el.naturalHeight || el.height;
+    holder.data = { ...holder.data, crop: next };
+    active.set({ cropX: (next.l / 100) * natW, cropY: (next.t / 100) * natH, width: natW * (1 - (next.l + next.r) / 100), height: natH * (1 - (next.t + next.b) / 100) });
+    active.setCoords();
+    canvas.requestRenderAll();
+    if (commit) recordHistory();
+    setActive(canvas.getActiveObject() ?? null);
+  };
+
   const adjustOf = (object: FabricObject | null) => ((object as unknown as { data?: { adjust?: Record<string, number> } })?.data?.adjust ?? {}) as Record<string, number>;
 
   const setAdjust = (key: 'brightness' | 'contrast' | 'saturation' | 'blur', value: number) => {
@@ -1457,6 +1529,7 @@ export default function DesignEditor({ template, product, onClose, onContinue }:
             <button type="button" onClick={() => addText('heading')} className="editor-tool-button"><span className="editor-tool-icon"><span className="font-display text-base font-black leading-none">H</span></span><span>Heading</span></button>
             <button type="button" onClick={() => addText('subheading')} className="editor-tool-button"><span className="editor-tool-icon"><span className="font-display text-base font-black leading-none">T</span></span><span>Text</span></button>
             <button type="button" onClick={() => addText('body')} className="editor-tool-button"><span className="editor-tool-icon"><span className="font-display text-xs font-bold leading-none">Aa</span></span><span>Body</span></button>
+            <button type="button" onClick={addCurvedText} className="editor-tool-button" data-testid="add-curved"><span className="editor-tool-icon"><span className="font-display text-base font-black leading-none">⌒</span></span><span>Curved</span></button>
           </div><div className="editor-divider" /><div className="editor-panel-heading"><span>Styles</span></div>
           <div className="space-y-2">
             <button type="button" onClick={() => addStyledText('elegant')} className="design-style-card" style={{ fontFamily: 'Georgia, serif', color: '#7a5c2e', letterSpacing: '.08em' }}>Elegant Title</button>
@@ -1673,6 +1746,34 @@ export default function DesignEditor({ template, product, onClose, onContinue }:
                 <button type="button" onClick={() => { replacingRef.current = active; imageInputRef.current?.click(); }} className="editor-footer-button w-full justify-center">
                   <ImagePlus size={15} /> Upload your photo
                 </button>
+              ) : null}
+
+              {objectData(active)?.curve ? (
+                <div className="space-y-3 rounded-xl border border-[#1e2024]/10 p-3" data-testid="curve-panel">
+                  <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#1e2024]/50">Curved text</p>
+                  <input aria-label="Curved text content" value={objectData(active)!.curve!.text} onChange={(event) => updateCurve({ text: event.target.value }, false)} onBlur={() => recordHistory()} className="w-full rounded-lg border border-[#1e2024]/15 px-2 py-1.5 text-sm" />
+                  <div>
+                    <label className="editor-field-label" htmlFor="curve-amount">Curve <span>{objectData(active)!.curve!.amount}</span></label>
+                    <input id="curve-amount" type="range" min={-100} max={100} value={objectData(active)!.curve!.amount} onChange={(event) => updateCurve({ amount: Number(event.target.value) }, false)} onPointerUp={() => recordHistory()} className="editor-range" />
+                  </div>
+                  <div>
+                    <label className="editor-field-label" htmlFor="curve-size">Size <span>{objectData(active)!.curve!.size}</span></label>
+                    <input id="curve-size" type="range" min={16} max={120} value={objectData(active)!.curve!.size} onChange={(event) => updateCurve({ size: Number(event.target.value) }, false)} onPointerUp={() => recordHistory()} className="editor-range" />
+                  </div>
+                  <Swatches colours={PALETTE} onPick={(colour) => updateCurve({ fill: colour })} label="Curved text colour" />
+                </div>
+              ) : null}
+
+              {active instanceof FabricImage && !active.clipPath ? (
+                <div className="space-y-3 rounded-xl border border-[#1e2024]/10 p-3" data-testid="crop-panel">
+                  <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#1e2024]/50">Crop photo</p>
+                  {([['l', 'Trim left'], ['r', 'Trim right'], ['t', 'Trim top'], ['b', 'Trim bottom']] as const).map(([side, label]) => (
+                    <div key={side}>
+                      <label className="editor-field-label" htmlFor={`crop-${side}`}>{label} <span>{objectData(active)?.crop?.[side] ?? 0}%</span></label>
+                      <input id={`crop-${side}`} type="range" min={0} max={80} value={objectData(active)?.crop?.[side] ?? 0} onChange={(event) => setCrop(side, Number(event.target.value))} onPointerUp={() => recordHistory()} className="editor-range" />
+                    </div>
+                  ))}
+                </div>
               ) : null}
 
               {active instanceof FabricImage ? (
