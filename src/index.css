@@ -172,3 +172,16 @@ img, video, canvas { max-width: 100%; }
 @media (hover: hover) { .card-3d:hover { transform: perspective(1000px) rotateX(3deg) rotateY(-4deg) translateY(-8px); box-shadow: 0 28px 50px -18px rgba(30,32,36,.3); } }
 .glow-coral { background: radial-gradient(60% 60% at 50% 50%, rgba(228,43,82,.22), transparent 70%); }
 @media (prefers-reduced-motion: reduce) { .stage-3d .scene { transform: none !important; } .card-3d:hover { transform: none; } }
+
+.editor-stage-top { justify-content: center !important; padding: 14px 24px 4px !important; }
+.design-toolbar { display: inline-flex; align-items: center; gap: 2px; border: 1px solid rgba(30,32,36,.08); border-radius: 999px; background: #fff; padding: 5px; box-shadow: 0 10px 30px rgba(30,32,36,.1); }
+.design-toolbar button { display: inline-flex; height: 32px; min-width: 32px; align-items: center; justify-content: center; gap: 6px; border-radius: 999px; color: rgba(30,32,36,.7); font-size: 11px; font-weight: 700; transition: .2s ease; }
+.design-toolbar button:hover:not(:disabled) { background: rgba(228,43,82,.1); color: #e42b52; }
+.design-toolbar button:disabled { opacity: .3; cursor: not-allowed; }
+.design-toolbar .design-toolbar-zoom { min-width: 52px; }
+.design-toolbar .design-toolbar-wide { background: #1e2024; color: #fff; padding: 0 14px; }
+.design-toolbar .design-toolbar-wide:hover { background: #e42b52 !important; color: #fff !important; }
+.design-toolbar-sep { width: 1px; height: 18px; margin: 0 4px; background: rgba(30,32,36,.12); }
+
+.design-style-card { display: block; width: 100%; border: 1px solid rgba(30,32,36,.1); border-radius: 12px; background: #faf8f5; padding: 12px 14px; text-align: left; font-size: 15px; transition: .2s ease; }
+.design-style-card:hover { border-color: #e42b52; transform: translateY(-1px); box-shadow: 0 8px 18px rgba(30,32,36,.08); }

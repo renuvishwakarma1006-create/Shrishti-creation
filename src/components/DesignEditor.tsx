@@ -27,6 +27,10 @@ import {
   Download,
   Eraser,
   Eye,
+  ArrowRight,
+  CircleDot,
+  Heart,
+  RectangleHorizontal,
   Frame,
   Settings2,
   Shapes,
@@ -35,8 +39,6 @@ import {
   Italic,
   Layers3,
   Minus,
-  MousePointer2,
-  Move,
   Palette,
   PenTool,
   Redo2,
@@ -55,6 +57,8 @@ import {
   Circle as FabricCircle,
   FabricImage,
   FabricText,
+  Gradient,
+  Path,
   Polygon,
   Rect,
   Shadow,
@@ -93,6 +97,15 @@ type EditorObject = FabricObject & { data?: EditorObjectData };
 type HistoryEntry = { json: string };
 
 const SAFE_MARGIN_MM = 5;
+const PALETTE = ['#e42b52', '#ffaf70', '#1e2024', '#ffffff', '#f5f1eb', '#7a5c2e', '#e6c27a', '#16243f', '#2fb8ff', '#1f8a52', '#7c3aed', '#ff3b30'];
+const GRADIENTS: [string, string][] = [['#e42b52', '#ffaf70'], ['#1e2024', '#4a3a52'], ['#fbfaf8', '#ecd9bf'], ['#16243f', '#2fb8ff'], ['#7c3aed', '#ffaf70'], ['#1f8a52', '#e6f7ee']];
+function Swatches({ colours, onPick, label }: { colours: string[]; onPick: (colour: string) => void; label: string }) {
+  return (
+    <div className="mt-2 flex flex-wrap gap-1.5" role="group" aria-label={label}>
+      {colours.map((colour) => <button key={colour} type="button" aria-label={`${label} ${colour}`} onClick={() => onPick(colour)} className="h-6 w-6 rounded-full border border-[#1e2024]/15 transition hover:scale-110" style={{ background: colour }} />)}
+    </div>
+  );
+}
 const MIN_ZOOM = 0.4;
 const MAX_ZOOM = 1.8;
 
@@ -482,7 +495,34 @@ export default function DesignEditor({ template, product, onClose, onContinue }:
     recordHistory();
   };
 
-  const addShape = (kind: 'circle' | 'square' | 'line' | 'triangle' | 'star') => {
+  const addStyledText = (style: 'elegant' | 'poster' | 'caption' | 'tag') => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const serif = fonts.find((f) => /serif|georgia|playfair|display/i.test(f)) ?? fonts[0];
+    const look = {
+      elegant: { text: 'Elegant Title', fontFamily: serif, fontSize: 46, fontWeight: 'normal', fill: '#7a5c2e', charSpacing: 40 },
+      poster: { text: 'BIG BOLD POSTER', fontFamily: fonts[0], fontSize: 44, fontWeight: '800', fill: '#1e2024', charSpacing: 20 },
+      caption: { text: 'a soft little caption', fontFamily: fonts[0], fontSize: 20, fontWeight: 'normal', fill: '#62646b', charSpacing: 0 },
+      tag: { text: '  SPECIAL OFFER  ', fontFamily: fonts[0], fontSize: 26, fontWeight: '800', fill: '#ffffff', charSpacing: 80, backgroundColor: '#e42b52' },
+    }[style];
+    const boxWidth = Math.round(template.canvasWidth * 0.8);
+    const text = new Textbox(look.text, {
+      ...look,
+      width: boxWidth,
+      textAlign: 'center',
+      left: (template.canvasWidth - boxWidth) / 2,
+      top: template.canvasHeight / 2 - 30,
+      originX: 'left',
+      originY: 'top',
+      data: { id: `custom-${randomId()}`, label: 'Styled text', kind: 'text', editable: true },
+    } as never);
+    canvas.add(text);
+    canvas.setActiveObject(text);
+    canvas.requestRenderAll();
+    recordHistory();
+  };
+
+  const addShape = (kind: 'circle' | 'square' | 'line' | 'triangle' | 'star' | 'heart' | 'arrow' | 'ring' | 'pill') => {
     const canvas = canvasRef.current;
     if (!canvas) return;
     const data = { id: `custom-${randomId()}`, label: `Added ${kind}`, kind: 'shape' as const, editable: true };
@@ -494,7 +534,15 @@ export default function DesignEditor({ template, product, onClose, onContinue }:
       return { x: Math.cos(angle) * r, y: Math.sin(angle) * r };
     });
     const object =
-      kind === 'triangle'
+      kind === 'heart'
+        ? new Path('M 50 90 C -25 40 15 -10 50 30 C 85 -10 125 40 50 90 Z', { left: cx - 50, top: cy - 45, fill: '#e42b52', originX: 'left', originY: 'top', data } as never)
+        : kind === 'arrow'
+          ? new Path('M 0 20 H 70 V 0 L 110 30 L 70 60 V 40 H 0 Z', { left: cx - 55, top: cy - 30, fill: '#1e2024', originX: 'left', originY: 'top', data } as never)
+          : kind === 'ring'
+            ? new FabricCircle({ left: cx - 48, top: cy - 48, radius: 48, fill: 'rgba(0,0,0,0)', stroke: '#e42b52', strokeWidth: 8, originX: 'left', originY: 'top', data })
+            : kind === 'pill'
+              ? new Rect({ left: cx - 80, top: cy - 22, width: 160, height: 44, rx: 22, ry: 22, fill: '#ffaf70', originX: 'left', originY: 'top', data })
+      : kind === 'triangle'
         ? new Triangle({ left: cx - 48, top: cy - 42, width: 96, height: 84, fill: '#ffaf70', originX: 'left', originY: 'top', data } as never)
         : kind === 'star'
           ? new Polygon(starPoints, { left: cx - 54, top: cy - 54, fill: '#e42b52', originX: 'left', originY: 'top', data } as never)
@@ -646,6 +694,14 @@ export default function DesignEditor({ template, product, onClose, onContinue }:
     updateActive('shadow', active.shadow ? null : new Shadow({ color: 'rgba(0,0,0,0.35)', blur: 14, offsetX: 0, offsetY: 6 }));
   };
 
+  const setPageGradient = (from: string, to: string) => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    canvas.backgroundColor = new Gradient({ type: 'linear', coords: { x1: 0, y1: 0, x2: template.canvasWidth, y2: template.canvasHeight }, colorStops: [{ offset: 0, color: from }, { offset: 1, color: to }] });
+    canvas.requestRenderAll();
+    recordHistory();
+  };
+
   const setPageColour = (colour: string) => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -710,7 +766,7 @@ export default function DesignEditor({ template, product, onClose, onContinue }:
     const statics = new StaticCanvas(undefined, {
       width: template.canvasWidth + bleedPx * 2,
       height: template.canvasHeight + bleedPx * 2,
-      backgroundColor: typeof canvas.backgroundColor === 'string' ? canvas.backgroundColor : template.backgroundColor,
+      backgroundColor: (canvas.backgroundColor as string) || template.backgroundColor,
       enableRetinaScaling: false,
     });
     await statics.loadFromJSON(json);
@@ -899,12 +955,23 @@ export default function DesignEditor({ template, product, onClose, onContinue }:
             <button type="button" onClick={() => addShape('line')} className="editor-tool-button"><span className="editor-tool-icon"><Minus size={17} /></span><span>Line</span></button>
             <button type="button" onClick={() => addShape('triangle')} className="editor-tool-button"><span className="editor-tool-icon"><TriangleIcon size={17} /></span><span>Triangle</span></button>
             <button type="button" onClick={() => addShape('star')} className="editor-tool-button"><span className="editor-tool-icon"><StarIcon size={17} /></span><span>Star</span></button>
+            <button type="button" onClick={() => addShape('heart')} className="editor-tool-button"><span className="editor-tool-icon"><Heart size={17} /></span><span>Heart</span></button>
+            <button type="button" onClick={() => addShape('arrow')} className="editor-tool-button"><span className="editor-tool-icon"><ArrowRight size={17} /></span><span>Arrow</span></button>
+            <button type="button" onClick={() => addShape('ring')} className="editor-tool-button"><span className="editor-tool-icon"><CircleDot size={17} /></span><span>Ring</span></button>
+            <button type="button" onClick={() => addShape('pill')} className="editor-tool-button"><span className="editor-tool-icon"><RectangleHorizontal size={17} /></span><span>Pill</span></button>
           </div></>) : null}
           {leftTab === 'text' ? (<><div className="editor-panel-heading"><span>Add text</span></div><div className="editor-tool-grid">
             <button type="button" onClick={() => addText('heading')} className="editor-tool-button"><span className="editor-tool-icon"><span className="font-display text-base font-black leading-none">H</span></span><span>Heading</span></button>
             <button type="button" onClick={() => addText('subheading')} className="editor-tool-button"><span className="editor-tool-icon"><span className="font-display text-base font-black leading-none">T</span></span><span>Text</span></button>
             <button type="button" onClick={() => addText('body')} className="editor-tool-button"><span className="editor-tool-icon"><span className="font-display text-xs font-bold leading-none">Aa</span></span><span>Body</span></button>
-          </div><p className="mt-3 text-[10px] leading-4 text-[#1e2024]/45">Double-click any text on the page to type directly.</p></>) : null}
+          </div><div className="editor-divider" /><div className="editor-panel-heading"><span>Styles</span></div>
+          <div className="space-y-2">
+            <button type="button" onClick={() => addStyledText('elegant')} className="design-style-card" style={{ fontFamily: 'Georgia, serif', color: '#7a5c2e', letterSpacing: '.08em' }}>Elegant Title</button>
+            <button type="button" onClick={() => addStyledText('poster')} className="design-style-card" style={{ fontWeight: 800 }}>BIG BOLD POSTER</button>
+            <button type="button" onClick={() => addStyledText('caption')} className="design-style-card" style={{ color: '#62646b', fontSize: 12 }}>a soft little caption</button>
+            <button type="button" onClick={() => addStyledText('tag')} className="design-style-card" style={{ background: '#e42b52', color: '#fff', fontWeight: 800, letterSpacing: '.12em', fontSize: 11 }}>SPECIAL OFFER</button>
+          </div>
+          <p className="mt-3 text-[10px] leading-4 text-[#1e2024]/45">Double-click any text on the page to type directly.</p></>) : null}
           {leftTab === 'uploads' ? (<><div className="editor-panel-heading"><span>Your images</span></div><div className="editor-tool-grid">
             <button type="button" onClick={() => imageInputRef.current?.click()} className="editor-tool-button"><span className="editor-tool-icon"><ImagePlus size={17} /></span><span>Image</span></button>
             <button type="button" onClick={() => backgroundInputRef.current?.click()} className="editor-tool-button"><span className="editor-tool-icon"><Layers3 size={17} /></span><span>Background</span></button>
@@ -926,6 +993,9 @@ export default function DesignEditor({ template, product, onClose, onContinue }:
           {leftTab === 'page' ? (<>
           <div className="editor-panel-heading"><span>Page colour</span></div>
           <div className="editor-colour-input"><input aria-label="Page colour" type="color" defaultValue={template.backgroundColor.startsWith('#') ? template.backgroundColor : '#ffffff'} onChange={(event) => setPageColour(event.target.value)} /><span>Background</span></div>
+          <Swatches colours={PALETTE} onPick={setPageColour} label="Page colour" />
+          <div className="editor-panel-heading mt-4"><span>Gradients</span></div>
+          <div className="grid grid-cols-3 gap-2">{GRADIENTS.map(([from, to]) => <button key={from + to} type="button" aria-label={`Gradient ${from} to ${to}`} onClick={() => setPageGradient(from, to)} className="h-9 rounded-lg border border-[#1e2024]/10 transition hover:scale-105" style={{ background: `linear-gradient(135deg, ${from}, ${to})` }} />)}</div>
           <button type="button" onClick={() => downloadPreview('jpeg')} className="editor-footer-button mt-2 w-full justify-center"><Download size={14} /> Save as JPG</button>
 
           
@@ -985,17 +1055,16 @@ export default function DesignEditor({ template, product, onClose, onContinue }:
 
         {/* -------------------------------------------------- stage */}
         <section className="editor-stage">
-          <div className="editor-stage-top">
-            <div>
-              <p className="editor-stage-label">Working area</p>
-              <p className="text-xs text-[#1e2024]/40">
-                {template.canvasWidth} × {template.canvasHeight} px · {template.printWidthMm} × {template.printHeightMm} mm
-                {template.bleedMm > 0 ? ` · ${template.bleedMm} mm bleed` : ''}
-              </p>
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="hidden items-center gap-2 text-[10px] text-[#1e2024]/35 md:flex"><Move size={13} /> Drag, resize or rotate highlighted elements</span>
-              <button type="button" onClick={() => void downloadPrintReady()} title="Download a print-quality PNG file" className="editor-quiet-button"><Download size={14} /> Download print file</button>
+          <div className="editor-stage-top" data-testid="design-toolbar">
+            <div className="design-toolbar">
+              <button type="button" onClick={undo} disabled={historyIndexRef.current <= 0} aria-label="Undo" title="Undo (Ctrl+Z)"><Undo2 size={15} /></button>
+              <button type="button" onClick={redo} disabled={historyIndexRef.current >= historyRef.current.length - 1} aria-label="Redo" title="Redo (Ctrl+Y)"><Redo2 size={15} /></button>
+              <span className="design-toolbar-sep" />
+              <button type="button" onClick={() => setZoom((value) => Math.max(MIN_ZOOM, Number((value - 0.1).toFixed(2))))} aria-label="Zoom out"><ZoomOut size={15} /></button>
+              <button type="button" onClick={() => setZoom(1)} className="design-toolbar-zoom" aria-label="Reset zoom">{Math.round(zoom * 100)}%</button>
+              <button type="button" onClick={() => setZoom((value) => Math.min(MAX_ZOOM, Number((value + 0.1).toFixed(2))))} aria-label="Zoom in"><ZoomIn size={15} /></button>
+              <span className="design-toolbar-sep" />
+              <button type="button" onClick={() => void downloadPrintReady()} title="Download a print-quality PNG file" className="design-toolbar-wide"><Download size={14} /> Print file</button>
             </div>
           </div>
 
@@ -1003,12 +1072,7 @@ export default function DesignEditor({ template, product, onClose, onContinue }:
             <canvas ref={canvasElementRef} />
           </div>
 
-          {!previewMode ? (
-            <div className="editor-stage-tip">
-              <MousePointer2 size={14} className="text-[#ffaf70]" />
-              <span>Tap a highlighted element to edit it. Use the left panel to add text, images and shapes, then change colours and fonts on the right. Grey dotted frames are photo or logo slots — upload your own to fill them.</span>
-            </div>
-          ) : null}
+          
         </section>
 
         {/* -------------------------------------------------- properties */}
@@ -1094,6 +1158,7 @@ export default function DesignEditor({ template, product, onClose, onContinue }:
                   <input id="editor-fill" type="color" value={activeFill.startsWith('#') ? activeFill : '#e42b52'} onChange={(event) => updateActive('fill', event.target.value)} />
                   <span>{activeFill.slice(0, 16).toUpperCase()}</span>
                 </div>
+                <Swatches colours={PALETTE} onPick={(colour) => updateActive('fill', colour)} label="Fill colour" />
               </div>
 
               {active.type === 'rect' || active.type === 'circle' ? (

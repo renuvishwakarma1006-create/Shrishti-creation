@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type ReactNode } from 'react';
 import {
   ArrowLeft, ChevronLeft, ChevronRight, Download, Eye, EyeOff, Film, ImagePlus, Lock, Maximize2, Music2, Pause, Play, Redo2,
-  Rewind, FastForward, Scissors, Search, Sparkles, Trash2, Type, Undo2, Unlock, Volume2, VolumeX, X, Square,
+  Rewind, FastForward, Scissors, Search, Trash2, Type, Undo2, Unlock, Volume2, VolumeX, X, Square,
 } from 'lucide-react';
 import { useRouter } from '@/lib/router';
-import { VIDEO_TEMPLATES, type VideoTemplate } from '@/lib/videoTemplates';
+import { CATEGORIES, VIDEO_TEMPLATES, type Category, type Decor, type VideoTemplate } from '@/lib/videoTemplates';
 
 /**
  * In-browser video studio. Preview, mixing and export run on the customer's device with built-in
@@ -32,6 +32,8 @@ type Clip = {
   fadeIn: boolean;
   bg1: string;
   bg2: string;
+  decor: Decor;
+  accent: string;
 };
 
 type Overlay = {
@@ -76,6 +78,68 @@ const filterFor = (clip: Clip) => {
   return parts.filter(Boolean).join(' ');
 };
 const ease = (x: number) => 1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 3);
+
+/** Animated slide decoration drawn with canvas primitives (no images, so nothing to license). */
+function drawDecor(ctx: CanvasRenderingContext2D, kind: Decor, w: number, h: number, t: number, accent: string) {
+  if (kind === 'none') return;
+  ctx.save();
+  ctx.fillStyle = accent;
+  ctx.strokeStyle = accent;
+  const rand = (i: number) => { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+  if (kind === 'frame') {
+    const m = w * 0.05;
+    ctx.lineWidth = Math.max(2, w * 0.004);
+    ctx.strokeRect(m, m, w - m * 2, h - m * 2);
+    ctx.lineWidth = Math.max(1, w * 0.0018);
+    ctx.strokeRect(m * 1.6, m * 1.6, w - m * 3.2, h - m * 3.2);
+  } else if (kind === 'circles') {
+    [[0.1, 0.12, 0.34], [0.95, 0.3, 0.22], [0.2, 0.92, 0.3], [0.88, 0.88, 0.26]].forEach(([x, y, r], i) => {
+      ctx.beginPath();
+      ctx.arc(x * w + Math.sin(t * 0.6 + i) * w * 0.015, y * h + Math.cos(t * 0.5 + i) * h * 0.01, r * Math.min(w, h), 0, Math.PI * 2);
+      ctx.fill();
+    });
+  } else if (kind === 'confetti') {
+    const colours = ['#ffffff', '#ffd23f', '#ff7a90', '#3bb2f6', '#7cf0b0'];
+    for (let i = 0; i < 48; i++) {
+      const x = rand(i) * w;
+      const y = ((rand(i + 50) * h + t * (60 + rand(i + 9) * 90) * (h / 700)) % (h + 40)) - 20;
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(t * (1 + rand(i + 3)) + i);
+      ctx.fillStyle = colours[i % colours.length];
+      ctx.globalAlpha = 0.85;
+      ctx.fillRect(-w * 0.008, -w * 0.016, w * 0.016, w * 0.032);
+      ctx.restore();
+    }
+  } else if (kind === 'rays') {
+    ctx.translate(w / 2, h / 2);
+    ctx.rotate(t * 0.08);
+    for (let i = 0; i < 14; i++) {
+      ctx.rotate((Math.PI * 2) / 14);
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(Math.max(w, h), -Math.max(w, h) * 0.08);
+      ctx.lineTo(Math.max(w, h), Math.max(w, h) * 0.08);
+      ctx.closePath();
+      if (i % 2 === 0) ctx.fill();
+    }
+  } else if (kind === 'stripes') {
+    ctx.rotate(-0.35);
+    const gap = w * 0.16;
+    for (let i = -10; i < 20; i++) ctx.fillRect(i * gap + ((t * 40) % gap), -h, gap * 0.4, h * 3);
+  } else if (kind === 'sparkles') {
+    for (let i = 0; i < 22; i++) {
+      const x = rand(i) * w, y = rand(i + 30) * h;
+      const size = (0.5 + 0.5 * Math.sin(t * 2 + i * 1.7)) * w * 0.018 + w * 0.004;
+      ctx.beginPath();
+      ctx.moveTo(x, y - size * 2); ctx.lineTo(x + size * 0.5, y - size * 0.5); ctx.lineTo(x + size * 2, y); ctx.lineTo(x + size * 0.5, y + size * 0.5);
+      ctx.lineTo(x, y + size * 2); ctx.lineTo(x - size * 0.5, y + size * 0.5); ctx.lineTo(x - size * 2, y); ctx.lineTo(x - size * 0.5, y - size * 0.5);
+      ctx.closePath();
+      ctx.fill();
+    }
+  }
+  ctx.restore();
+}
 
 async function computePeaks(url: string, buckets = 160): Promise<number[]> {
   try {
@@ -135,8 +199,11 @@ export default function VideoStudioPage() {
   const [overlays, setOverlays] = useState<Overlay[]>([]);
   const [bin, setBin] = useState<BinItem[]>([]);
   const [binQuery, setBinQuery] = useState('');
+  const [sideTab, setSideTab] = useState<'media' | 'templates'>('templates');
+  const [category, setCategory] = useState<Category | 'All'>('All');
+  const [pendingTemplate, setPendingTemplate] = useState<VideoTemplate | null>(null);
   const [selected, setSelected] = useState<{ type: 'clip' | 'text'; id: string } | null>(null);
-  const [tab, setTab] = useState<'edit' | 'animation' | 'adjust' | 'templates'>('edit');
+  const [tab, setTab] = useState<'edit' | 'animation' | 'adjust'>('edit');
   const [time, setTime] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [music, setMusic] = useState<{ name: string; duration: number; peaks: number[] } | null>(null);
@@ -282,6 +349,7 @@ export default function VideoStudioPage() {
         gradient.addColorStop(1, clip.bg2);
         ctx.fillStyle = gradient;
         ctx.fillRect(-width, -height, width * 3, height * 3);
+        drawDecor(ctx, clip.decor, width, height, t, clip.accent);
       } else {
         const element = mediaRef.current.get(clip.id);
         const w = element instanceof HTMLVideoElement ? element.videoWidth : element?.naturalWidth ?? 0;
@@ -432,7 +500,7 @@ export default function VideoStudioPage() {
   /* ---------------------------------------------------------- media in */
 
   const newClip = (partial: Partial<Clip> & Pick<Clip, 'kind' | 'name'>): Clip => ({
-    id: uid(), binId: '', url: '', sourceDuration: 4, start: 0, end: 4, fit: 'cover', muted: false, look: 'none', adjust: { ...NEUTRAL }, motion: 'none', fadeIn: false, bg1: '#e42b52', bg2: '#ffaf70', ...partial,
+    id: uid(), binId: '', url: '', sourceDuration: 4, start: 0, end: 4, fit: 'cover', muted: false, look: 'none', adjust: { ...NEUTRAL }, motion: 'none', fadeIn: false, bg1: '#e42b52', bg2: '#ffaf70', decor: 'none', accent: 'rgba(255,255,255,0.4)', ...partial,
   });
 
   const loadElement = async (kind: 'video' | 'image', url: string): Promise<HTMLVideoElement | HTMLImageElement> => {
@@ -504,6 +572,7 @@ export default function VideoStudioPage() {
           thumb: element instanceof HTMLVideoElement ? await videoThumb(element) : url, peaks: [],
         };
         setBin((list) => [...list, item]);
+        setSideTab('media');
         await addToTimeline(item);
         if (isVideo && file.size < WAVE_LIMIT_BYTES) void computePeaks(url).then((peaks) => setBin((list) => list.map((b) => (b.id === item.id ? { ...b, peaks } : b))));
       } catch {
@@ -602,21 +671,34 @@ export default function VideoStudioPage() {
     setTab('edit');
   };
 
-  const applyTemplate = (template: VideoTemplate) => {
+  const applyTemplate = (template: VideoTemplate, mode: 'replace' | 'append') => {
     pushHistory(true);
-    let cursor = live.current.total;
+    const base = mode === 'replace' ? [] : live.current.clips;
+    let cursor = mode === 'replace' ? 0 : live.current.total;
     const newClips: Clip[] = [];
     const newOverlays: Overlay[] = [];
     template.slides.forEach((slide, index) => {
-      newClips.push(newClip({ kind: 'slide', name: `${template.name} ${index + 1}`, end: slide.length, bg1: slide.bg1, bg2: slide.bg2, muted: true, fadeIn: true }));
+      newClips.push(newClip({ kind: 'slide', name: `${template.name} ${index + 1}`, end: slide.length, bg1: slide.bg1, bg2: slide.bg2, decor: slide.decor ?? 'none', accent: slide.accent ?? 'rgba(255,255,255,0.4)', muted: true, fadeIn: true }));
       slide.texts.forEach((t) => newOverlays.push({ id: uid(), text: t.text, at: cursor + 0.3 + (t.delay ?? 0), length: Math.max(1, slide.length - 0.6 - (t.delay ?? 0)), size: t.size, color: t.color, y: t.y, style: t.style, font: t.font, anim: t.anim }));
       cursor += slide.length;
     });
-    setClips((list) => [...list, ...newClips]);
-    setOverlays((list) => [...list, ...newOverlays]);
+    if (mode === 'replace') {
+      setOverlays(newOverlays);
+      if (template.aspect) setAspect(template.aspect);
+      seek(0);
+    } else {
+      setOverlays((list) => [...list, ...newOverlays]);
+    }
+    setClips([...base, ...newClips]);
     setSelected({ type: 'clip', id: newClips[0].id });
     setTab('edit');
+    setPendingTemplate(null);
     note(`${template.name} added. Select any text on the timeline to put in your own wording.`);
+  };
+
+  const chooseTemplate = (template: VideoTemplate) => {
+    if (!live.current.clips.length && !live.current.overlays.length) applyTemplate(template, 'replace');
+    else setPendingTemplate(template);
   };
 
   /* ---------------------------------------------------------- export */
@@ -720,7 +802,6 @@ export default function VideoStudioPage() {
     { id: 'edit', label: selectedText ? 'Text' : 'Video' },
     { id: 'animation', label: 'Animation' },
     { id: 'adjust', label: 'Adjust' },
-    { id: 'templates', label: 'Templates' },
   ];
 
   return (
@@ -747,23 +828,63 @@ export default function VideoStudioPage() {
       </header>
 
       <div className="grid min-h-0 flex-1 grid-cols-1 gap-3 overflow-y-auto p-3 lg:grid-cols-[230px_minmax(0,1fr)_280px] lg:overflow-hidden">
-        {/* ------------------------------------------------ media bin */}
-        <aside className={`${glass} flex min-h-[200px] flex-col p-3 lg:overflow-hidden`}>
-          <h2 className="font-display text-lg font-semibold"><Film size={15} className="mr-1.5 inline text-[#a78bfa]" />Video studio</h2><p className="text-[10px] text-white/40">Project media</p>
-          <label className="mt-3 flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2 text-xs"><Search size={13} className="text-white/40" /><input value={binQuery} onChange={(e) => setBinQuery(e.target.value)} placeholder="Search" aria-label="Search media" className="w-full bg-transparent outline-none placeholder:text-white/30" /></label>
-          <div className="mt-3 min-h-0 flex-1 space-y-2.5 overflow-y-auto pr-1" data-testid="media-bin">
-            {filteredBin.map((item) => (
-              <div key={item.id} className="group relative overflow-hidden rounded-xl border border-white/10 bg-black/30">
-                <button type="button" onClick={() => void addToTimeline(item)} className="block w-full text-left" aria-label={`Add ${item.name} to timeline`}>
-                  <div className="relative aspect-video bg-black/40">{item.thumb ? <img src={item.thumb} alt="" className="h-full w-full object-cover" /> : null}<span className="absolute left-1.5 top-1.5 rounded bg-black/60 px-1.5 py-0.5 text-[9px] font-semibold">{item.kind === 'video' ? fmt(item.duration).slice(0, 5) : 'Photo'}</span></div>
-                  <p className="truncate px-2 py-1.5 text-[10px] text-white/70">{item.name}</p>
-                </button>
-                <button type="button" onClick={() => removeBin(item.id)} aria-label={`Remove ${item.name}`} className="absolute right-1 top-1 hidden rounded-full bg-black/70 p-1 text-white/80 group-hover:block"><X size={11} /></button>
-              </div>
-            ))}
-            {!bin.length ? <p className="rounded-xl border border-dashed border-white/15 p-4 text-center text-[11px] leading-5 text-white/40">Add videos or photos from your device. Click a thumbnail to place it on the timeline again.</p> : null}
+        {/* ------------------------------------------------ side panel: templates + media */}
+        <aside className={`${glass} flex min-h-[260px] flex-col p-3 lg:overflow-hidden`}>
+          <h2 className="font-display text-lg font-semibold"><Film size={15} className="mr-1.5 inline text-[#a78bfa]" />Video studio</h2>
+          <div className="mt-3 grid grid-cols-2 gap-1 rounded-xl bg-black/30 p-1 text-[11px] font-bold">
+            {(['templates', 'media'] as const).map((id) => <button key={id} type="button" onClick={() => setSideTab(id)} className={`rounded-lg px-1 py-2 capitalize ${sideTab === id ? 'bg-white/12 text-white' : 'text-white/45 hover:text-white'}`}>{id === 'media' ? `Media${bin.length ? ` (${bin.length})` : ''}` : 'Templates'}</button>)}
           </div>
-          <p className="mt-2 text-[10px] leading-4 text-white/30">Files stay on your device. Use only media and music you own or may use.</p>
+
+          {sideTab === 'templates' ? (
+            <div className="mt-3 flex min-h-0 flex-1 flex-col" data-testid="video-templates">
+              <div className="flex flex-wrap gap-1.5">
+                {(['All', ...CATEGORIES] as const).map((c) => <button key={c} type="button" onClick={() => setCategory(c)} className={`rounded-full border px-2.5 py-1 text-[10px] font-bold ${category === c ? 'border-[#a78bfa] bg-[#a78bfa]/20 text-[#ddd6fe]' : 'border-white/10 text-white/55 hover:text-white'}`}>{c}</button>)}
+              </div>
+              {pendingTemplate ? (
+                <div className="mt-3 rounded-xl border border-[#a78bfa]/40 bg-[#a78bfa]/10 p-3 text-xs">
+                  <p className="font-semibold">Use “{pendingTemplate.name}”?</p>
+                  <p className="mt-1 text-[11px] leading-4 text-white/55">You already have clips on the timeline.</p>
+                  <div className="mt-2 grid grid-cols-2 gap-2">
+                    <button type="button" onClick={() => applyTemplate(pendingTemplate, 'replace')} className={`${button} !bg-[#a78bfa]/25`}>Start fresh</button>
+                    <button type="button" onClick={() => applyTemplate(pendingTemplate, 'append')} className={button}>Add to end</button>
+                  </div>
+                  <button type="button" onClick={() => setPendingTemplate(null)} className="mt-2 w-full text-[11px] text-white/45 hover:text-white">Cancel</button>
+                </div>
+              ) : null}
+              <div className="mt-3 grid min-h-0 flex-1 auto-rows-min grid-cols-2 content-start gap-2.5 overflow-y-auto pr-1">
+                {VIDEO_TEMPLATES.filter((t) => category === 'All' || t.category === category).map((template) => {
+                  const first = template.slides[0].texts[0];
+                  return (
+                    <button key={template.id} type="button" onClick={() => chooseTemplate(template)} aria-label={`Use template ${template.name}`} className="group flex shrink-0 flex-col overflow-hidden rounded-xl border border-white/10 bg-black/30 text-left transition hover:-translate-y-0.5 hover:border-[#a78bfa]">
+                      <span className="relative flex aspect-[3/4] w-full shrink-0 items-center justify-center overflow-hidden p-2 text-center" style={{ background: `linear-gradient(135deg, ${template.slides[0].bg1}, ${template.slides[0].bg2})` }}>
+                        <span className="absolute left-1.5 top-1.5 rounded bg-black/50 px-1.5 py-0.5 text-[8px] font-bold text-white/90">{template.aspect ?? '9:16'} · {template.slides.length} scenes</span>
+                        <span className="text-[13px] font-bold leading-tight [text-shadow:0_1px_2px_rgba(0,0,0,0.25)]" style={{ color: first.color, fontFamily: first.font === 'serif' ? 'Georgia, serif' : undefined }}>{first.text.split('\n')[0]}</span>
+                      </span>
+                      <span className="block px-2 py-1.5"><span className="block truncate text-[11px] font-bold">{template.name}</span><span className="block truncate text-[9px] text-white/40">{template.category}</span></span>
+                    </button>
+                  );
+                })}
+              </div>
+              <p className="mt-2 text-[10px] leading-4 text-white/30">Every template uses placeholder wording. Replace it with your own names, dates and details.</p>
+            </div>
+          ) : (
+            <>
+              <label className="mt-3 flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2 text-xs"><Search size={13} className="text-white/40" /><input value={binQuery} onChange={(e) => setBinQuery(e.target.value)} placeholder="Search" aria-label="Search media" className="w-full bg-transparent outline-none placeholder:text-white/30" /></label>
+              <div className="mt-3 min-h-0 flex-1 space-y-2.5 overflow-y-auto pr-1" data-testid="media-bin">
+                {filteredBin.map((item) => (
+                  <div key={item.id} className="group relative overflow-hidden rounded-xl border border-white/10 bg-black/30">
+                    <button type="button" onClick={() => void addToTimeline(item)} className="block w-full text-left" aria-label={`Add ${item.name} to timeline`}>
+                      <div className="relative aspect-video bg-black/40">{item.thumb ? <img src={item.thumb} alt="" className="h-full w-full object-cover" /> : null}<span className="absolute left-1.5 top-1.5 rounded bg-black/60 px-1.5 py-0.5 text-[9px] font-semibold">{item.kind === 'video' ? fmt(item.duration).slice(0, 5) : 'Photo'}</span></div>
+                      <p className="truncate px-2 py-1.5 text-[10px] text-white/70">{item.name}</p>
+                    </button>
+                    <button type="button" onClick={() => removeBin(item.id)} aria-label={`Remove ${item.name}`} className="absolute right-1 top-1 hidden rounded-full bg-black/70 p-1 text-white/80 group-hover:block"><X size={11} /></button>
+                  </div>
+                ))}
+                {!bin.length ? <p className="rounded-xl border border-dashed border-white/15 p-4 text-center text-[11px] leading-5 text-white/40">Add videos or photos from your device with the “Video or photo” button. Click a thumbnail to place it on the timeline again.</p> : null}
+              </div>
+              <p className="mt-2 text-[10px] leading-4 text-white/30">Files stay on your device. Use only media and music you own or may use.</p>
+            </>
+          )}
         </aside>
 
         {/* ------------------------------------------------ preview */}
@@ -783,7 +904,7 @@ export default function VideoStudioPage() {
 
         {/* ------------------------------------------------ right panel */}
         <aside className={`${glass} flex min-h-[260px] flex-col p-3 lg:overflow-y-auto`} data-testid="video-properties">
-          <div className="grid grid-cols-4 gap-1 rounded-xl bg-black/30 p-1 text-[11px] font-bold">
+          <div className="grid grid-cols-3 gap-1 rounded-xl bg-black/30 p-1 text-[11px] font-bold">
             {tabs.map((t) => <button key={t.id} type="button" onClick={() => setTab(t.id)} className={`rounded-lg px-1 py-2 ${tab === t.id ? 'bg-white/12 text-white' : 'text-white/45 hover:text-white'}`}>{t.label}</button>)}
           </div>
 
@@ -877,18 +998,6 @@ export default function VideoStudioPage() {
             </div>
           ) : null}
 
-          {tab === 'templates' ? (
-            <div className="mt-3 space-y-2" data-testid="video-templates">
-              <p className="text-xs leading-5 text-white/45">Pick a starting point, then replace the placeholder words with your own. They are added to the end of your timeline.</p>
-              {VIDEO_TEMPLATES.map((template) => (
-                <button key={template.id} type="button" onClick={() => applyTemplate(template)} className="flex w-full items-center gap-3 rounded-xl border border-white/10 bg-white/[0.04] p-2.5 text-left transition hover:border-[#a78bfa]">
-                  <span className="h-12 w-12 shrink-0 rounded-lg" style={{ background: `linear-gradient(135deg, ${template.swatch[0]}, ${template.swatch[1]})` }} />
-                  <span><span className="block text-xs font-bold">{template.name}</span><span className="block text-[10px] text-white/45">{template.blurb}</span></span>
-                </button>
-              ))}
-              <div className="rounded-xl border border-dashed border-white/15 p-3 text-[10px] leading-4 text-white/35"><Sparkles size={12} className="mb-1 inline text-[#ddd6fe]" /> Templates use your own words. Nothing is generated automatically.</div>
-            </div>
-          ) : null}
         </aside>
       </div>
 
