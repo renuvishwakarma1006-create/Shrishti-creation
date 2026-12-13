@@ -48,6 +48,8 @@ function EnquiryForm({ project }: { project: DesignProject }) {
 
   const [customerName, setCustomerName] = useState(project.customerName);
   const [phone, setPhone] = useState('');
+  // Hidden anti-spam field: people never see or fill it, bots usually do (checked by submit-enquiry).
+  const [website, setWebsite] = useState('');
   const [notes, setNotes] = useState(project.notes);
   const [selection, setSelection] = useState<PrintSelection>(() => ({
     ...defaultSelection(product),
@@ -143,7 +145,7 @@ function EnquiryForm({ project }: { project: DesignProject }) {
     // Deliberately awaited WITHOUT a swallowing wrapper: if Supabase rejects the insert, the exact
     // error is surfaced to the customer instead of being hidden in the provider's global state.
     try {
-      await submitEnquiry(enquiry);
+      await submitEnquiry(enquiry, website);
     } catch (submitError) {
       setError(
         submitError instanceof Error
@@ -291,6 +293,12 @@ function EnquiryForm({ project }: { project: DesignProject }) {
                 </p>
 
                 <form className="mt-6 space-y-5" onSubmit={handleSubmit}>
+                  <div aria-hidden="true" style={{ position: 'absolute', left: '-10000px', width: 1, height: 1, overflow: 'hidden' }}>
+                    <label>
+                      Website
+                      <input type="text" name="website" tabIndex={-1} autoComplete="off" value={website} onChange={(event) => setWebsite(event.target.value)} />
+                    </label>
+                  </div>
                   {(product?.printOptions ?? []).map((group) => (
                     <PrintOptionField key={group.id} group={group} value={selection[group.id] ?? ''} onChange={(value) => setOption(group.id, value)} />
                   ))}

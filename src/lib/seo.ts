@@ -7,6 +7,11 @@ import { useEffect } from 'react';
  */
 
 export const SITE_URL: string = (import.meta.env.VITE_SITE_URL as string | undefined)?.replace(/\/+$/, '') || 'https://shrishti-creation.vercel.app';
+/**
+ * LOCAL SEO SWITCH. While false, no search metadata (descriptions, structured data) mentions the town,
+ * address or phone. Set to true only after the owner confirms the correct business location.
+ */
+export const PUBLISH_LOCAL_SEO = false;
 const SITE_NAME = 'Shrishti Creation Point';
 const DEFAULT_IMAGE = '/logo.png';
 

@@ -10,3 +10,8 @@
 # add a custom domain with the function secret ALLOWED_ORIGINS (comma-separated), no code change needed.
 [functions.design-preview]
 verify_jwt = false
+
+# submit-enquiry validates, size-limits and throttles every request itself (see functions/submit-enquiry/handler.ts)
+# and accepts browser calls only from the origin allow-list. JWT verification is off for the same reason as design-preview.
+[functions.submit-enquiry]
+verify_jwt = false

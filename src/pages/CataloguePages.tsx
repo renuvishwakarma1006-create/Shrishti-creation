@@ -10,7 +10,7 @@ import {
   templatesForProduct,
   useCatalog,
 } from '@/lib/store';
-import { Button, Container, EmptyState, Eyebrow, LinkButton, Section, Select, StepGuide } from '@/components/ui';
+import { Breadcrumbs, Button, Container, EmptyState, Eyebrow, LinkButton, Section, Select, StepGuide } from '@/components/ui';
 import { CategoryCard, ProductCard, TemplateCard } from '@/components/cards';
 import { whatsappLink } from '@/lib/whatsapp';
 
@@ -31,20 +31,24 @@ function PageHeader({ eyebrow, title, accent, children }: { eyebrow: string; tit
   );
 }
 
+/** Products shown per page of results; "Show more" adds another page. Keeps big catalogues fast. */
+const PAGE_SIZE = 24;
+
 export function AllProductsPage() {
   const { database, notice, source } = useCatalog();
   const { query, navigate } = useRouter();
   const activeCategoryId = query.get('category') ?? 'all';
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useState(query.get('q') ?? '');
   const [sort, setSort] = useState<'featured' | 'az'>('featured');
+  const [visible, setVisible] = useState(PAGE_SIZE);
 
   const products = useMemo(() => {
-    const term = search.trim().toLowerCase();
+    // Every word must appear somewhere in the name, description, tags or category name.
+    const words = search.trim().toLowerCase().split(/\s+/).filter(Boolean);
     const list = activeProducts(database).filter((product) => {
       const matchesCategory = activeCategoryId === 'all' || product.categoryId === activeCategoryId;
-      const matchesSearch =
-        !term || `${product.name} ${product.description} ${product.tags.join(' ')}`.toLowerCase().includes(term);
-      return matchesCategory && matchesSearch;
+      const haystack = `${product.name} ${product.description} ${product.tags.join(' ')} ${categoryName(database, product.categoryId)}`.toLowerCase();
+      return matchesCategory && words.every((word) => haystack.includes(word));
     });
     return sort === 'az'
       ? [...list].sort((a, b) => a.name.localeCompare(b.name))
@@ -67,7 +71,8 @@ export function AllProductsPage() {
             <Search size={17} className="absolute left-4 top-1/2 -translate-y-1/2 text-[#a9a9ae]" />
             <input
               value={search}
-              onChange={(event) => setSearch(event.target.value)}
+              onChange={(event) => { setSearch(event.target.value); setVisible(PAGE_SIZE); }}
+              aria-label="Search products"
               placeholder="Search cards, packaging, posters, signage…"
               className="w-full rounded-xl border border-[#e4ddd4] bg-white py-3.5 pl-11 pr-4 text-sm outline-none transition focus:border-[#e42b52]"
             />
@@ -113,11 +118,17 @@ export function AllProductsPage() {
           </div>
         ) : (
           <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
-            {products.map((product) => (
+            {products.slice(0, visible).map((product) => (
               <ProductCard key={product.id} product={product} category={findCategory(database, product.categoryId)} />
             ))}
           </div>
         )}
+        {products.length > visible ? (
+          <div className="mt-10 text-center">
+            <p className="text-xs font-semibold text-[#8a8b90]">Showing {visible} of {products.length}</p>
+            <Button variant="dark" className="mt-3" onClick={() => setVisible((count) => count + PAGE_SIZE)}>Show more</Button>
+          </div>
+        ) : null}
       </Container>
     </>
   );
@@ -222,7 +233,15 @@ export function ProductDetailPage() {
   return (
     <>
       <Container className="pt-8">
-        <button type="button" onClick={() => navigate('/products')} className="flex items-center gap-2 text-xs font-bold text-[#62646b] transition hover:text-[#e42b52]">
+        <Breadcrumbs
+          items={[
+            { label: 'Home', to: '/' },
+            { label: 'Products', to: '/products' },
+            ...(category ? [{ label: category.name, to: `/products?category=${category.id}` }] : []),
+            { label: product.name },
+          ]}
+        />
+        <button type="button" onClick={() => navigate('/products')} className="mt-4 flex items-center gap-2 text-xs font-bold text-[#62646b] transition hover:text-[#e42b52]">
           <ArrowLeft size={15} /> Back to all products
         </button>
       </Container>

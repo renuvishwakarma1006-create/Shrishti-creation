@@ -527,6 +527,54 @@ async function insertNewRow(table: string, row: Row): Promise<void> {
   if (error) throw writeFailure(table, error);
 }
 
+/**
+ * Sends a NEW customer enquiry through the `submit-enquiry` Edge Function, which validates it,
+ * throttles abuse and stores it with the server-side key.
+ *
+ * Until that function is deployed the browser still falls back to the direct insert, so the site
+ * keeps working during the rollout. Only "the function is not reachable" (not deployed / network /
+ * server error) falls back; a clear refusal from the function (invalid input, too many requests,
+ * origin) is shown to the customer as it is.
+ */
+async function submitEnquiryViaFunction(row: Row, website: string): Promise<void> {
+  if (!supabase) return;
+  const body = {
+    customerName: row.customer_name,
+    customerPhone: row.customer_phone,
+    productId: row.product_id,
+    productName: row.product_name,
+    templateName: row.template_name,
+    quantity: row.quantity,
+    printOptions: row.print_options,
+    notes: row.notes,
+    previewUrl: row.preview_url,
+    projectId: row.project_id,
+    shareToken: row.share_token,
+    website,
+  };
+  const { error } = await supabase.functions.invoke('submit-enquiry', { body });
+  if (!error) return;
+
+  const response = (error as { context?: unknown }).context;
+  const status = response instanceof Response ? response.status : 0;
+  const unreachable = status === 0 || status === 404 || status >= 500;
+  if (unreachable) {
+    console.warn('[catalogService] submit-enquiry is not reachable — using the direct insert instead.');
+    await insertNewRow(ENQUIRY_TABLE, row);
+    return;
+  }
+  let message = 'We could not save your enquiry. Please try again.';
+  if (response instanceof Response) {
+    try {
+      const detail = (await response.json()) as { error?: string };
+      if (detail?.error) message = detail.error;
+    } catch {
+      /* keep the generic message */
+    }
+  }
+  throw new Error(message);
+}
+
 /* ------------------------------------------------------------------ public API */
 
 function localOrSeed(): Database {
@@ -970,7 +1018,7 @@ export const catalogService = {
     return { database: next, project, uploaded, warning };
   },
 
-  async saveEnquiry(database: Database, enquiry: Enquiry): Promise<Database> {
+  async saveEnquiry(database: Database, enquiry: Enquiry, honeypot = ''): Promise<Database> {
     const exists = database.enquiries.some((item) => item.id === enquiry.id);
     const enquiries = exists
       ? database.enquiries.map((item) => (item.id === enquiry.id ? enquiry : item))
@@ -984,7 +1032,7 @@ export const catalogService = {
     } else {
       // New customer enquiry, submitted by the `anon` role which holds INSERT only. Use a bare
       // INSERT (no ON CONFLICT) so PostgreSQL never evaluates the UPDATE policy — see insertNewRow.
-      await insertNewRow(ENQUIRY_TABLE, row);
+      await submitEnquiryViaFunction(row, honeypot);
     }
     writeLocalDatabase(next);
     return next;

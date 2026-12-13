@@ -1,0 +1,110 @@
+// Run with:  node --experimental-strip-types --test supabase/functions/submit-enquiry/tests/handler.test.ts
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { createHandler, cleanPhone, cleanPreviewUrl, MAX_PER_PHONE, MAX_GLOBAL, type Backend, type EnquiryRow } from '../handler.ts';
+
+const PID = '11111111-1111-1111-1111-111111111111';
+const TOKEN = 'token-for-A-1234';
+
+function fake(opts: { perPhone?: number; global?: number } = {}) {
+  const inserted: EnquiryRow[] = [];
+  const backend: Backend = {
+    async projectMatches(id, token) { return id === PID && token === TOKEN; },
+    async countSince(_s, phone) { return phone ? opts.perPhone ?? 0 : opts.global ?? 0; },
+    async insert(row) { inserted.push(row); },
+  };
+  return { handler: createHandler(backend, undefined, () => Date.parse('2026-12-13T10:00:00Z')), inserted };
+}
+const valid = {
+  customerName: 'Asha', customerPhone: '+91 98765 43210', productId: 'p1', productName: 'Visiting Card', templateName: 'Classic',
+  quantity: '100', printOptions: [{ label: 'Paper', value: 'Matte' }], notes: 'Please use blue', previewUrl: '/preview/token-for-A-1234',
+};
+const post = (body: unknown, headers: Record<string, string> = {}) =>
+  new Request('https://f/submit-enquiry', { method: 'POST', headers, body: typeof body === 'string' ? body : JSON.stringify(body) });
+
+test('stores a valid enquiry with server-set id, status, channel and time', async () => {
+  const { handler, inserted } = fake();
+  const res = await handler(post({ ...valid, id: 'attacker', status: 'closed', created_at: '2001-01-01' }));
+  assert.equal(res.status, 200);
+  const out = await res.json();
+  assert.equal(inserted.length, 1);
+  assert.equal(inserted[0].id, out.id);
+  assert.notEqual(inserted[0].id, 'attacker');
+  assert.equal(inserted[0].status, 'new');
+  assert.equal(inserted[0].channel, 'whatsapp');
+  assert.equal(inserted[0].created_at, '2026-12-13T10:00:00.000Z');
+  assert.equal(inserted[0].customer_phone, '+919876543210');
+});
+
+test('links the design only when project id and token both match', async () => {
+  const a = fake(); await a.handler(post({ ...valid, projectId: PID, shareToken: TOKEN }));
+  assert.equal(a.inserted[0].project_id, PID); assert.equal(a.inserted[0].share_token, TOKEN);
+  const b = fake(); await b.handler(post({ ...valid, projectId: PID, shareToken: 'wrong-token-xyz' }));
+  assert.equal(b.inserted[0].project_id, null); assert.equal(b.inserted[0].share_token, null);
+});
+
+test('rejects bad input without storing', async () => {
+  const cases: Record<string, unknown>[] = [
+    { ...valid, customerName: '' }, { ...valid, customerName: 'x'.repeat(81) }, { ...valid, customerPhone: '123' },
+    { ...valid, customerPhone: 'abcdefghij' }, { ...valid, notes: 'n'.repeat(2001) }, { ...valid, previewUrl: 'javascript:alert(1)' },
+    { ...valid, previewUrl: '//evil.example/x' }, { ...valid, printOptions: 'nope' }, { ...valid, printOptions: Array(21).fill({ label: 'a', value: 'b' }) },
+    { ...valid, productName: 5 },
+  ];
+  for (const body of cases) {
+    const { handler, inserted } = fake();
+    assert.equal((await handler(post(body))).status, 400, JSON.stringify(body).slice(0, 80));
+    assert.equal(inserted.length, 0);
+  }
+});
+
+test('invalid JSON, arrays and oversized bodies are refused', async () => {
+  const { handler, inserted } = fake();
+  assert.equal((await handler(post('{nope'))).status, 400);
+  assert.equal((await handler(post('[]'))).status, 400);
+  assert.equal((await handler(post(JSON.stringify({ ...valid, notes: 'x'.repeat(30000) })))).status, 413);
+  assert.equal(inserted.length, 0);
+});
+
+test('honeypot gets a fake success and stores nothing', async () => {
+  const { handler, inserted } = fake();
+  const res = await handler(post({ ...valid, website: 'http://spam.example' }));
+  assert.equal(res.status, 200);
+  assert.equal(inserted.length, 0);
+});
+
+test('throttles per phone and globally', async () => {
+  const p = fake({ perPhone: MAX_PER_PHONE });
+  assert.equal((await p.handler(post(valid))).status, 429); assert.equal(p.inserted.length, 0);
+  const g = fake({ global: MAX_GLOBAL });
+  assert.equal((await g.handler(post(valid))).status, 429); assert.equal(g.inserted.length, 0);
+  const ok = fake({ perPhone: MAX_PER_PHONE - 1, global: MAX_GLOBAL - 1 });
+  assert.equal((await ok.handler(post(valid))).status, 200);
+});
+
+test('origin allow-list, preflight and methods', async () => {
+  const { handler } = fake();
+  const bad = await handler(post(valid, { origin: 'https://evil.example' }));
+  assert.equal(bad.status, 403); assert.equal(bad.headers.get('access-control-allow-origin'), null);
+  const good = await handler(post(valid, { origin: 'https://shrishti-creation.vercel.app' }));
+  assert.equal(good.status, 200); assert.equal(good.headers.get('access-control-allow-origin'), 'https://shrishti-creation.vercel.app');
+  const pre = await handler(new Request('https://f/x', { method: 'OPTIONS', headers: { origin: 'https://shrishti-creation.vercel.app' } }));
+  assert.equal(pre.status, 204);
+  assert.equal((await handler(new Request('https://f/x', { method: 'GET' }))).status, 405);
+});
+
+test('backend failure returns a generic 500 with no detail', async () => {
+  const backend: Backend = { async projectMatches() { return false; }, async countSince() { return 0; }, async insert() { throw new Error('secret db detail'); } };
+  const res = await createHandler(backend)(post(valid));
+  assert.equal(res.status, 500);
+  assert.deepEqual(await res.json(), { error: 'server error' });
+});
+
+test('helpers', () => {
+  assert.equal(cleanPhone('098-765 43210'), '09876543210');
+  assert.equal(cleanPhone('12345'), null);
+  assert.equal(cleanPreviewUrl(''), '');
+  assert.equal(cleanPreviewUrl('/preview/abc'), '/preview/abc');
+  assert.equal(cleanPreviewUrl('https://x.example/a'), 'https://x.example/a');
+  assert.equal(cleanPreviewUrl('http://x.example'), null);
+  assert.equal(cleanPreviewUrl('data:text/html,hi'), null);
+});

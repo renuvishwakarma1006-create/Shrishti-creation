@@ -15,6 +15,11 @@ Last updated: 2026-12-13 · Work branch: `claude/nifty-newton-ven6wg` (= `founda
 | 3 | Per-page SEO (title/description/canonical/OG/JSON-LD), sitemap, robots | ✅ 201 indexable pages, 0 duplicates |
 | 4 | Migration 001 (privilege hardening + settings seed) + rollback | ✅ written, tested on scratch Postgres, **not applied** |
 | 5 | Requirement requests R1–R10 | ✅ written |
+| 6 | `submit-enquiry` Edge Function (validation, caps, honeypot, share-token check, per-phone + global throttle) | ✅ code + 9 handler tests pass · ⏳ **not deployed to live** (needs approval) |
+| 7 | Frontend uses `submit-enquiry`, falls back to direct insert only if the function is unreachable; refusals (400/429/403) are shown, never bypassed; hidden honeypot field | ✅ tested with mocked Supabase (25/25) · ⏳ real function not yet exercised against live |
+| 8 | Migration 002 (enquiry insert policy becomes studio-only) + rollback | ✅ tested on scratch Postgres · ⏳ **not applied**; apply ONLY after #6 deployed AND #7 live |
+| 9 | Catalogue: `?q=` shareable search, multi-word search incl. category name, "Show more" paging (24), visible breadcrumbs + BreadcrumbList JSON-LD | ✅ browser-tested (sample mode, 182 products) |
+| 10 | Local SEO gate `PUBLISH_LOCAL_SEO=false`: no town/address/phone in titles, descriptions or JSON-LD until the owner confirms location | ✅ browser-verified on 5 pages |
 
 ## Verified environments
 - Vercel project `shrishti-creation` (prj_CwAg3tNuOGOf5tFwZdMVxXoOflEZ): production = `f21524b`; preview of this branch is READY (deployment protection requires Vercel login to open previews).
@@ -22,7 +27,8 @@ Last updated: 2026-12-13 · Work branch: `claude/nifty-newton-ven6wg` (= `founda
 - n8n: connected, **empty** (0 workflows, 0 credentials).
 
 ## Next (in order, resume here)
-1. Enquiry hardening: Edge Function `submit-enquiry` (validation, size caps, honeypot, per-IP throttle) + frontend switch; prepare migration 002 to drop the open insert policy *after* deploy. (No external dependency.)
+1. (done in code, awaiting approval to deploy) Enquiry hardening — see rows 6–8. Rollout order when approved: deploy function → deploy site → apply migration 002.
+1b. Harden `whatsapp-ack` (auth/origin/throttle) so it can be deployed safely once WhatsApp credentials exist.
 2. Phase 3 migrations (prepared, unapplied): `categories.parent_id/image/seo_*`, `product_images`, `product_variants`, `reviews`, `portfolio_items` columns, `events`.
 3. Catalogue admin UI: subcategories, SEO fields, reorder, safe delete.
 4. Homepage dynamic sections from DB (featured/new/trending via events).

@@ -60,6 +60,9 @@ Legend: 💲 = paid/usage-based · 🆓 = free. "Plan" facts change; confirm on 
 | Customer testimonials (with permission) | Reviews |
 | Open or invite-only customer sign-up? | Accounts |
 
+### R7a — Business location (owner confirmation REQUIRED before any local SEO)
+Your records say **Shujalpur mandi, Madhya Pradesh**; the brief mentions Jabalpur. Until you confirm, search metadata and structured data contain **no** town, address or phone (switch: `PUBLISH_LOCAL_SEO` in `src/lib/seo.ts`). Page text visible to visitors is unchanged. Reply with: the exact address to publish, and the towns you serve.
+
 ## R8 — Video-editing studio (new scope)  decision needed
 - **Options:** (a) **In-browser** editor (trim, text, music, export) using open-source ffmpeg.wasm — 🆓, no server cost, limited by user device; (b) **server rendering** (e.g. Shotstack/Creatomate) — 💲 per minute rendered, better for heavy/long videos.
 - **Storage:** video needs Supabase Storage space; free plan has small per-file limits — check **Project Settings → Billing**. https://supabase.com/pricing

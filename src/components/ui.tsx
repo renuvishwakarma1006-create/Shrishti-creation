@@ -227,3 +227,25 @@ export function Reveal({ children, delay = 0, className = '' }: { children: Reac
     </div>
   );
 }
+
+export type Crumb = { label: string; to?: string };
+
+/** Visible breadcrumb trail; the last item is the current page. Mirrors the BreadcrumbList JSON-LD. */
+export function Breadcrumbs({ items }: { items: Crumb[] }) {
+  return (
+    <nav aria-label="Breadcrumb" className="text-xs font-semibold text-[#8a8b90]">
+      <ol className="flex flex-wrap items-center gap-x-2 gap-y-1">
+        {items.map((item, index) => (
+          <li key={`${item.label}-${index}`} className="flex items-center gap-2">
+            {index > 0 ? <span aria-hidden="true">/</span> : null}
+            {item.to && index < items.length - 1 ? (
+              <a href={item.to} className="transition hover:text-[#e42b52]">{item.label}</a>
+            ) : (
+              <span aria-current="page" className="text-[#1e2024]">{item.label}</span>
+            )}
+          </li>
+        ))}
+      </ol>
+    </nav>
+  );
+}

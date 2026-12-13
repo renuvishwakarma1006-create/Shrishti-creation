@@ -1,6 +1,6 @@
 import { Suspense, lazy } from 'react';
 import { CatalogProvider, findCategory, findProduct, findTemplate, useCatalog } from '@/lib/store';
-import { SITE_URL, useSeo, type SeoInput } from '@/lib/seo';
+import { PUBLISH_LOCAL_SEO, SITE_URL, useSeo, type SeoInput } from '@/lib/seo';
 import { RouterProvider, useRouter } from '@/lib/router';
 import { Layout } from '@/components/layout';
 import { Container, Spinner } from '@/components/ui';
@@ -101,7 +101,7 @@ const STATIC_SEO: Record<string, { title: string; description: string }> = {
   categories: { title: 'Product Categories', description: 'Explore every design and printing category: invitations, business stationery, marketing material, packaging, books and custom work.' },
   templates: { title: 'Design Templates', description: 'Pick a ready-made template and customise names, dates, text, logo and photos in our online design editor.' },
   portfolio: { title: 'Portfolio', description: 'Selected design and printing projects by Shrishti Creation Point.' },
-  about: { title: 'About the Studio', description: 'Shrishti Creation Point is a graphic design and printing studio run by Manoj Vishwakarma in Shujalpur mandi, Madhya Pradesh.' },
+  about: { title: 'About the Studio', description: 'Shrishti Creation Point is a graphic design and printing studio run by Manoj Vishwakarma.' },
   contact: { title: 'Contact', description: 'Call, WhatsApp or visit Shrishti Creation Point for design and printing enquiries.' },
   faq: { title: 'Frequently Asked Questions', description: 'Answers about designing online, proofs, printing, quotations and delivery.' },
   privacy: { title: 'Privacy Policy', description: 'How Shrishti Creation Point handles the information you share through this website.' },
@@ -125,17 +125,27 @@ function RouteSeo() {
   if (!root) {
     seo = {
       ...HOME_SEO,
-      jsonLd: {
-        '@context': 'https://schema.org',
-        '@type': 'LocalBusiness',
-        name: settings.studioName,
-        url: SITE_URL,
-        telephone: settings.phone,
-        email: settings.email,
-        image: `${SITE_URL}/logo.png`,
-        address: { '@type': 'PostalAddress', streetAddress: settings.addressLine1, addressLocality: settings.addressLine2, addressCountry: 'IN' },
-        sameAs: settings.instagramUrl ? [settings.instagramUrl] : [],
-      },
+      jsonLd: PUBLISH_LOCAL_SEO
+        ? {
+            '@context': 'https://schema.org',
+            '@type': 'LocalBusiness',
+            name: settings.studioName,
+            url: SITE_URL,
+            telephone: settings.phone,
+            email: settings.email,
+            image: `${SITE_URL}/logo.png`,
+            address: { '@type': 'PostalAddress', streetAddress: settings.addressLine1, addressLocality: settings.addressLine2, addressCountry: 'IN' },
+            sameAs: settings.instagramUrl ? [settings.instagramUrl] : [],
+          }
+        : {
+            // No address or phone until the owner confirms the business location (see PUBLISH_LOCAL_SEO).
+            '@context': 'https://schema.org',
+            '@type': 'Organization',
+            name: settings.studioName,
+            url: SITE_URL,
+            logo: `${SITE_URL}/logo.png`,
+            sameAs: settings.instagramUrl ? [settings.instagramUrl] : [],
+          },
     };
   } else if (root === 'products' && child) {
     const product = findProduct(database, child);
@@ -148,14 +158,26 @@ function RouteSeo() {
           description: `${product.description} ${category?.name ?? ''}`.trim().slice(0, 160),
           path,
           image: product.image,
-          jsonLd: {
-            '@context': 'https://schema.org',
-            '@type': 'Product',
-            name: product.name,
-            description: product.description,
-            category: category?.name,
-            brand: { '@type': 'Brand', name: settings.studioName },
-          },
+          jsonLd: [
+            {
+              '@context': 'https://schema.org',
+              '@type': 'Product',
+              name: product.name,
+              description: product.description,
+              category: category?.name,
+              brand: { '@type': 'Brand', name: settings.studioName },
+            },
+            {
+              '@context': 'https://schema.org',
+              '@type': 'BreadcrumbList',
+              itemListElement: [
+                { name: 'Home', url: `${SITE_URL}/` },
+                { name: 'Products', url: `${SITE_URL}/products` },
+                ...(category ? [{ name: category.name, url: `${SITE_URL}/products?category=${category.id}` }] : []),
+                { name: product.name, url: `${SITE_URL}${path}` },
+              ].map((item, index) => ({ '@type': 'ListItem', position: index + 1, name: item.name, item: item.url })),
+            },
+          ],
         }
       : { title: 'Product not found', description: 'This product is not available.', noindex: true };
   } else if (root === 'templates' && child) {

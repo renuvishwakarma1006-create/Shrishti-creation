@@ -49,12 +49,18 @@ async function newPage() {
       const r = rows.find(x => x.id === body.projectId && x.share_token === body.token); if (!r) return reply(404, { error:'not authorised' });
       objects.add(r.id + '/preview.png'); r.preview_data_url = 'storage:' + r.id + '/preview.png'; return reply(200, { ok:true });
     }
+    if (p === '/functions/v1/submit-enquiry') {
+      if (state.enquiryFn === 'down') return reply(404, { error: 'NOT_FOUND' });
+      if (state.enquiryFn === 'reject') return reply(429, { error: 'Too many enquiries just now.' });
+      return reply(200, { ok: true, id: 'srv-1' });
+    }
     if (p === '/rest/v1/enquiries' && req.method() === 'POST') return reply(201, []);
     if (p.startsWith('/rest/v1/')) return reply(200, []);  // empty catalogue -> sample data
     return reply(404, {});
   });
   return page;
 }
+const state = { enquiryFn: 'up' };
 const rpcCalls = (n) => calls.filter(c => c.p.endsWith('/rpc/' + n));
 const forbidden = () => calls.filter(c => /\/rest\/v1\/design_(projects|assets)/.test(c.p) || c.p.startsWith('/storage/'));
 
@@ -104,9 +110,29 @@ for (const [label, tok] of [['unknown', 'nosuchtoken-xyz'], ['malformed', 'a%20b
   ok('enquiry: only name/notes/print selection/status sent', !!save && save.body.p_product_id === null && save.body.p_template_id === null && save.body.p_customer_name === 'Asha' && save.body.p_status === 'ready');
   ok('enquiry: no preview re-upload', !calls.some(c => c.p === '/functions/v1/design-preview' && c.body?.dataUrl));
   ok('enquiry: stored document and preview untouched', JSON.stringify(r.document) === before && r.preview_data_url === prevBefore);
-  ok('enquiry: row inserted into enquiries with in-app preview link', calls.some(c => c.p === '/rest/v1/enquiries' && c.m === 'POST' && String(c.body?.preview_url).includes('/preview/' + r.share_token)));
+  const fn = calls.find(c => c.p === '/functions/v1/submit-enquiry');
+  ok('enquiry: sent through submit-enquiry with in-app preview link, empty honeypot, project + token', !!fn && String(fn.body?.previewUrl).includes('/preview/' + r.share_token) && fn.body.website === '' && fn.body.projectId === r.id && fn.body.shareToken === r.share_token && fn.body.customerPhone === '9876543210');
+  ok('enquiry: no direct enquiries insert while the function works', !calls.some(c => c.p === '/rest/v1/enquiries' && c.m === 'POST'));
   ok('enquiry: no direct design_projects/design_assets/storage requests', forbidden().length === 0);
   await page.context().close(); }
+
+// 4b. submit-enquiry unavailable -> falls back to the direct insert; a refusal is shown, not bypassed
+for (const mode of ['down', 'reject']) {
+  state.enquiryFn = mode; const r = rows[2];
+  const page = await newPage(); calls.length = 0;
+  await page.goto(`http://localhost:4599/enquiry/${r.share_token}`); await page.waitForSelector('form');
+  await page.getByPlaceholder('e.g. Ramesh Sharma').fill('Asha');
+  await page.getByPlaceholder('10-digit mobile number').fill('9876543210');
+  for (const sel of await page.locator('select').all()) { if (await sel.inputValue() === '') await sel.selectOption({ index: 1 }).catch(()=>{}); }
+  await page.getByRole('button', { name: /submit enquiry/i }).click();
+  await page.waitForTimeout(2500);
+  const direct = calls.some(c => c.p === '/rest/v1/enquiries' && c.m === 'POST');
+  const text = await page.locator('body').innerText();
+  if (mode === 'down') ok('function down (404): falls back to the direct insert', direct);
+  else ok('function refuses (429): no direct-insert bypass, message shown to the customer', !direct && /too many enquiries/i.test(text));
+  await page.context().close();
+}
+state.enquiryFn = 'up';
 
 // 5. editor: new design -> Continue -> RPC save + function upload, strong token
 { const page = await newPage(); calls.length = 0;
