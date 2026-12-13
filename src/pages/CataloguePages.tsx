@@ -304,7 +304,7 @@ export function ProductDetailPage() {
                     <TemplateCard key={template.id} template={template} productName={product.name} />
                   ))}
                 </div>
-                <LinkButton variant="dark" href={`#/templates?product=${product.id}`} className="mt-5 w-full justify-center">
+                <LinkButton variant="dark" href={`/templates?product=${product.id}`} className="mt-5 w-full justify-center">
                   <Layers size={15} /> See all templates for this product
                 </LinkButton>
               </div>
@@ -312,16 +312,16 @@ export function ProductDetailPage() {
 
             <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
               {templates[0] ? (
-                <LinkButton variant="coral" href={`#/editor/${templates[0].id}`} className="justify-center">
+                <LinkButton variant="coral" href={`/editor/${templates[0].id}`} className="justify-center">
                   <Sparkles size={15} /> Start Designing
                 </LinkButton>
               ) : null}
               {templates[0] ? (
-                <LinkButton variant="dark" href={`#/templates?product=${product.id}`} className="justify-center">
+                <LinkButton variant="dark" href={`/templates?product=${product.id}`} className="justify-center">
                   <Layers size={15} /> Customize Design
                 </LinkButton>
               ) : (
-                <LinkButton variant="dark" href={`#/templates?product=${product.id}`} className="justify-center">
+                <LinkButton variant="dark" href={`/templates?product=${product.id}`} className="justify-center">
                   <Layers size={15} /> Browse templates
                 </LinkButton>
               )}

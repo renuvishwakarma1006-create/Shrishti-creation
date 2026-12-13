@@ -193,10 +193,10 @@ export function TemplateDetailPage() {
             </div>
 
             <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-              <LinkButton variant="coral" href={`#/editor/${template.id}`} className="justify-center">
+              <LinkButton variant="coral" href={`/editor/${template.id}`} className="justify-center">
                 <PenTool size={15} /> Customize Your Design
               </LinkButton>
-              <LinkButton variant="dark" href={`#/editor/${template.id}`} className="justify-center">
+              <LinkButton variant="dark" href={`/editor/${template.id}`} className="justify-center">
                 <Sparkles size={15} /> Open in Editor
               </LinkButton>
               <LinkButton variant="outline" href={whatsappLink(settings, `Hello ${settings.studioName}, I would like to use the "${template.name}" template for my project.`)} external className="justify-center">

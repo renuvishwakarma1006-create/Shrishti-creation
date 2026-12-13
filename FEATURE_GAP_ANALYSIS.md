@@ -19,7 +19,7 @@ Requested feature (master prompt section) vs. what exists. Effort: S â‰¤ 1 day Â
 | 13 | WhatsApp Cloud API automation | `whatsapp-ack` code (undeployed, unauthenticated) | Harden, approved templates, webhook for status, admin notifications, consent logging; **needs Meta credentials** | L |
 | 14 | Analytics (views, opens, saves, exports, conversions) | None | `events` table with insert-only RLS, batching, privacy/consent, dashboards | L |
 | 15 | Hindi + English | None | i18n layer, string extraction, DB translation columns, Devanagari font, language switch | L |
-| 16 | Technical + local SEO, structured data, performance | Static meta, tiny sitemap, hash routes | **Switch to path-based routing** (+ Vercel rewrites), per-route meta, dynamic sitemap, JSON-LD, 404, pre-rendering for crawlers | L |
+| 16 | Technical + local SEO, structured data, performance | Static meta, tiny sitemap, hash routes | ~~Path-based routing, per-route meta/canonical/OG, LocalBusiness + Product JSON-LD, static sitemap~~ **done locally (Phase 2)**; remaining: DB-driven sitemap, breadcrumbs, redirects, pre-rendering/true 404 status, performance report | L |
 | 17 | Security: audit logs, rate limiting, validation, spam prevention | RLS + token RPCs | Audit log table/triggers, enquiry validation/rate limit via Edge Function, revoke extra grants | M |
 | 18 | Responsive + accessibility | Responsive pages; editor weaker on phones | Full QA pass, a11y audit | M |
 | 19 | Testing | SQL + handler + 2 e2e | App unit tests, broader e2e, CI | M |

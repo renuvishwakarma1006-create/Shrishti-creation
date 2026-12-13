@@ -62,7 +62,7 @@ const forbidden = () => calls.filter(c => /\/rest\/v1\/design_(projects|assets)/
 let okCount = 0;
 for (const r of rows.slice(0, 21)) {
   const page = await newPage(); calls.length = 0;
-  await page.goto(`http://localhost:4599/#/preview/${r.share_token}`);
+  await page.goto(`http://localhost:4599/preview/${r.share_token}`);
   try { await page.waitForSelector('img[alt="Customised design preview"]', { timeout: 8000 }); okCount++; } catch { console.log('  failed for', r.share_token, await page.locator('body').innerText().then(t=>t.slice(0,120))); }
   await page.context().close();
 }
@@ -70,19 +70,19 @@ ok('all 21 legacy preview links render in a fresh browser (data:, expired https,
 
 // 2. expired https + marker go through the function; data: does not
 { const page = await newPage(); calls.length = 0;
-  await page.goto(`http://localhost:4599/#/preview/${rows[18].share_token}`); await page.waitForSelector('img[alt="Customised design preview"]');
+  await page.goto(`http://localhost:4599/preview/${rows[18].share_token}`); await page.waitForSelector('img[alt="Customised design preview"]');
   ok('expired signed-URL preview is exchanged for a fresh URL via the function', calls.some(c => c.p === '/functions/v1/design-preview' && c.body?.action === 'url' && c.body.token === rows[18].share_token));
   ok('no direct design_projects/design_assets/storage requests', forbidden().length === 0);
   const src = await page.locator('img[alt="Customised design preview"]').getAttribute('src'); ok('image src is the fresh URL, not the expired one', !src.includes('EXPIRED'));
   await page.context().close(); }
 { const page = await newPage(); calls.length = 0;
-  await page.goto(`http://localhost:4599/#/preview/${rows[0].share_token}`); await page.waitForSelector('img[alt="Customised design preview"]');
+  await page.goto(`http://localhost:4599/preview/${rows[0].share_token}`); await page.waitForSelector('img[alt="Customised design preview"]');
   ok('inline preview: lookup RPC + on-demand preview RPC, no Edge Function call', calls.every(c => c.p !== '/functions/v1/design-preview') && rpcCalls('get_design_project_by_token').length === 1 && rpcCalls('get_design_preview_by_token').length === 1 && rpcCalls('get_design_preview_by_token')[0].body.p_token === rows[0].share_token);
   await page.context().close(); }
 
 // 3. bad tokens
 for (const [label, tok] of [['unknown', 'nosuchtoken-xyz'], ['malformed', 'a%20b%20c%20d%20e']]) {
-  const page = await newPage(); calls.length = 0; await page.goto(`http://localhost:4599/#/preview/${tok}`);
+  const page = await newPage(); calls.length = 0; await page.goto(`http://localhost:4599/preview/${tok}`);
   await page.waitForTimeout(1200); const text = await page.locator('body').innerText();
   ok(`${label} token shows a not-found/invalid message and no image`, !(await page.locator('img[alt="Customised design preview"]').count()) && /not|invalid|couldn|find/i.test(text));
   await page.context().close(); }
@@ -90,7 +90,7 @@ for (const [label, tok] of [['unknown', 'nosuchtoken-xyz'], ['malformed', 'a%20b
 // 4. enquiry on a legacy link: only changed fields, no preview re-upload, no document in payload
 { const r = rows[2]; const before = JSON.stringify(r.document); const prevBefore = r.preview_data_url;
   const page = await newPage(); calls.length = 0;
-  await page.goto(`http://localhost:4599/#/enquiry/${r.share_token}`); await page.waitForSelector('form');
+  await page.goto(`http://localhost:4599/enquiry/${r.share_token}`); await page.waitForSelector('form');
   await page.getByPlaceholder('e.g. Ramesh Sharma').fill('Asha');
   await page.getByPlaceholder('10-digit mobile number').fill('9876543210');
   for (const sel of await page.locator('select').all()) { if (await sel.inputValue() === '') await sel.selectOption({ index: 1 }).catch(()=>{}); }
@@ -104,16 +104,16 @@ for (const [label, tok] of [['unknown', 'nosuchtoken-xyz'], ['malformed', 'a%20b
   ok('enquiry: only name/notes/print selection/status sent', !!save && save.body.p_product_id === null && save.body.p_template_id === null && save.body.p_customer_name === 'Asha' && save.body.p_status === 'ready');
   ok('enquiry: no preview re-upload', !calls.some(c => c.p === '/functions/v1/design-preview' && c.body?.dataUrl));
   ok('enquiry: stored document and preview untouched', JSON.stringify(r.document) === before && r.preview_data_url === prevBefore);
-  ok('enquiry: row inserted into enquiries with in-app preview link', calls.some(c => c.p === '/rest/v1/enquiries' && c.m === 'POST' && String(c.body?.preview_url).includes('#/preview/' + r.share_token)));
+  ok('enquiry: row inserted into enquiries with in-app preview link', calls.some(c => c.p === '/rest/v1/enquiries' && c.m === 'POST' && String(c.body?.preview_url).includes('/preview/' + r.share_token)));
   ok('enquiry: no direct design_projects/design_assets/storage requests', forbidden().length === 0);
   await page.context().close(); }
 
 // 5. editor: new design -> Continue -> RPC save + function upload, strong token
 { const page = await newPage(); calls.length = 0;
-  await page.goto('http://localhost:4599/#/editor/marigold-evening'); await page.waitForSelector('canvas', { timeout: 15000 }); await page.waitForTimeout(1500);
+  await page.goto('http://localhost:4599/editor/marigold-evening'); await page.waitForSelector('canvas', { timeout: 15000 }); await page.waitForTimeout(1500);
   await page.getByRole('button', { name: /continue to your whatsapp enquiry/i }).click();
-  await page.waitForFunction(() => location.hash.startsWith('#/enquiry/'), null, { timeout: 15000 });
-  const tok = decodeURIComponent(page.url().split('#/enquiry/')[1]);
+  await page.waitForFunction(() => location.pathname.startsWith('/enquiry/'), null, { timeout: 15000 });
+  const tok = decodeURIComponent(page.url().split('/enquiry/')[1]);
   const save = rpcCalls('save_design_project')[0]; const up = calls.find(c => c.p === '/functions/v1/design-preview' && c.body?.dataUrl);
   ok('editor: token is 22-char base64url (128-bit)', /^[A-Za-z0-9_-]{22}$/.test(tok));
   ok('editor: row saved via RPC with document + same token', !!save && save.body.p_token === tok && save.body.p_document && typeof save.body.p_document === 'object');
@@ -123,7 +123,7 @@ for (const [label, tok] of [['unknown', 'nosuchtoken-xyz'], ['malformed', 'a%20b
   await page.waitForSelector('img[alt="Your customised design"]', { timeout: 5000 }).catch(()=>{});
   ok('enquiry page shows the new design immediately', (await page.locator('img[alt="Your customised design"]').count()) === 1);
   // and the link works in a fresh browser (token round trip incl. storage marker)
-  const fresh = await newPage(); calls.length = 0; await fresh.goto(`http://localhost:4599/#/preview/${tok}`);
+  const fresh = await newPage(); calls.length = 0; await fresh.goto(`http://localhost:4599/preview/${tok}`);
   await fresh.waitForSelector('img[alt="Customised design preview"]', { timeout: 8000 });
   ok('new design preview link works in a fresh browser', true);
   await page.context().close(); await fresh.context().close(); }

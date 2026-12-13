@@ -1,5 +1,6 @@
 import { Suspense, lazy } from 'react';
-import { CatalogProvider } from '@/lib/store';
+import { CatalogProvider, findCategory, findProduct, findTemplate, useCatalog } from '@/lib/store';
+import { SITE_URL, useSeo, type SeoInput } from '@/lib/seo';
 import { RouterProvider, useRouter } from '@/lib/router';
 import { Layout } from '@/components/layout';
 import { Container, Spinner } from '@/components/ui';
@@ -94,6 +95,83 @@ function renderPage(root: string | undefined, child: string | undefined) {
   }
 }
 
+
+const STATIC_SEO: Record<string, { title: string; description: string }> = {
+  products: { title: 'Printing & Design Products', description: 'Browse wedding cards, visiting cards, posters, flex banners, brochures, packaging and more — designed and printed at Shrishti Creation Point.' },
+  categories: { title: 'Product Categories', description: 'Explore every design and printing category: invitations, business stationery, marketing material, packaging, books and custom work.' },
+  templates: { title: 'Design Templates', description: 'Pick a ready-made template and customise names, dates, text, logo and photos in our online design editor.' },
+  portfolio: { title: 'Portfolio', description: 'Selected design and printing projects by Shrishti Creation Point.' },
+  about: { title: 'About the Studio', description: 'Shrishti Creation Point is a graphic design and printing studio run by Manoj Vishwakarma in Shujalpur mandi, Madhya Pradesh.' },
+  contact: { title: 'Contact', description: 'Call, WhatsApp or visit Shrishti Creation Point for design and printing enquiries.' },
+  faq: { title: 'Frequently Asked Questions', description: 'Answers about designing online, proofs, printing, quotations and delivery.' },
+  privacy: { title: 'Privacy Policy', description: 'How Shrishti Creation Point handles the information you share through this website.' },
+  terms: { title: 'Terms & Conditions', description: 'Terms for using the Shrishti Creation Point website and ordering design and printing work.' },
+};
+
+const HOME_SEO: SeoInput = {
+  title: 'Graphic Design & Printing Studio',
+  description: 'Create, customise and print: wedding invitations, visiting cards, posters, banners, brochures and packaging from Shrishti Creation Point.',
+  path: '/',
+};
+
+/** Sets title, description, canonical, social tags and structured data for the current route. */
+function RouteSeo() {
+  const { segments, path } = useRouter();
+  const { database } = useCatalog();
+  const [root, child] = segments;
+  const settings = database.settings;
+  let seo: SeoInput;
+
+  if (!root) {
+    seo = {
+      ...HOME_SEO,
+      jsonLd: {
+        '@context': 'https://schema.org',
+        '@type': 'LocalBusiness',
+        name: settings.studioName,
+        url: SITE_URL,
+        telephone: settings.phone,
+        email: settings.email,
+        image: `${SITE_URL}/logo.png`,
+        address: { '@type': 'PostalAddress', streetAddress: settings.addressLine1, addressLocality: settings.addressLine2, addressCountry: 'IN' },
+        sameAs: settings.instagramUrl ? [settings.instagramUrl] : [],
+      },
+    };
+  } else if (root === 'products' && child) {
+    const product = findProduct(database, child);
+    const category = product ? findCategory(database, product.categoryId) : undefined;
+    seo = product
+      ? {
+          title: product.name,
+          description: `${product.description} ${category?.name ?? ''}`.trim().slice(0, 160),
+          path,
+          image: product.image,
+          jsonLd: {
+            '@context': 'https://schema.org',
+            '@type': 'Product',
+            name: product.name,
+            description: product.description,
+            category: category?.name,
+            brand: { '@type': 'Brand', name: settings.studioName },
+          },
+        }
+      : { title: 'Product not found', description: 'This product is not available.', noindex: true };
+  } else if (root === 'templates' && child) {
+    const template = findTemplate(database, child);
+    seo = template
+      ? { title: `${template.name} template`, description: `Customise the ${template.name} template online and send it to Shrishti Creation Point for printing.`, path, image: template.previewImage }
+      : { title: 'Template not found', description: 'This template is not available.', noindex: true };
+  } else if (root === 'preview' || root === 'enquiry' || root === 'editor' || root === 'admin') {
+    seo = { title: root === 'admin' ? 'Studio' : 'Your design', description: 'Private design page.', noindex: true };
+  } else if (root && STATIC_SEO[root] && !child) {
+    seo = { ...STATIC_SEO[root], path };
+  } else {
+    seo = { title: 'Page not found', description: 'We could not find that page.', noindex: true };
+  }
+  useSeo(seo);
+  return null;
+}
+
 function RouteFallback() {
   return (
     <Container className="min-h-[60vh]">
@@ -113,8 +191,8 @@ function NotFound() {
         The link may be out of date. Head back to the studio home or browse the catalogue to keep exploring.
       </p>
       <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
-        <a href="#/" className="button-coral">Back to home</a>
-        <a href="#/products" className="button-outline">Browse the catalogue</a>
+        <a href="/" className="button-coral">Back to home</a>
+        <a href="/products" className="button-outline">Browse the catalogue</a>
       </div>
     </Container>
   );
@@ -124,6 +202,7 @@ function App() {
   return (
     <RouterProvider>
       <CatalogProvider>
+        <RouteSeo />
         <Routes />
       </CatalogProvider>
     </RouterProvider>

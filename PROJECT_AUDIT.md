@@ -9,7 +9,7 @@ Status legend: **Working** · **Partial** (works, incomplete) · **Not implement
 | Layer | What exists |
 |---|---|
 | Frontend | React 18 + TypeScript + Vite 7, Tailwind 3 (empty config, hard-coded hex colours), lucide-react. ~8,700 lines in `src/`. |
-| Routing | Custom **hash router** (`src/lib/router.tsx`, URLs look like `/#/products/...`). |
+| Routing | Custom router. **Phase 2 change (local, not yet deployed):** History-API clean URLs (`/products/...`) with a shim that rewrites old `/#/...` links; `vercel.json` rewrites. Live site still serves hash URLs until deployed. |
 | Editor | Fabric.js 7 (`src/components/DesignEditor.tsx`, 958 lines). |
 | Data layer | `src/lib/catalogService.ts` (all DB access) + `src/lib/store.tsx` (React context). Falls back to built-in **sample data + localStorage** when Supabase env vars are absent. |
 | Backend | Supabase project `qpexxmnkdcfgsfonjilz` (Mumbai, Postgres 17). Auth, Postgres, Storage, Edge Functions. |
@@ -49,7 +49,7 @@ The 182-product / 9-template catalogue seen in development is **sample fallback 
 | Templates gallery / detail | Partial | Category filter only. Missing: business category, style/language/orientation/size filters, price tiers, popularity, sorting. |
 | Portfolio | Partial | Gallery with filters. Live table empty; sample items shown when absent. No descriptions, before/after, dates. |
 | About / Contact / FAQ / Privacy / Terms | Working | Content is generic but accurate; some copy should be reviewed by the owner. |
-| 404 page | **Not implemented** | Unknown routes fall through to a fallback. |
+| 404 page | Partial | A 'page not found' screen exists; now marked `noindex`. HTTP status stays 200 (single-page app); true 404 status needs pre-rendering (Phase 9). |
 | Reviews / ratings | **Not implemented** | Home shows clearly-labelled placeholder testimonials. |
 | Business Solutions section | **Not implemented** | |
 | Hindi / English | **Not implemented** | All strings hard-coded in English. |

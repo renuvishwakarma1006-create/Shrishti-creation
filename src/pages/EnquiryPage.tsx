@@ -73,7 +73,7 @@ function EnquiryForm({ project }: { project: DesignProject }) {
   }
 
   const settings = database.settings;
-  const previewPath = `#/preview/${project.shareToken}`;
+  const previewPath = `/preview/${project.shareToken}`;
   const chosenOptions = (product?.printOptions ?? [])
     .map((group) => ({ label: group.label, value: (selection[group.id] ?? '').trim() }))
     .filter((option) => option.value.length > 0);

@@ -181,7 +181,7 @@ export default function HomePage() {
                 A catalogue built<br /><em className="font-serif font-normal text-[#ffaf70]">around your world.</em>
               </h2>
             </div>
-            <LinkButton variant="outline" href="#/products" className="border-white/25 text-white hover:border-[#ffaf70] hover:text-[#ffaf70]">
+            <LinkButton variant="outline" href="/products" className="border-white/25 text-white hover:border-[#ffaf70] hover:text-[#ffaf70]">
               Browse all products <ArrowRight size={16} />
             </LinkButton>
           </div>
@@ -250,7 +250,7 @@ export default function HomePage() {
               Pick a visual direction, then change only the details meant to be yours — names, dates, text, your logo
               and photos. Everything else stays exactly as the designer intended.
             </p>
-            <LinkButton variant="outline" href="#/templates" className="mt-7">
+            <LinkButton variant="outline" href="/templates" className="mt-7">
               Browse all templates <ArrowRight size={16} />
             </LinkButton>
           </div>
@@ -400,7 +400,7 @@ export default function HomePage() {
             <h2 className="max-w-sm font-display text-4xl font-semibold leading-[0.98] tracking-[-0.03em] sm:text-5xl">
               Questions,<br /><em className="font-serif font-normal text-[#e42b52]">answered.</em>
             </h2>
-            <LinkButton variant="outline" href="#/faq" className="mt-7">
+            <LinkButton variant="outline" href="/faq" className="mt-7">
               Read all FAQs <ArrowRight size={16} />
             </LinkButton>
           </div>
