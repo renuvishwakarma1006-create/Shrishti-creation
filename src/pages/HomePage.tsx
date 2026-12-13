@@ -6,6 +6,7 @@ import { Button, Container, Eyebrow, LinkButton, Reveal, Section } from '@/compo
 import { CategoryCard, TemplateCard } from '@/components/cards';
 import { whatsappLink } from '@/lib/whatsapp';
 import { mockupDataUri } from '@/lib/mockups';
+import { imageCredits } from '@/data/imageCredits';
 
 const heroMain = mockupDataUri('wedding invitation', { kind: 'invite', palette: 'coral' });
 
@@ -242,6 +243,30 @@ export default function HomePage() {
                 <h3 className="mt-6 font-display text-xl font-semibold tracking-[-0.02em]">{service.title}</h3>
                 <p className="mt-3 text-sm leading-6 text-[#777981]">{service.text}</p>
               </div>
+            ))}
+          </div>
+        </Container>
+      </Section>
+
+      <Section className="bg-[#f5f1eb] py-14 lg:py-16">
+        <Container>
+          <Eyebrow>How printing works</Eyebrow>
+          <h2 className="max-w-xl font-display text-3xl font-semibold leading-[1] tracking-[-0.03em] sm:text-4xl">
+            Two methods we match to <em className="font-serif font-normal text-[#e42b52]">your job.</em>
+          </h2>
+          <div className="mt-10 grid gap-6 md:grid-cols-2">
+            {imageCredits.map((photo) => (
+              <figure key={photo.src} className="overflow-hidden rounded-[1.5rem] bg-white">
+                <img src={photo.src} alt={photo.alt} loading="lazy" className="aspect-[4/3] w-full object-cover" />
+                <figcaption className="p-5 text-sm leading-6 text-[#4f5157]">
+                  {photo.caption}
+                  <span className="mt-2 block text-[11px] leading-5 text-[#8a8b90]">
+                    Illustrative photo, not our studio. Photo by {photo.author},{' '}
+                    <a href={photo.sourceUrl} target="_blank" rel="noopener noreferrer" className="underline">source</a>,{' '}
+                    <a href={photo.licenceUrl} target="_blank" rel="noopener noreferrer" className="underline">{photo.licence}</a>.
+                  </span>
+                </figcaption>
+              </figure>
             ))}
           </div>
         </Container>
