@@ -50,7 +50,7 @@ export interface Deps {
 const enc = new TextEncoder();
 const dec = new TextDecoder();
 const b64 = (bytes: Uint8Array): string => btoa(String.fromCharCode(...bytes));
-const unb64 = (text: string): Uint8Array => Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
+const unb64 = (text: string): Uint8Array<ArrayBuffer> => Uint8Array.from(atob(text), (c) => c.charCodeAt(0));
 export const b64url = (bytes: Uint8Array): string => b64(bytes).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 
 export function randomToken(bytes = 32): string { return b64url(crypto.getRandomValues(new Uint8Array(bytes))); }
@@ -258,7 +258,7 @@ export function createHandler(deps: Deps) {
           if (!ID_OK.test(id)) return json({ error: 'Invalid design id.', code: 'bad-request' }, 400);
           const data = await canva(deps, userId, `/designs/${encodeURIComponent(id)}`);
           const existing = await deps.store.getDesign(userId, id);
-          const row = toRow(userId, { ...((data.design ?? {}) as CanvaDesign), id }, { service_id: clean(body.serviceId, 64) || existing?.service_id || '', notes: clean(body.notes, 1000) || existing?.notes || '', export_url: safeUrl(body.exportUrl) || existing?.export_url || '' });
+          const row = toRow(userId, { ...((data.design ?? {}) as CanvaDesign), id }, { service_id: clean(body.serviceId, 64) || existing?.service_id || '', notes: clean(body.notes, 1000) || existing?.notes || '', export_url: existing?.export_url ?? '' });
           await deps.store.upsertDesign(row);
           return json({ design: publicDesign(row) });
         }
@@ -274,7 +274,14 @@ export function createHandler(deps: Deps) {
           if (!ID_OK.test(jobId)) return json({ error: 'Invalid job id.', code: 'bad-request' }, 400);
           const data = await canva(deps, userId, `/exports/${encodeURIComponent(jobId)}`);
           const job = (data.job ?? {}) as { status?: string; urls?: unknown[] };
-          return json({ status: clean(job.status, 30), urls: (Array.isArray(job.urls) ? job.urls : []).map(safeUrl).filter(Boolean) });
+          const urls = (Array.isArray(job.urls) ? job.urls : []).map(safeUrl).filter(Boolean);
+          // The export link is stored only from Canva's own response (never from browser input) and only on the caller's own saved design.
+          const designId = clean(body.canvaDesignId, 64);
+          if (clean(job.status, 30) === 'success' && urls[0] && ID_OK.test(designId)) {
+            const existing = await deps.store.getDesign(userId, designId);
+            if (existing) await deps.store.upsertDesign({ ...existing, export_url: urls[0] });
+          }
+          return json({ status: clean(job.status, 30), urls });
         }
         default:
           return json({ error: 'unknown action' }, 400);

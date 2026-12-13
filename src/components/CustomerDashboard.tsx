@@ -92,11 +92,12 @@ export function CanvaPanel({ presetServiceId }: { presetServiceId?: string }) {
   const exportDesign = async (d: CanvaDesignInfo, format: 'pdf' | 'png') => {
     setBusy(`export-${d.canvaDesignId}`); setError(''); setExportMsg('');
     try {
+      if (!d.saved) await canvaApi.saveDesign({ canvaDesignId: d.canvaDesignId });
       const { jobId } = await canvaApi.exportStart(d.canvaDesignId, format);
       for (let i = 0; i < 20; i++) {
         await new Promise((r) => setTimeout(r, 1500));
-        const s = await canvaApi.exportStatus(jobId);
-        if (s.status === 'success' && s.urls[0]) { await canvaApi.saveDesign({ canvaDesignId: d.canvaDesignId, exportUrl: s.urls[0] }); setExportMsg(`Export ready: ${s.urls[0]}`); await loadDesigns(); break; }
+        const s = await canvaApi.exportStatus(jobId, d.canvaDesignId);
+        if (s.status === 'success' && s.urls[0]) { setExportMsg(`Export ready: ${s.urls[0]}`); await loadDesigns(); break; }
         if (s.status === 'failed') throw new CanvaCallError('Canva could not export this design.', 'export-failed');
       }
     } catch (e) { setError(messageOf(e)); }

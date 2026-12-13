@@ -39,9 +39,9 @@ export const canvaApi = {
   listDesigns: (query = '') => call<{ designs: CanvaDesignInfo[] }>('list-designs', { query }),
   createDesign: (input: { title: string; serviceId: string; spec: CanvaDesignSpec }) => call<{ design: CanvaDesignInfo }>('create-design', input),
   getDesign: (canvaDesignId: string) => call<{ design: CanvaDesignInfo }>('get-design', { canvaDesignId }),
-  saveDesign: (input: { canvaDesignId: string; serviceId?: string; notes?: string; exportUrl?: string }) => call<{ design: CanvaDesignInfo }>('save-design', input),
+  saveDesign: (input: { canvaDesignId: string; serviceId?: string; notes?: string }) => call<{ design: CanvaDesignInfo }>('save-design', input),
   exportStart: (canvaDesignId: string, format: 'pdf' | 'png' | 'jpg') => call<{ jobId: string; status: string }>('export-start', { canvaDesignId, format }),
-  exportStatus: (jobId: string) => call<{ status: string; urls: string[] }>('export-status', { jobId }),
+  exportStatus: (jobId: string, canvaDesignId?: string) => call<{ status: string; urls: string[] }>('export-status', { jobId, canvaDesignId }),
   adminStatus: () => call<{ configured: boolean; redirectUri: string | null; scopes: string[]; connections: number; designs: number }>('admin-status'),
 };
 

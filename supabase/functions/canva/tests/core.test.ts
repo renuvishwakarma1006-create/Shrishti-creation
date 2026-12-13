@@ -235,3 +235,25 @@ test('unknown actions and malformed bodies are rejected', async () => {
   const bad = await t.handler(new Request('https://x', { method: 'POST', headers: { authorization: 'Bearer ta' }, body: '{not json' }));
   assert.equal(bad.status, 400);
 });
+
+test('export link is stored only from Canva response, never from browser input, and only on own saved design', async () => {
+  const t = setup({ routes: { ...tokenRoutes, 'GET /designs/DAF1': () => ok({ design: { id: 'DAF1', title: 'Card', urls: { edit_url: 'https://www.canva.com/design/DAF1/edit' } } }), 'GET /exports/JOB1': () => ok({ job: { status: 'success', urls: ['https://export.canva.com/real.pdf'] } }) } });
+  await connect(t);
+  // browser-supplied exportUrl is ignored
+  await t.post({ action: 'save-design', canvaDesignId: 'DAF1', exportUrl: 'https://evil.example/phish' });
+  assert.equal(t.designs.get(`${A}:DAF1`)!.export_url, '');
+  // export-status on a design that is not saved changes nothing
+  await t.post({ action: 'export-status', jobId: 'JOB1', canvaDesignId: 'OTHER1' });
+  assert.equal(t.designs.has(`${A}:OTHER1`), false);
+  // on the saved design it stores Canva's link
+  await t.post({ action: 'export-status', jobId: 'JOB1', canvaDesignId: 'DAF1' });
+  assert.equal(t.designs.get(`${A}:DAF1`)!.export_url, 'https://export.canva.com/real.pdf');
+});
+
+test('no response ever contains an access token, refresh token, client secret or token key', async () => {
+  const t = setup({ routes: { ...tokenRoutes, 'GET /designs': () => ok({ items: [] }) } });
+  await connect(t);
+  const bodies = [await t.post({ action: 'status' }), await t.post({ action: 'list-designs' }), await t.post({ action: 'admin-status' }, 'tadmin'), await t.post({ action: 'start' })];
+  const all = JSON.stringify(bodies.map((b) => b.json));
+  for (const secret of ['AT1', 'RT1', 'secret-xyz']) assert.ok(!all.includes(secret), `leaked ${secret}`);
+});

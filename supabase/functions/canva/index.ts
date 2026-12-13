@@ -15,7 +15,11 @@ const db = createClient(url, serviceKey, { auth: { persistSession: false, autoRe
 const fail = (what: string, error: { message: string } | null) => { if (error) throw new Error(`${what} failed: ${error.message}`); };
 
 const store: Store = {
-  async saveState(row) { fail('saveState', (await db.from('canva_oauth_states').insert(row)).error); },
+  async saveState(row) {
+    // Housekeeping: expired, never-used sign-in states are removed so the table cannot grow without bound.
+    await db.from('canva_oauth_states').delete().lt('expires_at', new Date().toISOString());
+    fail('saveState', (await db.from('canva_oauth_states').insert(row)).error);
+  },
   async takeState(hash) {
     const { data, error } = await db.from('canva_oauth_states').delete().eq('state_hash', hash).select('user_id, code_verifier_enc, expires_at').maybeSingle();
     fail('takeState', error);

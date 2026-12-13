@@ -1,6 +1,8 @@
 -- Rollback for migration 003. Drops ONLY objects that migration 003 created.
 -- WARNING: this deletes any rows in services, orders and the Canva tables created after 003 was applied. Export first.
 begin;
+drop trigger if exists enquiries_guard_user_id on public.enquiries;
+drop function if exists public.enquiries_guard_user_id();
 drop policy if exists enquiries_read_own on public.enquiries;
 drop table if exists public.canva_designs;
 drop table if exists public.canva_connections;

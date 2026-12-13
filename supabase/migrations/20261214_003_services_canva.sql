@@ -1,7 +1,7 @@
 -- Migration 003 (PREPARED, NOT APPLIED): services catalogue, orders, customer enquiry link, Canva connection tables.
 -- Additive only: new tables and two new nullable/defaulted columns. Nothing is dropped or rewritten.
 -- Requires explicit owner approval before it is applied to live. Rollback: 20261214_003_services_canva_rollback.sql
--- Apply order: 1) this migration  2) deploy functions canva-auth and canva-api  3) redeploy submit-enquiry.
+-- Apply order: 1) this migration  2) deploy function canva  3) redeploy submit-enquiry (then set LINK_ENQUIRIES_TO_USER=true).
 begin;
 
 create table if not exists public.service_categories (
@@ -111,6 +111,22 @@ create policy canva_designs_read_own on public.canva_designs for select to authe
 create policy canva_designs_delete_own on public.canva_designs for delete to authenticated using (user_id = auth.uid());
 
 create policy enquiries_read_own on public.enquiries for select to authenticated using (user_id = auth.uid());
+
+-- New public tables inherit broad default grants on Supabase. Row level security already denies writes, but the anonymous role
+-- gets no write privileges at all on the studio-managed tables (defence in depth).
+revoke insert, update, delete, truncate on public.service_categories, public.services from anon;
+revoke all on public.orders from anon;
+
+-- enquiries.user_id may only ever be set by the server (service role) from a verified login, or equal to the caller's own id.
+-- The existing public INSERT policy stays untouched, so without this guard a visitor could file an enquiry under another customer's id.
+create or replace function public.enquiries_guard_user_id() returns trigger language plpgsql security invoker set search_path = '' as $$
+begin
+  if new.user_id is not null and new.user_id is distinct from auth.uid() and coalesce(auth.role(), '') <> 'service_role' then
+    new.user_id := null;
+  end if;
+  return new;
+end $$;
+create trigger enquiries_guard_user_id before insert on public.enquiries for each row execute function public.enquiries_guard_user_id();
 
 -- Token tables: nothing is granted to browser roles. Only the Edge Functions (service role) can touch them.
 revoke all on public.canva_oauth_states from anon, authenticated;
