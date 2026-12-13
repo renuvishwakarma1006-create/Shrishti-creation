@@ -1,6 +1,22 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type ReactNode } from 'react';
 import {
   AlignCenter,
+  AlignEndHorizontal,
+  AlignEndVertical,
+  AlignStartHorizontal,
+  AlignStartVertical,
+  AlignCenterHorizontal,
+  AlignCenterVertical,
+  ArrowDownToLine,
+  ArrowUpToLine,
+  ChevronUp,
+  Copy,
+  EyeOff,
+  FlipHorizontal2,
+  Star as StarIcon,
+  Triangle as TriangleIcon,
+  Underline,
+  CaseUpper,
   AlignLeft,
   AlignRight,
   ArrowLeft,
@@ -35,8 +51,11 @@ import {
   Circle as FabricCircle,
   FabricImage,
   FabricText,
+  Polygon,
   Rect,
+  Shadow,
   StaticCanvas,
+  Triangle,
   Textbox,
   type FabricObject,
 } from 'fabric';
@@ -219,6 +238,7 @@ export default function DesignEditor({ template, product, onClose, onContinue }:
   const [notice, setNotice] = useState('');
   const [projectId, setProjectId] = useState<string | null>(null);
   const [selection, setSelection] = useState<string>(''); // read-only mirror of the selected element
+  const [, setTick] = useState(0); // re-renders the layers list after canvas changes
   const [saving, setSaving] = useState(false);
   const savingRef = useRef(false); // guards against duplicate submissions from repeated clicks
 
@@ -281,6 +301,7 @@ export default function DesignEditor({ template, product, onClose, onContinue }:
     historyRef.current.push({ json });
     if (historyRef.current.length > 40) historyRef.current.shift();
     historyIndexRef.current = historyRef.current.length - 1;
+    setTick((value) => value + 1);
   }, []);
 
   const restoreHistory = useCallback(
@@ -435,16 +456,17 @@ export default function DesignEditor({ template, product, onClose, onContinue }:
     setActive(canvas.getActiveObject() ?? null);
   };
 
-  const addText = () => {
+  const addText = (preset: 'heading' | 'subheading' | 'body' = 'subheading') => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    const text = new FabricText('Your text here', {
+    const look = { heading: { label: 'Add a heading', size: 56, weight: '800' }, subheading: { label: 'Your text here', size: 32, weight: '600' }, body: { label: 'Add a little body text', size: 20, weight: 'normal' } }[preset];
+    const text = new FabricText(look.label, {
       left: template.canvasWidth / 2 - 120,
       top: template.canvasHeight / 2 - 20,
       fontFamily: fonts[0],
-      fontSize: 32,
-      fontWeight: '600',
-      fill: '#e42b52',
+      fontSize: look.size,
+      fontWeight: look.weight,
+      fill: preset === 'body' ? '#1e2024' : '#e42b52',
       originX: 'left',
       originY: 'top',
       data: { id: `custom-${randomId()}`, label: 'Added text', kind: 'text', editable: true },
@@ -455,12 +477,23 @@ export default function DesignEditor({ template, product, onClose, onContinue }:
     recordHistory();
   };
 
-  const addShape = (kind: 'circle' | 'square' | 'line') => {
+  const addShape = (kind: 'circle' | 'square' | 'line' | 'triangle' | 'star') => {
     const canvas = canvasRef.current;
     if (!canvas) return;
     const data = { id: `custom-${randomId()}`, label: `Added ${kind}`, kind: 'shape' as const, editable: true };
+    const cx = template.canvasWidth / 2;
+    const cy = template.canvasHeight / 2;
+    const starPoints = Array.from({ length: 10 }, (_, i) => {
+      const angle = (Math.PI / 5) * i - Math.PI / 2;
+      const r = i % 2 === 0 ? 54 : 22;
+      return { x: Math.cos(angle) * r, y: Math.sin(angle) * r };
+    });
     const object =
-      kind === 'circle'
+      kind === 'triangle'
+        ? new Triangle({ left: cx - 48, top: cy - 42, width: 96, height: 84, fill: '#ffaf70', originX: 'left', originY: 'top', data } as never)
+        : kind === 'star'
+          ? new Polygon(starPoints, { left: cx - 54, top: cy - 54, fill: '#e42b52', originX: 'left', originY: 'top', data } as never)
+          : kind === 'circle'
         ? new FabricCircle({ left: template.canvasWidth / 2 - 42, top: template.canvasHeight / 2 - 42, radius: 42, fill: '#ffaf70', originX: 'left', originY: 'top', data })
         : kind === 'square'
           ? new Rect({ left: template.canvasWidth / 2 - 45, top: template.canvasHeight / 2 - 45, width: 90, height: 90, rx: 14, ry: 14, fill: '#e42b52', originX: 'left', originY: 'top', data })
@@ -552,6 +585,84 @@ export default function DesignEditor({ template, product, onClose, onContinue }:
     recordHistory();
   };
 
+  const duplicateSelected = async () => {
+    const canvas = canvasRef.current;
+    if (!canvas || !active || !isEditable(active)) return;
+    const copy = await active.clone(['data']);
+    const base = objectData(active);
+    copy.set({ left: (active.left ?? 0) + 24, top: (active.top ?? 0) + 24 });
+    copy.set('data', { ...(base ?? { label: 'Copy', kind: 'shape', editable: true }), id: `custom-${randomId()}`, editable: true } as never);
+    canvas.add(copy);
+    canvas.setActiveObject(copy);
+    setActive(copy);
+    canvas.requestRenderAll();
+    recordHistory();
+    flash('Duplicated');
+  };
+
+  const arrange = (move: 'forward' | 'backward' | 'front' | 'back') => {
+    const canvas = canvasRef.current;
+    if (!canvas || !active || !isEditable(active)) return;
+    if (move === 'forward') canvas.bringObjectForward(active);
+    if (move === 'backward') canvas.sendObjectBackwards(active);
+    if (move === 'front') canvas.bringObjectToFront(active);
+    if (move === 'back') canvas.sendObjectToBack(active);
+    canvas.requestRenderAll();
+    recordHistory();
+  };
+
+  const alignToPage = (edge: 'left' | 'center' | 'right' | 'top' | 'middle' | 'bottom') => {
+    const canvas = canvasRef.current;
+    if (!canvas || !active || !isEditable(active)) return;
+    const width = active.getScaledWidth();
+    const height = active.getScaledHeight();
+    if (edge === 'left') active.set({ left: 0 });
+    if (edge === 'center') active.set({ left: (template.canvasWidth - width) / 2 });
+    if (edge === 'right') active.set({ left: template.canvasWidth - width });
+    if (edge === 'top') active.set({ top: 0 });
+    if (edge === 'middle') active.set({ top: (template.canvasHeight - height) / 2 });
+    if (edge === 'bottom') active.set({ top: template.canvasHeight - height });
+    active.setCoords();
+    canvas.requestRenderAll();
+    recordHistory();
+  };
+
+  const toggleVisible = (object: FabricObject) => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    object.set({ visible: object.visible === false });
+    if (object.visible === false) canvas.discardActiveObject();
+    canvas.requestRenderAll();
+    recordHistory();
+  };
+
+  const toggleShadow = () => {
+    if (!active) return;
+    updateActive('shadow', active.shadow ? null : new Shadow({ color: 'rgba(0,0,0,0.35)', blur: 14, offsetX: 0, offsetY: 6 }));
+  };
+
+  const setPageColour = (colour: string) => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    canvas.backgroundColor = colour;
+    canvas.requestRenderAll();
+    recordHistory();
+  };
+
+  const layerList = () => {
+    const canvas = canvasRef.current;
+    if (!canvas) return [];
+    return canvas
+      .getObjects()
+      .filter((object) => isEditable(object))
+      .reverse();
+  };
+
+  const layerName = (object: FabricObject) => {
+    const label = objectData(object)?.label ?? 'Element';
+    return isTextObject(object) && object.text ? `“${object.text.slice(0, 22)}”` : label;
+  };
+
   const handleFileChange = async (event: ChangeEvent<HTMLInputElement>, mode: 'add' | 'replace' | 'background') => {
     const file = event.target.files?.[0];
     event.target.value = '';
@@ -578,10 +689,10 @@ export default function DesignEditor({ template, product, onClose, onContinue }:
     link.click();
   };
 
-  const downloadPreview = () => {
+  const downloadPreview = (format: 'png' | 'jpeg' = 'png') => {
     const canvas = canvasRef.current;
     if (!canvas) return;
-    triggerDownload(canvas.toDataURL({ format: 'png', multiplier: 2 }), `${slugify(template.name)}-preview.png`);
+    triggerDownload(canvas.toDataURL({ format, quality: 0.92, multiplier: 2 }), `${slugify(template.name)}-preview.${format === 'jpeg' ? 'jpg' : 'png'}`);
   };
 
   /** Exports at ~300 DPI with the template's bleed added around the trim. */
@@ -703,6 +814,36 @@ export default function DesignEditor({ template, product, onClose, onContinue }:
   /* ---------------------------------------------------------- render */
 
   const data = objectData(active);
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT')) return;
+      const canvas = canvasRef.current;
+      const current = canvas?.getActiveObject() as (FabricObject & { isEditing?: boolean }) | undefined;
+      if (!canvas || !current || current.isEditing || !isEditable(current)) {
+        if ((event.metaKey || event.ctrlKey) && !event.shiftKey && event.key.toLowerCase() === 'z') { event.preventDefault(); undo(); }
+        return;
+      }
+      const mod = event.metaKey || event.ctrlKey;
+      if (event.key === 'Delete' || event.key === 'Backspace') { event.preventDefault(); deleteSelected(); return; }
+      if (mod && event.key.toLowerCase() === 'd') { event.preventDefault(); void duplicateSelected(); return; }
+      if (mod && event.key.toLowerCase() === 'z') { event.preventDefault(); if (event.shiftKey) redo(); else undo(); return; }
+      if (mod && event.key.toLowerCase() === 'y') { event.preventDefault(); redo(); return; }
+      const step = event.shiftKey ? 10 : 1;
+      const moves: Record<string, [number, number]> = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] };
+      const move = moves[event.key];
+      if (move) {
+        event.preventDefault();
+        current.set({ left: (current.left ?? 0) + move[0], top: (current.top ?? 0) + move[1] });
+        current.setCoords();
+        canvas.requestRenderAll();
+        recordHistory();
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
+
   const activeFill = typeof active?.fill === 'string' ? active.fill : '#e42b52';
   const activeStroke = typeof active?.stroke === 'string' ? active.stroke : '';
 
@@ -743,11 +884,15 @@ export default function DesignEditor({ template, product, onClose, onContinue }:
         <aside className="editor-tools">
           <div className="editor-panel-heading"><span>Add</span><span className="text-[10px] font-semibold text-white/30">01</span></div>
           <div className="editor-tool-grid">
-            <button type="button" onClick={addText} className="editor-tool-button"><span className="editor-tool-icon"><span className="font-display text-base font-black leading-none">T</span></span><span>Text</span></button>
+            <button type="button" onClick={() => addText('heading')} className="editor-tool-button"><span className="editor-tool-icon"><span className="font-display text-base font-black leading-none">H</span></span><span>Heading</span></button>
+            <button type="button" onClick={() => addText('subheading')} className="editor-tool-button"><span className="editor-tool-icon"><span className="font-display text-base font-black leading-none">T</span></span><span>Text</span></button>
+            <button type="button" onClick={() => addText('body')} className="editor-tool-button"><span className="editor-tool-icon"><span className="font-display text-xs font-bold leading-none">Aa</span></span><span>Body</span></button>
             <button type="button" onClick={() => imageInputRef.current?.click()} className="editor-tool-button"><span className="editor-tool-icon"><ImagePlus size={17} /></span><span>Image</span></button>
             <button type="button" onClick={() => addShape('circle')} className="editor-tool-button"><span className="editor-tool-icon"><Circle size={17} /></span><span>Circle</span></button>
             <button type="button" onClick={() => addShape('square')} className="editor-tool-button"><span className="editor-tool-icon"><Square size={17} /></span><span>Square</span></button>
             <button type="button" onClick={() => addShape('line')} className="editor-tool-button"><span className="editor-tool-icon"><Minus size={17} /></span><span>Line</span></button>
+            <button type="button" onClick={() => addShape('triangle')} className="editor-tool-button"><span className="editor-tool-icon"><TriangleIcon size={17} /></span><span>Triangle</span></button>
+            <button type="button" onClick={() => addShape('star')} className="editor-tool-button"><span className="editor-tool-icon"><StarIcon size={17} /></span><span>Star</span></button>
             <button type="button" onClick={() => backgroundInputRef.current?.click()} className="editor-tool-button"><span className="editor-tool-icon"><Layers3 size={17} /></span><span>Background</span></button>
           </div>
 
@@ -782,6 +927,23 @@ export default function DesignEditor({ template, product, onClose, onContinue }:
             <IconButton label="Zoom out" onClick={() => setZoom((value) => Math.max(MIN_ZOOM, Number((value - 0.1).toFixed(2))))}><ZoomOut size={16} /></IconButton>
             <button type="button" onClick={() => setZoom(1)} className="editor-icon-button flex-1 text-[10px]"><RotateCcw size={13} /> 100%</button>
             <IconButton label="Zoom in" onClick={() => setZoom((value) => Math.min(MAX_ZOOM, Number((value + 0.1).toFixed(2))))}><ZoomIn size={16} /></IconButton>
+          </div>
+
+          <div className="editor-divider" />
+          <div className="editor-panel-heading"><span>Page colour</span></div>
+          <div className="editor-colour-input"><input aria-label="Page colour" type="color" defaultValue={template.backgroundColor.startsWith('#') ? template.backgroundColor : '#ffffff'} onChange={(event) => setPageColour(event.target.value)} /><span>Background</span></div>
+          <button type="button" onClick={() => downloadPreview('jpeg')} className="editor-footer-button mt-2 w-full justify-center"><Download size={14} /> Save as JPG</button>
+
+          <div className="editor-divider" />
+          <div className="editor-panel-heading"><span>Layers</span><span className="text-[10px] font-semibold text-white/30">{layerList().length}</span></div>
+          <div className="space-y-1.5" data-testid="layers">
+            {layerList().map((layer, index) => (
+              <div key={objectData(layer)?.id ?? index} className={`flex items-center gap-1 rounded-lg border px-2 py-1.5 text-[10px] font-semibold ${active === layer ? 'border-[#ffaf70] text-[#ffaf70]' : 'border-white/10 text-white/60'}`}>
+                <button type="button" onClick={() => { canvasRef.current?.setActiveObject(layer); setActive(layer); canvasRef.current?.requestRenderAll(); }} className="min-w-0 flex-1 truncate text-left">{layerName(layer)}</button>
+                <button type="button" aria-label={layer.visible === false ? 'Show layer' : 'Hide layer'} onClick={() => toggleVisible(layer)} className="shrink-0 text-white/45 hover:text-white">{layer.visible === false ? <EyeOff size={13} /> : <Eye size={13} />}</button>
+              </div>
+            ))}
+            {layerList().length === 0 ? <p className="text-[10px] text-white/35">Nothing to edit yet.</p> : null}
           </div>
 
           {myDesigns.length > 0 ? (
@@ -878,6 +1040,18 @@ export default function DesignEditor({ template, product, onClose, onContinue }:
                     <IconButton label="Align center" onClick={() => updateActive('textAlign', 'center')}><AlignCenter size={15} /></IconButton>
                     <IconButton label="Align right" onClick={() => updateActive('textAlign', 'right')}><AlignRight size={15} /></IconButton>
                   </div>
+                  <div className="flex gap-2">
+                    <IconButton label="Underline" onClick={() => updateActive('underline', !active.underline)}><Underline size={15} /></IconButton>
+                    <IconButton label="Uppercase" onClick={() => { const t = active as unknown as { text: string }; updateActive('text', t.text === t.text.toUpperCase() ? t.text.toLowerCase() : t.text.toUpperCase()); }}><CaseUpper size={15} /></IconButton>
+                  </div>
+                  <div>
+                    <label className="editor-field-label" htmlFor="editor-spacing">Letter spacing <span>{Number(active.charSpacing) || 0}</span></label>
+                    <input id="editor-spacing" type="range" min={-50} max={600} value={Number(active.charSpacing) || 0} onChange={(event) => updateActive('charSpacing', Number(event.target.value))} className="editor-range" />
+                  </div>
+                  <div>
+                    <label className="editor-field-label" htmlFor="editor-leading">Line height <span>{Number(active.lineHeight || 1.16).toFixed(2)}</span></label>
+                    <input id="editor-leading" type="range" min={0.8} max={2.4} step={0.05} value={Number(active.lineHeight) || 1.16} onChange={(event) => updateActive('lineHeight', Number(event.target.value))} className="editor-range" />
+                  </div>
                 </>
               ) : null}
 
@@ -911,6 +1085,46 @@ export default function DesignEditor({ template, product, onClose, onContinue }:
                 </div>
               ) : null}
 
+              {active.type === 'rect' ? (
+                <div>
+                  <label className="editor-field-label" htmlFor="editor-radius">Corner radius <span>{Math.round(Number(active.get('rx')) || 0)}</span></label>
+                  <input id="editor-radius" type="range" min={0} max={80} value={Number(active.get('rx')) || 0} onChange={(event) => { updateActive('rx', Number(event.target.value)); updateActive('ry', Number(event.target.value)); }} className="editor-range" />
+                </div>
+              ) : null}
+
+              <div>
+                <label className="editor-field-label" htmlFor="editor-opacity">Opacity <span>{Math.round((active.opacity ?? 1) * 100)}%</span></label>
+                <input id="editor-opacity" type="range" min={5} max={100} value={Math.round((active.opacity ?? 1) * 100)} onChange={(event) => updateActive('opacity', Number(event.target.value) / 100)} className="editor-range" />
+              </div>
+
+              <div>
+                <p className="editor-field-label">Arrange</p>
+                <div className="flex gap-2">
+                  <IconButton label="Bring to front" onClick={() => arrange('front')}><ArrowUpToLine size={15} /></IconButton>
+                  <IconButton label="Bring forward" onClick={() => arrange('forward')}><ChevronUp size={15} /></IconButton>
+                  <IconButton label="Send backward" onClick={() => arrange('backward')}><ChevronDown size={15} /></IconButton>
+                  <IconButton label="Send to back" onClick={() => arrange('back')}><ArrowDownToLine size={15} /></IconButton>
+                </div>
+              </div>
+
+              <div>
+                <p className="editor-field-label">Align to page</p>
+                <div className="grid grid-cols-6 gap-1.5">
+                  <IconButton label="Align left edge" onClick={() => alignToPage('left')}><AlignStartVertical size={14} /></IconButton>
+                  <IconButton label="Centre horizontally" onClick={() => alignToPage('center')}><AlignCenterVertical size={14} /></IconButton>
+                  <IconButton label="Align right edge" onClick={() => alignToPage('right')}><AlignEndVertical size={14} /></IconButton>
+                  <IconButton label="Align top edge" onClick={() => alignToPage('top')}><AlignStartHorizontal size={14} /></IconButton>
+                  <IconButton label="Centre vertically" onClick={() => alignToPage('middle')}><AlignCenterHorizontal size={14} /></IconButton>
+                  <IconButton label="Align bottom edge" onClick={() => alignToPage('bottom')}><AlignEndHorizontal size={14} /></IconButton>
+                </div>
+              </div>
+
+              <div className="flex gap-2">
+                <button type="button" onClick={() => void duplicateSelected()} className="editor-footer-button flex-1 justify-center"><Copy size={14} /> Duplicate</button>
+                <IconButton label="Flip horizontally" onClick={() => updateActive('flipX', !active.flipX)}><FlipHorizontal2 size={15} /></IconButton>
+                <button type="button" onClick={toggleShadow} className="editor-footer-button justify-center">Shadow</button>
+              </div>
+
               <button type="button" onClick={deleteSelected} className="editor-delete-button">
                 <Trash2 size={15} /> Remove selected element
               </button>
@@ -937,7 +1151,7 @@ export default function DesignEditor({ template, product, onClose, onContinue }:
           </div>
         </div>
         <div className="flex items-center gap-2">
-          <button type="button" onClick={downloadPreview} title="Download a preview image" aria-label="Download a preview image" className="editor-footer-button"><Download size={15} /> <span className="hidden sm:inline">Preview</span></button>
+          <button type="button" onClick={() => downloadPreview()} title="Download a preview image" aria-label="Download a preview image" className="editor-footer-button"><Download size={15} /> <span className="hidden sm:inline">Preview</span></button>
           <button type="button" onClick={() => void saveDesign()} disabled={saving} title="Save your design" aria-label="Save your design" className="editor-footer-button disabled:cursor-not-allowed disabled:opacity-60"><Save size={15} /> <span className="hidden sm:inline">{saving ? 'Saving…' : 'Save Design'}</span><span className="sm:hidden">Save</span></button>
           <button type="button" onClick={() => void continueToEnquiry()} title="Continue to your WhatsApp enquiry" aria-label="Continue to your WhatsApp enquiry" className="editor-send-button"><Send size={15} /> <span className="hidden sm:inline">Continue to enquiry</span><span className="sm:hidden">Next</span></button>
         </div>

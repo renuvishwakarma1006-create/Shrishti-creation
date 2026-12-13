@@ -25,6 +25,7 @@ const TermsPage = lazy(() => import('@/pages/InfoPages').then((m) => ({ default:
 const EditorPage = lazy(() => import('@/pages/EditorPage'));
 const EnquiryPage = lazy(() => import('@/pages/EnquiryPage'));
 const PreviewPage = lazy(() => import('@/pages/PreviewPage'));
+const VideoStudioPage = lazy(() => import('@/pages/VideoStudioPage'));
 const AdminPage = lazy(() => import('@/pages/AdminPage'));
 const LoginPage = lazy(() => import('@/pages/AuthPages').then((m) => ({ default: m.LoginPage })));
 const SignupPage = lazy(() => import('@/pages/AuthPages').then((m) => ({ default: m.SignupPage })));
@@ -46,6 +47,13 @@ function Routes() {
     return (
       <Suspense fallback={<RouteFallback />}>
         <EditorPage templateId={child ?? ''} />
+      </Suspense>
+    );
+  }
+  if (root === 'video-studio') {
+    return (
+      <Suspense fallback={<RouteFallback />}>
+        <VideoStudioPage />
       </Suspense>
     );
   }
@@ -204,8 +212,8 @@ function RouteSeo() {
       : { title: 'Template not found', description: 'This template is not available.', noindex: true };
   } else if (root === 'login' || root === 'signup' || root === 'forgot-password' || root === 'reset-password' || root === 'account') {
     seo = { title: root === 'login' ? 'Log in' : root === 'signup' ? 'Create an account' : 'Your account', description: 'Customer account for Shrishti Creation Point.', noindex: true };
-  } else if (root === 'preview' || root === 'enquiry' || root === 'editor' || root === 'admin') {
-    seo = { title: root === 'admin' ? 'Studio' : 'Your design', description: 'Private design page.', noindex: true };
+  } else if (root === 'preview' || root === 'enquiry' || root === 'editor' || root === 'admin' || root === 'video-studio') {
+    seo = { title: root === 'admin' ? 'Studio' : root === 'video-studio' ? 'Video studio' : 'Your design', description: 'Private design page.', noindex: true };
   } else if (root && STATIC_SEO[root] && !child) {
     seo = { ...STATIC_SEO[root], path };
   } else {

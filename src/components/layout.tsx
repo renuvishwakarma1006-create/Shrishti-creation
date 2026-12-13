@@ -1,6 +1,6 @@
 import { useAuth } from '@/lib/auth';
 import { useEffect, useState, type ReactNode } from 'react';
-import { ArrowUpRight, Home, Images, Info, Instagram, Layers, Mail, MapPin, Menu, MessageCircle, PenTool, Phone, Sparkles, UserRound, X } from 'lucide-react';
+import { ArrowUpRight, Film, Home, Images, Info, Instagram, Layers, Mail, MapPin, Menu, MessageCircle, PenTool, Phone, Sparkles, UserRound, X } from 'lucide-react';
 import { Link, useRouter } from '@/lib/router';
 import { useCatalog } from '@/lib/store';
 import { navigation } from '@/data/site';
@@ -15,6 +15,7 @@ const navIcons: Record<string, typeof Home> = {
   '/products': Layers,
   '/categories': Sparkles,
   '/templates': PenTool,
+  '/video-studio': Film,
   '/portfolio': Images,
   '/about': Info,
   '/contact': Phone,

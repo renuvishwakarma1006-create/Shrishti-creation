@@ -25,6 +25,7 @@ export const navigation = [
   { label: 'All products', to: '/products' },
   { label: 'Categories', to: '/categories' },
   { label: 'Templates', to: '/templates' },
+  { label: 'Video studio', to: '/video-studio' },
   { label: 'Portfolio', to: '/portfolio' },
   { label: 'About', to: '/about' },
   { label: 'Contact', to: '/contact' },
