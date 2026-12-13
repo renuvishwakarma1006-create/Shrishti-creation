@@ -64,3 +64,12 @@ Redesigned to the owner's reference: dark glass layout, media bin with thumbnail
 - Landing page now has a Create hub right under the hero: tabs for Design studio (8 blank canvases: invitation, poster A4, flyer A5, visiting card, banner, Instagram post, story, YouTube thumbnail; plus templates) and Video studio (4 formats, 8 template shortcuts, 19 templates in total). Blank canvases are generated in code (`src/data/blankTemplates.ts`); a saved blank design records the blank id as its template. NOT yet tested against the live save function: do that before go-live.
 - Depth motion: cards tilt toward the pointer and hero layers drift with it (one delegated listener, off for touch and reduced-motion). Headlines have layered-shadow depth only, with no extra layout cost.
 - Hero buttons: Start Designing scrolls to the hub; Make a video opens the video studio.
+
+## Built-in content for both editors (no uploads needed)
+
+- **Graphics library** (`src/data/graphics.ts`): 32 original, code-drawn, recolourable graphics (florals, celebration, decor, icons, shapes). No licence needed.
+- **Design studio**: new **Designs** tab with 28 ready-made templates (wedding/birthday/festival/business/social/offer; invitations, posters, flyers, visiting cards, Instagram posts, stories, YouTube thumbnails, banners) in `src/data/designLibrary.ts`; new **Graphics** tab. Same-size templates replace the page in place (Undo works); other sizes open in a new canvas. Graphics recolour from the properties panel.
+- **Video studio**: 11 more templates (30 total, new Offer category) and a **Stickers** tab: the same graphics as animated overlays (pop / float) with colour, size, timing and position controls; included in export.
+- Verified: typecheck, lint (0 errors), headless render of all 28 designs, sticker overlay renders, regression suites 27/27 and 35/35. Not yet tested: export with a sticker, live save of a library design.
+- No stock photo library: licensing/cost needs an owner decision.
+- Dev branch only; not merged to main.

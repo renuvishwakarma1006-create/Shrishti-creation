@@ -4,6 +4,7 @@ import {
   Rewind, FastForward, Scissors, Search, Trash2, Type, Undo2, Unlock, Volume2, VolumeX, X, Square,
 } from 'lucide-react';
 import { useRouter } from '@/lib/router';
+import { GRAPHICS, graphicDataUrl } from '@/data/graphics';
 import { CATEGORIES, VIDEO_TEMPLATES, type Category, type Decor, type VideoTemplate } from '@/lib/videoTemplates';
 
 /**
@@ -48,7 +49,21 @@ type Overlay = {
   style: 'bold' | 'outline' | 'box';
   font: 'sans' | 'serif';
   anim: 'fade' | 'slideUp' | 'zoom' | 'type' | 'none';
+  /** Built-in sticker (src/data/graphics.ts); when set, drawn instead of text. */
+  graphic?: string;
 };
+
+const graphicImages = new Map<string, HTMLImageElement>();
+function graphicImage(id: string, colour: string, onLoad: () => void): HTMLImageElement | null {
+  const key = `${id}|${colour}`;
+  const cached = graphicImages.get(key);
+  if (cached) return cached.complete && cached.naturalWidth ? cached : null;
+  const img = new Image();
+  img.onload = onLoad;
+  img.src = graphicDataUrl(id, colour);
+  graphicImages.set(key, img);
+  return null;
+}
 
 type BinItem = { id: string; kind: 'video' | 'image'; name: string; url: string; duration: number; thumb: string; peaks: number[] };
 type TrackId = 'text' | 'video' | 'music';
@@ -202,9 +217,10 @@ export default function VideoStudioPage() {
   });
   const [clips, setClips] = useState<Clip[]>([]);
   const [overlays, setOverlays] = useState<Overlay[]>([]);
+  const [imgTick, setImgTick] = useState(0);
   const [bin, setBin] = useState<BinItem[]>([]);
   const [binQuery, setBinQuery] = useState('');
-  const [sideTab, setSideTab] = useState<'media' | 'templates'>('templates');
+  const [sideTab, setSideTab] = useState<'media' | 'templates' | 'stickers'>('templates');
   const [category, setCategory] = useState<Category | 'All'>('All');
   const [pendingTemplate, setPendingTemplate] = useState<VideoTemplate | null>(null);
   const [selected, setSelected] = useState<{ type: 'clip' | 'text'; id: string } | null>(null);
@@ -383,6 +399,18 @@ export default function VideoStudioPage() {
       const fadeOut = Math.min(1, (overlay.length - age) / 0.25);
       const fadeIn = overlay.anim === 'none' ? 1 : Math.min(1, age / 0.3);
       const size = Math.round((overlay.size / 100) * width);
+      if (overlay.graphic) {
+        const img = graphicImage(overlay.graphic, overlay.color, () => setImgTick((n) => n + 1));
+        if (!img) return;
+        const pop = overlay.anim === 'zoom' ? 0.5 + 0.5 * ease(age / 0.5) : 1;
+        const bob = overlay.anim === 'slideUp' ? Math.sin(age * 2.2) * size * 0.06 : 0;
+        const side = size * 2.4 * pop;
+        ctx.save();
+        ctx.globalAlpha = Math.max(0, Math.min(fadeIn, fadeOut));
+        ctx.drawImage(img, width / 2 - side / 2, overlay.y * height - side / 2 + bob, side, side);
+        ctx.restore();
+        return;
+      }
       const family = overlay.font === 'serif' ? '"DM Serif Display", Georgia, serif' : 'DM Sans, Arial, sans-serif';
       let text = overlay.text;
       if (overlay.anim === 'type') text = text.slice(0, Math.max(0, Math.floor(age / 0.06)));
@@ -421,7 +449,7 @@ export default function VideoStudioPage() {
 
   useEffect(() => {
     draw(time);
-  }, [draw, time, clips, overlays, aspect, hidden]);
+  }, [draw, time, clips, overlays, aspect, hidden, imgTick]);
 
   /* ---------------------------------------------------------- playback */
 
@@ -675,6 +703,15 @@ export default function VideoStudioPage() {
     setTab('edit');
   };
 
+  const addSticker = (graphic: string, label: string) => {
+    if (!guard('text')) return;
+    pushHistory(true);
+    const id = uid();
+    setOverlays((list) => [...list, { id, text: label, graphic, at: Math.min(timeRef.current, Math.max(0, live.current.total - 0.5)), length: Math.min(4, Math.max(1, live.current.total || 4)), size: 14, color: '#ffd23f', y: 0.5, style: 'bold', font: 'sans', anim: 'zoom' }]);
+    setSelected({ type: 'text', id });
+    setTab('edit');
+  };
+
   const [captionText, setCaptionText] = useState('');
   const addCaptions = () => {
     if (!guard('text')) return;
@@ -867,10 +904,17 @@ export default function VideoStudioPage() {
         {/* ------------------------------------------------ side panel: templates + media */}
         <aside className={`${glass} flex min-h-[260px] flex-col p-3 lg:overflow-hidden`}>
           <h2 className="font-display text-lg font-semibold"><Film size={15} className="mr-1.5 inline text-[#a78bfa]" />Video studio</h2>
-          <div className="mt-3 grid grid-cols-2 gap-1 rounded-xl bg-black/30 p-1 text-[11px] font-bold">
-            {(['templates', 'media'] as const).map((id) => <button key={id} type="button" onClick={() => setSideTab(id)} className={`rounded-lg px-1 py-2 capitalize ${sideTab === id ? 'bg-white/12 text-white' : 'text-white/45 hover:text-white'}`}>{id === 'media' ? `Media${bin.length ? ` (${bin.length})` : ''}` : 'Templates'}</button>)}
+          <div className="mt-3 grid grid-cols-3 gap-1 rounded-xl bg-black/30 p-1 text-[11px] font-bold">
+            {(['templates', 'stickers', 'media'] as const).map((id) => <button key={id} type="button" onClick={() => setSideTab(id)} className={`rounded-lg px-1 py-2 capitalize ${sideTab === id ? 'bg-white/12 text-white' : 'text-white/45 hover:text-white'}`}>{id === 'media' ? `Media${bin.length ? ` (${bin.length})` : ''}` : id === 'stickers' ? 'Stickers' : 'Templates'}</button>)}
           </div>
 
+          {sideTab === 'stickers' ? (
+            <div className="p-3" data-testid="video-stickers">
+              <p className="mb-2 text-[11px] text-white/50">Built-in graphics — click to add on top of your video. Recolour and resize on the right.</p>
+              <div className="grid grid-cols-4 gap-1.5">{GRAPHICS.map((g) => (
+                <button key={g.id} type="button" title={g.label} aria-label={`Add ${g.label}`} onClick={() => addSticker(g.id, g.label)} className="flex aspect-square shrink-0 items-center justify-center rounded-lg border border-white/10 bg-white/5 p-1.5 transition hover:border-[#a78bfa] hover:bg-white/10"><img src={graphicDataUrl(g.id, '#ffd23f')} alt="" className="h-full w-full" /></button>))}</div>
+            </div>
+          ) : null}
           {sideTab === 'templates' ? (
             <div className="mt-3 flex min-h-0 flex-1 flex-col" data-testid="video-templates">
               <div className="flex flex-wrap gap-1.5">
@@ -1059,7 +1103,7 @@ export default function VideoStudioPage() {
             <div className="space-y-1.5">
               <div className="relative rounded-xl bg-white/[0.03]" style={{ height: textTrackHeight }}>
                 {overlays.map((overlay) => (
-                  <button key={overlay.id} type="button" onClick={() => { setSelected({ type: 'text', id: overlay.id }); setTab('edit'); }} style={{ left: overlay.at * pxPerSecond, width: Math.max(34, overlay.length * pxPerSecond), top: 6 + (lanes.map.get(overlay.id) ?? 0) * 28 }} className={`absolute flex h-6 items-center gap-1 truncate rounded-lg border px-2 text-left text-[10px] font-semibold ${hidden.text ? 'opacity-40' : ''} ${selected?.type === 'text' && selected.id === overlay.id ? 'border-white bg-[#a78bfa]/35' : 'border-white/15 bg-white/10'}`}><Type size={11} className="shrink-0" /><span className="truncate">{overlay.text.split('\n')[0]}</span></button>
+                  <button key={overlay.id} type="button" onClick={() => { setSelected({ type: 'text', id: overlay.id }); setTab('edit'); }} style={{ left: overlay.at * pxPerSecond, width: Math.max(34, overlay.length * pxPerSecond), top: 6 + (lanes.map.get(overlay.id) ?? 0) * 28 }} className={`absolute flex h-6 items-center gap-1 truncate rounded-lg border px-2 text-left text-[10px] font-semibold ${hidden.text ? 'opacity-40' : ''} ${selected?.type === 'text' && selected.id === overlay.id ? 'border-white bg-[#a78bfa]/35' : 'border-white/15 bg-white/10'}`}><Type size={11} className="shrink-0" /><span className="truncate">{overlay.graphic ? `Sticker · ${overlay.text}` : overlay.text.split('\n')[0]}</span></button>
                 ))}
               </div>
               <div className="flex h-12 gap-0.5 rounded-xl bg-white/[0.03]" role="list">

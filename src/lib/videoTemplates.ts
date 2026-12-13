@@ -1,8 +1,8 @@
 /** Ready-made video starting points. Text is placeholder wording the customer replaces: no business facts are invented. */
 
 export type Decor = 'none' | 'frame' | 'circles' | 'confetti' | 'rays' | 'stripes' | 'sparkles';
-export type Category = 'Wedding' | 'Birthday' | 'Business' | 'Festival' | 'Social';
-export const CATEGORIES: Category[] = ['Wedding', 'Birthday', 'Business', 'Festival', 'Social'];
+export type Category = 'Wedding' | 'Birthday' | 'Business' | 'Festival' | 'Social' | 'Offer';
+export const CATEGORIES: Category[] = ['Wedding', 'Birthday', 'Business', 'Festival', 'Social', 'Offer'];
 
 type Anim = 'fade' | 'slideUp' | 'zoom' | 'type' | 'none';
 type Line = { text: string; y: number; size: number; color: string; font: 'sans' | 'serif'; anim: Anim; style: 'bold' | 'outline' | 'box'; delay?: number };
@@ -157,5 +157,90 @@ export const VIDEO_TEMPLATES: VideoTemplate[] = [
   {
     id: 'thanks', name: 'Thank you', blurb: 'Gratitude close, one slide', category: 'Social', swatch: ['#e42b52', '#ffaf70'],
     slides: [{ length: 4, bg1: '#e42b52', bg2: '#ffaf70', decor: 'circles', accent: 'rgba(255,255,255,0.22)', texts: [L('Thank you', 0.45, 13, '#ffffff', 'serif', 'zoom'), L('Follow us for more', 0.6, 5, '#ffffff', 'sans', 'fade', 0.6)] }],
+  },
+  {
+    id: 'anniversary', name: 'Anniversary celebration', blurb: 'Rose gold, three slides', category: 'Wedding', swatch: ['#f6d6d0', '#b76e79'],
+    slides: [
+      { length: 4, bg1: '#fbe9e4', bg2: '#f0c4c0', decor: 'sparkles', accent: '#b76e79', texts: [L('Happy Anniversary', 0.45, 9, '#7a2e3a', 'serif', 'zoom')] },
+      { length: 5, bg1: '#b76e79', bg2: '#7a2e3a', decor: 'circles', accent: 'rgba(255,255,255,0.2)', texts: [L('Name & Name', 0.42, 10, '#ffffff', 'serif', 'slideUp'), L('25 years of love', 0.56, 6, '#ffe3de', 'sans', 'fade', 0.6)] },
+      { length: 4, bg1: '#fbe9e4', bg2: '#f0c4c0', decor: 'frame', accent: '#b76e79', texts: [L('Join us for dinner\nDATE · VENUE', 0.5, 6.5, '#7a2e3a', 'serif', 'type')] },
+    ],
+  },
+  {
+    id: 'haldi', name: 'Haldi & mehndi invite', blurb: 'Sunny yellow and green, three slides', category: 'Wedding', swatch: ['#ffd23f', '#2e9e5b'],
+    slides: [
+      { length: 4, bg1: '#ffd23f', bg2: '#ff9f1c', decor: 'confetti', texts: [L('Haldi Ceremony', 0.45, 11, '#3d2a00', 'serif', 'zoom')] },
+      { length: 4, bg1: '#2e9e5b', bg2: '#0f5c33', decor: 'circles', accent: 'rgba(255,255,255,0.18)', texts: [L('Mehndi Night', 0.45, 11, '#ffffff', 'serif', 'zoom')] },
+      { length: 5, bg1: '#fff4cc', bg2: '#ffd23f', decor: 'frame', accent: '#2e9e5b', texts: [L('DATE · TIME', 0.42, 8, '#3d2a00', 'sans', 'slideUp'), L('Venue, City', 0.56, 6.5, '#3d2a00', 'serif', 'fade', 0.5)] },
+    ],
+  },
+  {
+    id: 'housewarming', name: 'Housewarming invite', blurb: 'Warm welcome, three slides', category: 'Festival', swatch: ['#fff1d6', '#e08a3c'],
+    slides: [
+      { length: 4, bg1: '#fff1d6', bg2: '#ffd9a0', decor: 'frame', accent: '#c46a1a', texts: [L('Griha Pravesh', 0.45, 10, '#7a3a08', 'serif', 'zoom')] },
+      { length: 5, bg1: '#e08a3c', bg2: '#a64b0a', decor: 'rays', accent: 'rgba(255,255,255,0.14)', texts: [L('Join us at our\nnew home', 0.46, 8, '#ffffff', 'serif', 'slideUp')] },
+      { length: 4, bg1: '#fff1d6', bg2: '#ffd9a0', decor: 'sparkles', accent: '#c46a1a', texts: [L('DATE · TIME\nAddress, City', 0.5, 7, '#7a3a08', 'sans', 'fade')] },
+    ],
+  },
+  {
+    id: 'birthday-gold', name: 'Golden birthday', blurb: 'Black and gold, three slides', category: 'Birthday', swatch: ['#0d0d0d', '#e6c27a'],
+    slides: [
+      { length: 4, bg1: '#0d0d0d', bg2: '#2b2412', decor: 'sparkles', accent: gold, texts: [L("It's party time", 0.45, 8, gold, 'serif', 'fade')] },
+      { length: 5, bg1: '#2b2412', bg2: '#0d0d0d', decor: 'rays', accent: 'rgba(230,194,122,0.15)', texts: [L('30', 0.42, 34, gold, 'serif', 'zoom'), L("Name's Birthday", 0.64, 8, '#ffffff', 'serif', 'slideUp', 0.5)] },
+      { length: 4, bg1: '#0d0d0d', bg2: '#2b2412', decor: 'frame', accent: gold, texts: [L('DATE · TIME · VENUE', 0.5, 6, gold, 'sans', 'fade')] },
+    ],
+  },
+  {
+    id: 'salon-offer', name: 'Salon & beauty offer', blurb: 'Soft pink promo, three slides', category: 'Offer', swatch: ['#ffe0e8', '#8a2a45'],
+    slides: [
+      { length: 3, bg1: '#ffe9ee', bg2: '#f9c6d2', decor: 'circles', accent: 'rgba(255,255,255,0.55)', texts: [L('Salon name', 0.45, 9, '#8a2a45', 'serif', 'zoom')] },
+      { length: 4, bg1: '#8a2a45', bg2: '#5a1228', decor: 'sparkles', accent: '#ffd0dc', texts: [L('30% OFF', 0.42, 20, '#ffffff', 'sans', 'zoom'), L('on all services', 0.6, 7, '#ffd0dc', 'serif', 'fade', 0.5)] },
+      { length: 4, bg1: '#ffe9ee', bg2: '#f9c6d2', decor: 'frame', accent: '#8a2a45', texts: [L('Book now\nPhone number', 0.5, 8, '#6e1d36', 'serif', 'slideUp')] },
+    ],
+  },
+  {
+    id: 'restaurant', name: 'Restaurant special', blurb: 'Dark and appetising, three slides', category: 'Offer', swatch: ['#1e2024', '#e42b52'],
+    slides: [
+      { length: 3, bg1: '#1e2024', bg2: '#3a1020', decor: 'circles', accent: 'rgba(228,43,82,0.35)', texts: [L("TODAY'S SPECIAL", 0.45, 7, '#ffaf70', 'sans', 'fade')] },
+      { length: 4, bg1: '#e42b52', bg2: '#8a0f2c', decor: 'rays', accent: 'rgba(255,255,255,0.14)', texts: [L('Dish name', 0.42, 13, '#ffffff', 'serif', 'zoom'), L('₹ 000', 0.6, 12, '#ffd23f', 'sans', 'slideUp', 0.5)] },
+      { length: 4, bg1: '#1e2024', bg2: '#3a1020', decor: 'stripes', accent: 'rgba(255,255,255,0.05)', texts: [L('Order now\nPhone number', 0.5, 8, '#ffffff', 'sans', 'fade')] },
+    ],
+  },
+  {
+    id: 'coaching', name: 'Admissions open', blurb: 'Navy and gold, three slides', category: 'Business', swatch: ['#16243f', '#e6c27a'],
+    slides: [
+      { length: 4, bg1: '#16243f', bg2: '#243a66', decor: 'sparkles', accent: gold, texts: [L('ADMISSIONS', 0.4, 12, '#ffffff', 'sans', 'slideUp'), L('OPEN', 0.54, 14, gold, 'sans', 'zoom', 0.4)] },
+      { length: 5, bg1: '#f6f1e7', bg2: '#ebe2cf', decor: 'frame', accent: '#16243f', texts: [L('Session 2026–27\nLimited seats', 0.46, 8, '#16243f', 'serif', 'type')] },
+      { length: 4, bg1: '#16243f', bg2: '#243a66', decor: 'stripes', accent: 'rgba(255,255,255,0.06)', texts: [L('Call: Phone number\nInstitute name', 0.5, 7, '#ffffff', 'sans', 'fade')] },
+    ],
+  },
+  {
+    id: 'hiring', name: "We're hiring", blurb: 'Bold recruitment post, two slides', category: 'Business', swatch: ['#7928ca', '#ff0080'],
+    slides: [
+      { length: 3, bg1: '#7928ca', bg2: '#ff0080', decor: 'rays', accent: 'rgba(255,255,255,0.14)', texts: [L("WE'RE\nHIRING", 0.45, 18, '#ffffff', 'sans', 'zoom')] },
+      { length: 4, bg1: '#1e2024', bg2: '#3a2a52', decor: 'circles', accent: 'rgba(255,0,128,0.25)', texts: [L('Role name · City', 0.42, 8, '#ffffff', 'serif', 'slideUp'), L('Send your CV: email', 0.58, 6, '#ffaf70', 'sans', 'fade', 0.5)] },
+    ],
+  },
+  {
+    id: 'event-announce', name: 'Event announcement', blurb: 'Coral and charcoal, three slides', category: 'Business', swatch: ['#e42b52', '#1e2024'],
+    slides: [
+      { length: 3, bg1: '#1e2024', bg2: '#2c2f36', decor: 'circles', accent: 'rgba(228,43,82,0.4)', texts: [L('YOU ARE INVITED', 0.45, 8, '#ffaf70', 'sans', 'fade')] },
+      { length: 4, bg1: '#e42b52', bg2: '#ffaf70', decor: 'confetti', texts: [L('Event name', 0.45, 13, '#ffffff', 'serif', 'zoom')] },
+      { length: 4, bg1: '#1e2024', bg2: '#2c2f36', decor: 'stripes', accent: 'rgba(255,255,255,0.05)', texts: [L('DATE · TIME', 0.42, 8, '#ffffff', 'sans', 'slideUp'), L('Venue, City', 0.56, 6, '#ffaf70', 'serif', 'fade', 0.5)] },
+    ],
+  },
+  {
+    id: 'festive-sale', name: 'Festive sale', blurb: 'Loud and bright, two slides', category: 'Offer', swatch: ['#ff3b30', '#ffcc00'],
+    slides: [
+      { length: 3, bg1: '#ff3b30', bg2: '#ff8a00', decor: 'rays', accent: 'rgba(255,255,255,0.18)', texts: [L('FESTIVE\nSALE', 0.45, 18, '#ffffff', 'sans', 'zoom')] },
+      { length: 4, bg1: '#ffcc00', bg2: '#ff8a00', decor: 'confetti', texts: [L('UP TO 50% OFF', 0.42, 11, '#1e2024', 'sans', 'slideUp'), L('Shop name · Address', 0.6, 5.5, '#1e2024', 'serif', 'fade', 0.5)] },
+    ],
+  },
+  {
+    id: 'exam-wishes', name: 'Best of luck', blurb: 'Encouraging card, two slides', category: 'Social', swatch: ['#2fb8ff', '#16243f'],
+    slides: [
+      { length: 3, bg1: '#16243f', bg2: '#2fb8ff', decor: 'sparkles', accent: '#ffffff', texts: [L('Best of luck!', 0.45, 12, '#ffffff', 'serif', 'zoom')] },
+      { length: 4, bg1: '#2fb8ff', bg2: '#16243f', decor: 'circles', accent: 'rgba(255,255,255,0.2)', texts: [L('Believe in yourself.\nYou’ve got this.', 0.48, 8, '#ffffff', 'serif', 'type')] },
+    ],
   },
 ];
