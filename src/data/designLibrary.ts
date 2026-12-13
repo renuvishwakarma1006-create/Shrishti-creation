@@ -327,6 +327,27 @@ export const DESIGN_LIBRARY: LibraryTemplate[] = [
     text('Title', 'Happy Festival', 80, 120, w - 160, 70, '#ffffff', { fontFamily: SERIF }),
     text('From', 'Warm wishes from Your name & family', 80, 220, w - 160, 20, '#ffffff', { fontWeight: 'bold' }),
   ]),
+  make('lib-wedding-shubh', 'Shubh Vivah with kalash', 'Wedding', 'blank-invitation', '#fff6e5', (w, h) => [
+    rect(0, 0, w, h, '#fff6e5', { fillTo: '#ffe2b0' }),
+    art('in-toran', w / 2 - 80, 10, 160, '#d9731a', { editable: false }),
+    art('in-jharokha', w / 2 - 65, 170, 130, '#b42a3c', { editable: false, opacity: 0.16 }),
+    art('in-kalash', w / 2 - 50, 185, 100, '#b42a3c'),
+    art('in-swastik', 70, 215, 56, '#d9731a'), art('in-swastik', w - 126, 215, 56, '#d9731a'),
+    text('Blessing', '॥ शुभ विवाह ॥', 40, 305, w - 80, 26, '#b42a3c', { fontFamily: SERIF }),
+    text('Names', 'Bride\n&\nGroom', 40, 350, w - 80, 42, '#4a0b1e', { fontFamily: SERIF, lineHeight: 1.1 }),
+    art('in-paisley', 40, h - 120, 70, '#d9731a', { editable: false }), art('in-paisley', w - 110, h - 120, 70, '#d9731a', { editable: false, angle: 0 }),
+    text('Details', 'DD · MM · YYYY\nVenue, City', 100, h - 105, w - 200, 15, '#4a0b1e', { lineHeight: 1.6, fontWeight: 'bold' }),
+  ]),
+  make('lib-mandap-royal', 'Mandap & peacock invitation', 'Wedding', 'blank-invitation', '#13294b', (w, h) => [
+    rect(0, 0, w, h, '#13294b', { fillTo: '#0b1a33' }),
+    rect(20, 20, w - 40, h - 40, 'rgba(0,0,0,0)', { stroke: '#e6c27a', strokeWidth: 1.5 }),
+    art('in-peacock', 30, 40, 110, '#e6c27a', { editable: false }), art('in-peacock', w - 140, 40, 110, '#e6c27a', { editable: false }),
+    art('in-mandap', w / 2 - 55, 70, 110, '#e6c27a'),
+    text('Lead', 'WITH THE BLESSINGS OF', 40, 200, w - 80, 11, '#cdd6ee', { charSpacing: 300 }),
+    text('Names', 'Bride & Groom', 40, 230, w - 80, 46, '#fff5e0', { fontFamily: SERIF }),
+    art('in-garland', w / 2 - 90, 250, 180, '#ffb703', { editable: false }),
+    text('Details', 'DATE · TIME\nVenue, City', 40, 440, w - 80, 16, '#e6c27a', { lineHeight: 1.7, fontWeight: 'bold', charSpacing: 80 }),
+  ]),
   /* ------------------------------------------------------------ certificates 700x495 */
   make('lib-cert-appreciation', 'Certificate of appreciation', 'Certificate', 'blank-certificate', '#fffdf7', (w, h) => [
     rect(0, 0, w, h, '#fffdf7'),

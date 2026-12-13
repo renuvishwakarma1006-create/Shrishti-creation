@@ -218,6 +218,7 @@ export default function VideoStudioPage() {
   const [clips, setClips] = useState<Clip[]>([]);
   const [overlays, setOverlays] = useState<Overlay[]>([]);
   const [imgTick, setImgTick] = useState(0);
+  const [stickerCat, setStickerCat] = useState('All');
   const [bin, setBin] = useState<BinItem[]>([]);
   const [binQuery, setBinQuery] = useState('');
   const [sideTab, setSideTab] = useState<'media' | 'templates' | 'stickers'>('templates');
@@ -912,7 +913,8 @@ export default function VideoStudioPage() {
           {sideTab === 'stickers' ? (
             <div className="p-3" data-testid="video-stickers">
               <p className="mb-2 text-[11px] text-white/50">Built-in graphics — click to add on top of your video. Recolour and resize on the right.</p>
-              <div className="grid grid-cols-4 gap-1.5">{GRAPHICS.map((g) => (
+              <div className="mb-2 flex flex-wrap gap-1">{['All', ...Array.from(new Set(GRAPHICS.map((g) => g.category)))].map((c) => <button key={c} type="button" onClick={() => setStickerCat(c)} className={`rounded-full border px-2 py-0.5 text-[10px] font-bold ${stickerCat === c ? 'border-[#3b8cff] bg-[#3b8cff]/20 text-[#cfe2ff]' : 'border-white/10 text-white/50'}`}>{c}</button>)}</div>
+              <div className="grid grid-cols-4 gap-1.5">{GRAPHICS.filter((g) => stickerCat === 'All' || g.category === stickerCat).map((g) => (
                 <button key={g.id} type="button" title={g.label} aria-label={`Add ${g.label}`} onClick={() => addSticker(g.id, g.label)} className="flex aspect-square shrink-0 items-center justify-center rounded-lg border border-white/10 bg-white/5 p-1.5 transition hover:border-[#3b8cff] hover:bg-white/10"><img src={graphicDataUrl(g.id, '#ffd23f')} alt="" className="h-full w-full" /></button>))}</div>
             </div>
           ) : null}

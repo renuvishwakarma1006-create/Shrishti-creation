@@ -90,3 +90,6 @@ Search, Design/Video filter, 'Explore by type' tiles, category chips, favourites
 
 ## Demo build
 VITE_DEMO=1 keeps the address in memory (src/lib/router.tsx) so the app can run inside an embedded page; used for the Claude artifact demo. Production behaviour unchanged.
+
+## Indian wedding graphics
+14 original Indian wedding/festival graphics (kalash, mandap, paisley, toran, rangoli, swastik, peacock, elephant, bangles, mehndi motif, marigold garland, jhumka, jharokha arch, bindi) in a new 'Indian wedding' category. Design studio Graphics tab and Video studio Stickers tab now have category chips; design studio also has search. Two new wedding templates use them (48 designs). Art is simplified/original; elephant and peacock are stylised, not illustrations by a traditional artist.

@@ -296,6 +296,8 @@ export default function DesignEditor({ template, product, onClose, onContinue }:
   const [showKeys, setShowKeys] = useState(false);
   const [leftTab, setLeftTab] = useState<'templates' | 'elements' | 'graphics' | 'text' | 'uploads' | 'layers' | 'page'>('elements');
   const [libCategory, setLibCategory] = useState<LibraryCategory | 'All'>('All');
+  const [gfxCat, setGfxCat] = useState<string>('All');
+  const [gfxTerm, setGfxTerm] = useState('');
   const { navigate } = useRouter();
   const pagesRef = useRef<string[]>([]);
   const pageIndexRef = useRef(0);
@@ -1250,7 +1252,9 @@ export default function DesignEditor({ template, product, onClose, onContinue }:
               </button>))}</div>
             <p className="mt-3 text-[10px] leading-4 text-[#1e2024]/45">Same size as your page: replaces it here (Undo brings it back). Other size: opens in a new canvas. Everything is editable — nothing to upload.</p></>) : null}
           {leftTab === 'graphics' ? (<><div className="editor-panel-heading"><span>Graphics</span></div>
-            <div className="grid grid-cols-4 gap-1.5" data-testid="graphics-grid">{GRAPHICS.map((g) => (
+            <input value={gfxTerm} onChange={(e) => setGfxTerm(e.target.value)} placeholder="Search: kalash, peacock, heart…" aria-label="Search graphics" className="mb-2 w-full rounded-lg border border-[#1e2024]/10 bg-white px-3 py-2 text-xs outline-none focus:border-[#e42b52]" />
+            <div className="mb-2 flex flex-wrap gap-1">{['All', ...Array.from(new Set(GRAPHICS.map((g) => g.category)))].map((c) => <button key={c} type="button" onClick={() => setGfxCat(c)} className={`rounded-full px-2.5 py-1 text-[10px] font-bold ${gfxCat === c ? 'bg-[#e42b52] text-white' : 'bg-[#1e2024]/5 text-[#1e2024]/70'}`}>{c}</button>)}</div>
+            <div className="grid grid-cols-4 gap-1.5" data-testid="graphics-grid">{GRAPHICS.filter((g) => (gfxCat === 'All' || g.category === gfxCat) && (!gfxTerm || `${g.label} ${g.category}`.toLowerCase().includes(gfxTerm.toLowerCase()))).map((g) => (
               <button key={g.id} type="button" onClick={() => void addGraphic(g.id)} title={g.label} aria-label={`Add ${g.label}`} className="flex aspect-square shrink-0 items-center justify-center rounded-lg border border-[#1e2024]/10 bg-white p-1.5 transition hover:border-[#e42b52]"><img src={graphicDataUrl(g.id, '#e42b52')} alt="" className="h-full w-full" /></button>))}</div>
             <p className="mt-3 text-[10px] leading-4 text-[#1e2024]/45">Click to add, then recolour from the properties panel.</p></>) : null}
           {leftTab === 'elements' ? (<><div className="editor-panel-heading"><span>Shapes</span></div><div className="editor-tool-grid">
