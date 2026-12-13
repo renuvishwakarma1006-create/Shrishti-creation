@@ -17,7 +17,6 @@ export const PALETTES: Palette[] = [
 
 export type Backdrop = { id: string; label: string; render: (w: number, h: number, p: Palette) => string };
 const f = (n: number) => Number(n.toFixed(1));
-const rad = (d: number) => (d * Math.PI) / 180;
 
 const petalRing = (cx: number, cy: number, n: number, rx: number, ry: number, off: number, fill: string, opacity = 1, startAngle = 0) =>
   Array.from({ length: n }, (_, i) => `<ellipse cx="${f(cx)}" cy="${f(cy - off)}" rx="${f(rx)}" ry="${f(ry)}" fill="${fill}" opacity="${opacity}" transform="rotate(${f(startAngle + (360 / n) * i)} ${f(cx)} ${f(cy)})"/>`).join('');
