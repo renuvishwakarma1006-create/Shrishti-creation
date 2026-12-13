@@ -109,7 +109,7 @@ function Slider({ label, value, min, max, step = 1, unit = '', onChange }: { lab
   return (
     <div className="mt-3">
       <div className="mb-1 flex justify-between text-[10px] font-bold uppercase tracking-[0.14em] text-white/45"><span>{label}</span><span>{Number.isInteger(value) ? value : value.toFixed(1)}{unit}</span></div>
-      <input type="range" aria-label={label} min={min} max={max} step={step} value={value} onChange={(e) => onChange(Number(e.target.value))} className="w-full accent-[#ff7a90]" />
+      <input type="range" aria-label={label} min={min} max={max} step={step} value={value} onChange={(e) => onChange(Number(e.target.value))} className="w-full accent-[#a78bfa]" />
     </div>
   );
 }
@@ -688,8 +688,8 @@ export default function VideoStudioPage() {
   /* ---------------------------------------------------------- ui */
 
   const glass = 'rounded-2xl border border-white/[0.07] bg-white/[0.04] backdrop-blur';
-  const button = 'inline-flex items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/[0.05] px-3 py-2 text-xs font-bold text-white/80 transition hover:border-[#ff7a90] hover:text-white disabled:opacity-40';
-  const on = '!border-[#ff7a90] !bg-[#ff7a90]/15 !text-[#ffb3c0]';
+  const button = 'inline-flex items-center justify-center gap-2 rounded-xl border border-white/10 bg-white/[0.05] px-3 py-2 text-xs font-bold text-white/80 transition hover:border-[#a78bfa] hover:text-white disabled:opacity-40';
+  const on = '!border-[#a78bfa] !bg-[#a78bfa]/15 !text-[#ddd6fe]';
   const pxPerSecond = Math.max(36, Math.min(110, 760 / Math.max(total, 1)));
   const timelineWidth = Math.max(total * pxPerSecond, 320);
   const filteredBin = bin.filter((b) => b.name.toLowerCase().includes(binQuery.toLowerCase()));
@@ -710,9 +710,9 @@ export default function VideoStudioPage() {
   const TrackHeader = ({ id, icon, height = 48 }: { id: TrackId; icon: ReactNode; height?: number }) => (
     <div style={{ height }} className="flex items-center gap-1.5 rounded-xl bg-white/[0.04] px-2 text-white/60">
       <span className="text-white/40">{icon}</span>
-      <button type="button" aria-label={`${locked[id] ? 'Unlock' : 'Lock'} ${id} track`} onClick={() => setLocked((s) => ({ ...s, [id]: !s[id] }))} className={locked[id] ? 'text-[#ff7a90]' : 'hover:text-white'}>{locked[id] ? <Lock size={13} /> : <Unlock size={13} />}</button>
-      {id !== 'text' ? <button type="button" aria-label={`${muted[id] ? 'Unmute' : 'Mute'} ${id} track`} onClick={() => setMuted((s) => ({ ...s, [id]: !s[id] }))} className={muted[id] ? 'text-[#ff7a90]' : 'hover:text-white'}>{muted[id] ? <VolumeX size={13} /> : <Volume2 size={13} />}</button> : null}
-      {id !== 'music' ? <button type="button" aria-label={`${hidden[id] ? 'Show' : 'Hide'} ${id} track`} onClick={() => setHidden((s) => ({ ...s, [id]: !s[id] }))} className={hidden[id] ? 'text-[#ff7a90]' : 'hover:text-white'}>{hidden[id] ? <EyeOff size={13} /> : <Eye size={13} />}</button> : null}
+      <button type="button" aria-label={`${locked[id] ? 'Unlock' : 'Lock'} ${id} track`} onClick={() => setLocked((s) => ({ ...s, [id]: !s[id] }))} className={locked[id] ? 'text-[#a78bfa]' : 'hover:text-white'}>{locked[id] ? <Lock size={13} /> : <Unlock size={13} />}</button>
+      {id !== 'text' ? <button type="button" aria-label={`${muted[id] ? 'Unmute' : 'Mute'} ${id} track`} onClick={() => setMuted((s) => ({ ...s, [id]: !s[id] }))} className={muted[id] ? 'text-[#a78bfa]' : 'hover:text-white'}>{muted[id] ? <VolumeX size={13} /> : <Volume2 size={13} />}</button> : null}
+      {id !== 'music' ? <button type="button" aria-label={`${hidden[id] ? 'Show' : 'Hide'} ${id} track`} onClick={() => setHidden((s) => ({ ...s, [id]: !s[id] }))} className={hidden[id] ? 'text-[#a78bfa]' : 'hover:text-white'}>{hidden[id] ? <EyeOff size={13} /> : <Eye size={13} />}</button> : null}
     </div>
   );
 
@@ -724,7 +724,7 @@ export default function VideoStudioPage() {
   ];
 
   return (
-    <div className="flex h-screen flex-col bg-[radial-gradient(ellipse_at_top,#2a1a28_0%,#14101a_45%,#0c0b10_100%)] text-white" data-testid="video-studio">
+    <div className="flex h-screen flex-col bg-[radial-gradient(ellipse_at_top,#241a4a_0%,#120e26_45%,#07060f_100%)] text-white" data-testid="video-studio">
       <header className={`${glass} m-3 mb-0 flex flex-wrap items-center justify-between gap-2 px-3 py-2.5`}>
         <div className="flex items-center gap-2">
           <button type="button" onClick={() => navigate('/')} className={button}><ArrowLeft size={15} /> Back</button>
@@ -742,14 +742,14 @@ export default function VideoStudioPage() {
             {(Object.keys(ASPECTS) as AspectId[]).map((id) => <option key={id} value={id}>{ASPECTS[id].label}</option>)}
           </select>
           {result ? <a href={result.url} download={`shrishti-video.${result.ext}`} className="inline-flex items-center gap-2 rounded-xl bg-[#63d39b] px-4 py-2 text-xs font-bold text-[#14151a]"><Download size={15} /> Download .{result.ext}</a> : null}
-          {exporting ? <button type="button" onClick={cancelExport} className={button}>Cancel export</button> : <button type="button" onClick={runExport} disabled={!clips.length} className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#e42b52] to-[#ff7a90] px-4 py-2 text-xs font-bold text-white disabled:opacity-40"><Film size={15} /> Export video</button>}
+          {exporting ? <button type="button" onClick={cancelExport} className={button}>Cancel export</button> : <button type="button" onClick={runExport} disabled={!clips.length} className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-[#6d28d9] to-[#a78bfa] px-4 py-2 text-xs font-bold text-white disabled:opacity-40"><Film size={15} /> Export video</button>}
         </div>
       </header>
 
       <div className="grid min-h-0 flex-1 grid-cols-1 gap-3 overflow-y-auto p-3 lg:grid-cols-[230px_minmax(0,1fr)_280px] lg:overflow-hidden">
         {/* ------------------------------------------------ media bin */}
         <aside className={`${glass} flex min-h-[200px] flex-col p-3 lg:overflow-hidden`}>
-          <h2 className="font-display text-lg font-semibold">Project media</h2>
+          <h2 className="font-display text-lg font-semibold"><Film size={15} className="mr-1.5 inline text-[#a78bfa]" />Video studio</h2><p className="text-[10px] text-white/40">Project media</p>
           <label className="mt-3 flex items-center gap-2 rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2 text-xs"><Search size={13} className="text-white/40" /><input value={binQuery} onChange={(e) => setBinQuery(e.target.value)} placeholder="Search" aria-label="Search media" className="w-full bg-transparent outline-none placeholder:text-white/30" /></label>
           <div className="mt-3 min-h-0 flex-1 space-y-2.5 overflow-y-auto pr-1" data-testid="media-bin">
             {filteredBin.map((item) => (
@@ -775,7 +775,7 @@ export default function VideoStudioPage() {
               <button type="button" onClick={() => seek(time - 5)} disabled={exporting} aria-label="Back 5 seconds" className="text-white/60 hover:text-white"><Rewind size={15} /></button>
               <button type="button" onClick={() => seek(time + 5)} disabled={exporting} aria-label="Forward 5 seconds" className="text-white/60 hover:text-white"><FastForward size={15} /></button>
               <span className="font-mono text-[11px] text-white/70">{fmt(time)}<span className="text-white/35"> / {fmt(total)}</span></span>
-              <input type="range" min={0} max={Math.max(total, 0.1)} step={0.05} value={time} onChange={(e) => seek(Number(e.target.value))} disabled={exporting} className="min-w-0 flex-1 accent-[#ff7a90]" aria-label="Playhead" />
+              <input type="range" min={0} max={Math.max(total, 0.1)} step={0.05} value={time} onChange={(e) => seek(Number(e.target.value))} disabled={exporting} className="min-w-0 flex-1 accent-[#a78bfa]" aria-label="Playhead" />
               <button type="button" onClick={() => void stageRef.current?.requestFullscreen?.()} aria-label="Full screen" className="text-white/60 hover:text-white"><Maximize2 size={15} /></button>
             </div>
           </div>
@@ -792,7 +792,7 @@ export default function VideoStudioPage() {
               <div className="rounded-xl bg-black/25 p-3">
                 <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-white/40">Music</p>
                 <p className="flex items-end justify-between font-display text-2xl"><span>Volume</span><span>{Math.round(musicVolume * 100)}%</span></p>
-                <input type="range" min={0} max={1} step={0.05} value={musicVolume} onChange={(e) => setMusicVolume(Number(e.target.value))} aria-label="Music volume" className="mt-1 w-full accent-[#ff7a90]" />
+                <input type="range" min={0} max={1} step={0.05} value={musicVolume} onChange={(e) => setMusicVolume(Number(e.target.value))} aria-label="Music volume" className="mt-1 w-full accent-[#a78bfa]" />
                 <p className="mt-1 truncate text-[11px] text-white/45">{music ? music.name : 'No music yet. Use the Music button above.'}</p>
               </div>
               {selectedClip ? (
@@ -801,7 +801,7 @@ export default function VideoStudioPage() {
                   <div className="mt-2 flex gap-2">
                     <button type="button" onClick={() => moveClip(selectedClip.id, -1)} className={button} aria-label="Move earlier"><ChevronLeft size={14} /></button>
                     <button type="button" onClick={() => moveClip(selectedClip.id, 1)} className={button} aria-label="Move later"><ChevronRight size={14} /></button>
-                    <button type="button" onClick={() => removeClip(selectedClip.id)} className={`${button} flex-1 !text-[#ff7a90]`}><Trash2 size={14} /> Remove</button>
+                    <button type="button" onClick={() => removeClip(selectedClip.id)} className={`${button} flex-1 !text-[#a78bfa]`}><Trash2 size={14} /> Remove</button>
                   </div>
                   {selectedClip.kind === 'video' ? (
                     <>
@@ -827,7 +827,7 @@ export default function VideoStudioPage() {
               {selectedText ? (
                 <div>
                   <p className="mt-4 text-[10px] font-bold uppercase tracking-[0.14em] text-white/45">Text</p>
-                  <textarea value={selectedText.text} onChange={(e) => patchText(selectedText.id, { text: e.target.value })} rows={3} aria-label="Overlay text" className="mt-1 w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-xs outline-none focus:border-[#ff7a90]" />
+                  <textarea value={selectedText.text} onChange={(e) => patchText(selectedText.id, { text: e.target.value })} rows={3} aria-label="Overlay text" className="mt-1 w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-xs outline-none focus:border-[#a78bfa]" />
                   <Slider label="Starts at" value={selectedText.at} min={0} max={Math.max(total, 1)} step={0.1} unit="s" onChange={(v) => patchText(selectedText.id, { at: v })} />
                   <Slider label="Visible for" value={selectedText.length} min={0.5} max={Math.max(total, 5)} step={0.1} unit="s" onChange={(v) => patchText(selectedText.id, { length: v })} />
                   <Slider label="Size" value={selectedText.size} min={3} max={20} step={0.5} onChange={(v) => patchText(selectedText.id, { size: v })} />
@@ -835,7 +835,7 @@ export default function VideoStudioPage() {
                   <div className="mt-3 grid grid-cols-2 gap-2">{(['sans', 'serif'] as const).map((f) => <button key={f} type="button" onClick={() => patchText(selectedText.id, { font: f })} className={`${button} ${selectedText.font === f ? on : ''}`}>{f === 'sans' ? 'Modern' : 'Elegant'}</button>)}</div>
                   <div className="mt-2 grid grid-cols-3 gap-2">{(['bold', 'outline', 'box'] as const).map((s) => <button key={s} type="button" onClick={() => patchText(selectedText.id, { style: s })} className={`${button} capitalize ${selectedText.style === s ? on : ''}`}>{s}</button>)}</div>
                   <input type="color" aria-label="Text colour" value={selectedText.color} onChange={(e) => patchText(selectedText.id, { color: e.target.value })} className="mt-3 h-9 w-full rounded-lg border border-white/10 bg-transparent" />
-                  <button type="button" onClick={() => { if (!guard('text')) return; pushHistory(true); setOverlays((list) => list.filter((o) => o.id !== selectedText.id)); setSelected(null); }} className={`${button} mt-3 w-full !text-[#ff7a90]`}><Trash2 size={14} /> Remove text</button>
+                  <button type="button" onClick={() => { if (!guard('text')) return; pushHistory(true); setOverlays((list) => list.filter((o) => o.id !== selectedText.id)); setSelected(null); }} className={`${button} mt-3 w-full !text-[#a78bfa]`}><Trash2 size={14} /> Remove text</button>
                 </div>
               ) : null}
               {!selectedClip && !selectedText ? <p className="mt-4 text-xs leading-5 text-white/40">Select a clip or a text on the timeline to edit it, or open Templates for a ready-made start.</p> : null}
@@ -881,12 +881,12 @@ export default function VideoStudioPage() {
             <div className="mt-3 space-y-2" data-testid="video-templates">
               <p className="text-xs leading-5 text-white/45">Pick a starting point, then replace the placeholder words with your own. They are added to the end of your timeline.</p>
               {VIDEO_TEMPLATES.map((template) => (
-                <button key={template.id} type="button" onClick={() => applyTemplate(template)} className="flex w-full items-center gap-3 rounded-xl border border-white/10 bg-white/[0.04] p-2.5 text-left transition hover:border-[#ff7a90]">
+                <button key={template.id} type="button" onClick={() => applyTemplate(template)} className="flex w-full items-center gap-3 rounded-xl border border-white/10 bg-white/[0.04] p-2.5 text-left transition hover:border-[#a78bfa]">
                   <span className="h-12 w-12 shrink-0 rounded-lg" style={{ background: `linear-gradient(135deg, ${template.swatch[0]}, ${template.swatch[1]})` }} />
                   <span><span className="block text-xs font-bold">{template.name}</span><span className="block text-[10px] text-white/45">{template.blurb}</span></span>
                 </button>
               ))}
-              <div className="rounded-xl border border-dashed border-white/15 p-3 text-[10px] leading-4 text-white/35"><Sparkles size={12} className="mb-1 inline text-[#ffb3c0]" /> Templates use your own words. Nothing is generated automatically.</div>
+              <div className="rounded-xl border border-dashed border-white/15 p-3 text-[10px] leading-4 text-white/35"><Sparkles size={12} className="mb-1 inline text-[#ddd6fe]" /> Templates use your own words. Nothing is generated automatically.</div>
             </div>
           ) : null}
         </aside>
@@ -907,7 +907,7 @@ export default function VideoStudioPage() {
             <div className="space-y-1.5">
               <div className="relative rounded-xl bg-white/[0.03]" style={{ height: textTrackHeight }}>
                 {overlays.map((overlay) => (
-                  <button key={overlay.id} type="button" onClick={() => { setSelected({ type: 'text', id: overlay.id }); setTab('edit'); }} style={{ left: overlay.at * pxPerSecond, width: Math.max(34, overlay.length * pxPerSecond), top: 6 + (lanes.map.get(overlay.id) ?? 0) * 28 }} className={`absolute flex h-6 items-center gap-1 truncate rounded-lg border px-2 text-left text-[10px] font-semibold ${hidden.text ? 'opacity-40' : ''} ${selected?.type === 'text' && selected.id === overlay.id ? 'border-white bg-[#ff7a90]/35' : 'border-white/15 bg-white/10'}`}><Type size={11} className="shrink-0" /><span className="truncate">{overlay.text.split('\n')[0]}</span></button>
+                  <button key={overlay.id} type="button" onClick={() => { setSelected({ type: 'text', id: overlay.id }); setTab('edit'); }} style={{ left: overlay.at * pxPerSecond, width: Math.max(34, overlay.length * pxPerSecond), top: 6 + (lanes.map.get(overlay.id) ?? 0) * 28 }} className={`absolute flex h-6 items-center gap-1 truncate rounded-lg border px-2 text-left text-[10px] font-semibold ${hidden.text ? 'opacity-40' : ''} ${selected?.type === 'text' && selected.id === overlay.id ? 'border-white bg-[#a78bfa]/35' : 'border-white/15 bg-white/10'}`}><Type size={11} className="shrink-0" /><span className="truncate">{overlay.text.split('\n')[0]}</span></button>
                 ))}
               </div>
               <div className="flex h-12 gap-0.5 rounded-xl bg-white/[0.03]" role="list">
@@ -918,7 +918,7 @@ export default function VideoStudioPage() {
                   return (
                     <button key={clip.id} role="listitem" type="button" onClick={() => { setSelected({ type: 'clip', id: clip.id }); setTab('edit'); }} style={{ width: clipLength(clip) * pxPerSecond, background: clip.kind === 'slide' ? `linear-gradient(135deg, ${clip.bg1}, ${clip.bg2})` : undefined }} className={`relative h-12 shrink-0 overflow-hidden rounded-xl border text-left text-[10px] font-semibold ${hidden.video ? 'opacity-40' : ''} ${active ? 'border-white shadow-[0_0_0_2px_rgba(255,255,255,0.9)]' : 'border-white/15 bg-white/10'}`}>
                       {thumb ? <img src={thumb} alt="" className="absolute inset-0 h-full w-full object-cover opacity-45" /> : null}
-                      {clip.kind === 'video' && peaks.length ? <span className="absolute inset-x-0 bottom-0 h-5 text-[#ffb3c0]/80"><Wave peaks={peaks} /></span> : null}
+                      {clip.kind === 'video' && peaks.length ? <span className="absolute inset-x-0 bottom-0 h-5 text-[#ddd6fe]/80"><Wave peaks={peaks} /></span> : null}
                       <span className="relative block truncate px-2 pt-1 [text-shadow:0_1px_3px_rgba(0,0,0,0.7)]">{clip.kind === 'video' ? '▶ ' : clip.kind === 'image' ? '▣ ' : '■ '}{clip.name}</span>
                       <span className="relative block px-2 text-white/80 [text-shadow:0_1px_3px_rgba(0,0,0,0.7)]">{clipLength(clip).toFixed(1)}s</span>
                     </button>
@@ -928,14 +928,14 @@ export default function VideoStudioPage() {
               </div>
               <div className="relative h-12 rounded-xl bg-white/[0.03]">
                 {music ? (
-                  <div className={`absolute left-0 top-1.5 h-9 overflow-hidden rounded-lg border border-white/15 bg-[#ff7a90]/15 px-2 text-[#ff9fb0] ${hidden.music ? 'opacity-40' : ''}`} style={{ width: Math.min(Math.max(music.duration || total, 1), Math.max(total, 1)) * pxPerSecond }}>
+                  <div className={`absolute left-0 top-1.5 h-9 overflow-hidden rounded-lg border border-white/15 bg-[#a78bfa]/15 px-2 text-[#c4b5fd] ${hidden.music ? 'opacity-40' : ''}`} style={{ width: Math.min(Math.max(music.duration || total, 1), Math.max(total, 1)) * pxPerSecond }}>
                     <span className="absolute left-2 top-0.5 z-10 truncate text-[10px] font-semibold text-white/80">♪ {music.name}</span>
                     <span className="absolute inset-x-0 bottom-0 top-3"><Wave peaks={music.peaks} /></span>
                   </div>
                 ) : <p className="px-3 py-3.5 text-xs text-white/30">Add music with the Music button.</p>}
               </div>
             </div>
-            <div className="pointer-events-none absolute bottom-0 top-0 w-0.5 bg-[#ff7a90]" style={{ left: time * pxPerSecond }} />
+            <div className="pointer-events-none absolute bottom-0 top-0 w-0.5 bg-[#a78bfa]" style={{ left: time * pxPerSecond }} />
           </div>
         </div>
         <div className="col-span-2 flex items-center justify-between gap-3 px-1 text-[11px] text-white/55" role="status">

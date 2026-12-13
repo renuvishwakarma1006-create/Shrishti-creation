@@ -28,6 +28,9 @@ import {
   Eraser,
   Eye,
   Frame,
+  Settings2,
+  Shapes,
+  Type,
   ImagePlus,
   Italic,
   Layers3,
@@ -35,6 +38,7 @@ import {
   MousePointer2,
   Move,
   Palette,
+  PenTool,
   Redo2,
   RotateCcw,
   Save,
@@ -239,6 +243,7 @@ export default function DesignEditor({ template, product, onClose, onContinue }:
   const [projectId, setProjectId] = useState<string | null>(null);
   const [selection, setSelection] = useState<string>(''); // read-only mirror of the selected element
   const [, setTick] = useState(0); // re-renders the layers list after canvas changes
+  const [leftTab, setLeftTab] = useState<'elements' | 'text' | 'uploads' | 'layers' | 'page'>('elements');
   const [saving, setSaving] = useState(false);
   const savingRef = useRef(false); // guards against duplicate submissions from repeated clicks
 
@@ -855,16 +860,16 @@ export default function DesignEditor({ template, product, onClose, onContinue }:
             <ArrowLeft size={17} />
             <span>Back</span>
           </button>
-          <div className="hidden h-7 w-px bg-white/15 sm:block" />
+          <div className="hidden h-7 w-px bg-[#1e2024]/15 sm:block" />
           <div className="min-w-0">
-            <p className="editor-kicker">Custom design editor</p>
-            <h1 className="truncate font-display text-lg font-semibold tracking-[-0.02em] text-white sm:text-xl">
+            <p className="editor-kicker"><PenTool size={11} className="mr-1 inline" />Design studio · print & graphics</p>
+            <h1 className="truncate font-display text-lg font-semibold tracking-[-0.02em] text-[#1e2024] sm:text-xl">
               {template.name}
             </h1>
           </div>
         </div>
         <div className="flex items-center gap-2 sm:gap-3">
-          <span className="hidden items-center gap-2 text-[10px] font-semibold text-white/45 md:flex">
+          <span className="hidden items-center gap-2 text-[10px] font-semibold text-[#1e2024]/45 md:flex">
             <span className="h-1.5 w-1.5 rounded-full bg-[#63d39b]" /> {product?.name ?? 'Custom design'}
           </span>
           <button type="button" onClick={() => setShowGuides((value) => !value)} className={`editor-header-button ${showGuides ? 'border-[#7c3aed] text-[#c4b5fd]' : ''}`}>
@@ -873,7 +878,7 @@ export default function DesignEditor({ template, product, onClose, onContinue }:
           <button type="button" onClick={() => setPreviewMode((value) => !value)} className="editor-header-button">
             <Eye size={14} /> {previewMode ? 'Edit' : 'Preview'}
           </button>
-          <button type="button" onClick={onClose} className="flex h-9 w-9 items-center justify-center rounded-full text-white/60 hover:bg-white/10 hover:text-white" aria-label="Close editor">
+          <button type="button" onClick={onClose} className="flex h-9 w-9 items-center justify-center rounded-full text-[#1e2024]/60 hover:bg-[#1e2024]/10 hover:text-[#1e2024]" aria-label="Close editor">
             <X size={18} />
           </button>
         </div>
@@ -881,21 +886,49 @@ export default function DesignEditor({ template, product, onClose, onContinue }:
 
       <div className="editor-layout">
         {/* -------------------------------------------------- tools */}
-        <aside className="editor-tools">
-          <div className="editor-panel-heading"><span>Add</span><span className="text-[10px] font-semibold text-white/30">01</span></div>
-          <div className="editor-tool-grid">
-            <button type="button" onClick={() => addText('heading')} className="editor-tool-button"><span className="editor-tool-icon"><span className="font-display text-base font-black leading-none">H</span></span><span>Heading</span></button>
-            <button type="button" onClick={() => addText('subheading')} className="editor-tool-button"><span className="editor-tool-icon"><span className="font-display text-base font-black leading-none">T</span></span><span>Text</span></button>
-            <button type="button" onClick={() => addText('body')} className="editor-tool-button"><span className="editor-tool-icon"><span className="font-display text-xs font-bold leading-none">Aa</span></span><span>Body</span></button>
-            <button type="button" onClick={() => imageInputRef.current?.click()} className="editor-tool-button"><span className="editor-tool-icon"><ImagePlus size={17} /></span><span>Image</span></button>
+        <aside className="editor-tools" data-testid="design-tools">
+          <nav className="design-rail" aria-label="Design tools">
+            {([['elements', 'Elements', Shapes], ['text', 'Text', Type], ['uploads', 'Uploads', ImagePlus], ['layers', 'Layers', Layers3], ['page', 'Page', Settings2]] as const).map(([id, label, Icon]) => (
+              <button key={id} type="button" onClick={() => setLeftTab(id)} className={`design-rail-button ${leftTab === id ? 'is-active' : ''}`} aria-pressed={leftTab === id}><Icon size={18} /><span>{label}</span></button>
+            ))}
+          </nav>
+          <div className="design-panel">
+          {leftTab === 'elements' ? (<><div className="editor-panel-heading"><span>Shapes</span></div><div className="editor-tool-grid">
             <button type="button" onClick={() => addShape('circle')} className="editor-tool-button"><span className="editor-tool-icon"><Circle size={17} /></span><span>Circle</span></button>
             <button type="button" onClick={() => addShape('square')} className="editor-tool-button"><span className="editor-tool-icon"><Square size={17} /></span><span>Square</span></button>
             <button type="button" onClick={() => addShape('line')} className="editor-tool-button"><span className="editor-tool-icon"><Minus size={17} /></span><span>Line</span></button>
             <button type="button" onClick={() => addShape('triangle')} className="editor-tool-button"><span className="editor-tool-icon"><TriangleIcon size={17} /></span><span>Triangle</span></button>
             <button type="button" onClick={() => addShape('star')} className="editor-tool-button"><span className="editor-tool-icon"><StarIcon size={17} /></span><span>Star</span></button>
+          </div></>) : null}
+          {leftTab === 'text' ? (<><div className="editor-panel-heading"><span>Add text</span></div><div className="editor-tool-grid">
+            <button type="button" onClick={() => addText('heading')} className="editor-tool-button"><span className="editor-tool-icon"><span className="font-display text-base font-black leading-none">H</span></span><span>Heading</span></button>
+            <button type="button" onClick={() => addText('subheading')} className="editor-tool-button"><span className="editor-tool-icon"><span className="font-display text-base font-black leading-none">T</span></span><span>Text</span></button>
+            <button type="button" onClick={() => addText('body')} className="editor-tool-button"><span className="editor-tool-icon"><span className="font-display text-xs font-bold leading-none">Aa</span></span><span>Body</span></button>
+          </div><p className="mt-3 text-[10px] leading-4 text-[#1e2024]/45">Double-click any text on the page to type directly.</p></>) : null}
+          {leftTab === 'uploads' ? (<><div className="editor-panel-heading"><span>Your images</span></div><div className="editor-tool-grid">
+            <button type="button" onClick={() => imageInputRef.current?.click()} className="editor-tool-button"><span className="editor-tool-icon"><ImagePlus size={17} /></span><span>Image</span></button>
             <button type="button" onClick={() => backgroundInputRef.current?.click()} className="editor-tool-button"><span className="editor-tool-icon"><Layers3 size={17} /></span><span>Background</span></button>
+          </div><p className="mt-3 text-[10px] leading-4 text-[#1e2024]/45">Photos stay on your device until you save.</p></>) : null}
+          {leftTab === 'layers' ? (<>
+          <div className="editor-panel-heading"><span>Layers</span><span className="text-[10px] font-semibold text-[#1e2024]/30">{layerList().length}</span></div>
+          <div className="space-y-1.5" data-testid="layers">
+            {layerList().map((layer, index) => (
+              <div key={objectData(layer)?.id ?? index} className={`flex items-center gap-1 rounded-lg border px-2 py-1.5 text-[10px] font-semibold ${active === layer ? 'border-[#ffaf70] text-[#ffaf70]' : 'border-[#1e2024]/10 text-[#1e2024]/60'}`}>
+                <button type="button" onClick={() => { canvasRef.current?.setActiveObject(layer); setActive(layer); canvasRef.current?.requestRenderAll(); }} className="min-w-0 flex-1 truncate text-left">{layerName(layer)}</button>
+                <button type="button" aria-label={layer.visible === false ? 'Show layer' : 'Hide layer'} onClick={() => toggleVisible(layer)} className="shrink-0 text-[#1e2024]/45 hover:text-[#1e2024]">{layer.visible === false ? <EyeOff size={13} /> : <Eye size={13} />}</button>
+              </div>
+            ))}
+            {layerList().length === 0 ? <p className="text-[10px] text-[#1e2024]/35">Nothing to edit yet.</p> : null}
           </div>
 
+          
+          </>) : null}
+          {leftTab === 'page' ? (<>
+          <div className="editor-panel-heading"><span>Page colour</span></div>
+          <div className="editor-colour-input"><input aria-label="Page colour" type="color" defaultValue={template.backgroundColor.startsWith('#') ? template.backgroundColor : '#ffffff'} onChange={(event) => setPageColour(event.target.value)} /><span>Background</span></div>
+          <button type="button" onClick={() => downloadPreview('jpeg')} className="editor-footer-button mt-2 w-full justify-center"><Download size={14} /> Save as JPG</button>
+
+          
           <div className="editor-divider" />
           <div className="editor-panel-heading"><span>Undo / Redo</span></div>
           <div className="flex gap-2">
@@ -921,45 +954,33 @@ export default function DesignEditor({ template, product, onClose, onContinue }:
             </button>
           </div>
 
+          
           <div className="editor-divider" />
-          <div className="editor-panel-heading"><span>Zoom</span><span className="text-[10px] font-semibold text-white/30">{Math.round(zoom * 100)}%</span></div>
+          <div className="editor-panel-heading"><span>Zoom</span><span className="text-[10px] font-semibold text-[#1e2024]/30">{Math.round(zoom * 100)}%</span></div>
           <div className="flex items-center gap-2">
             <IconButton label="Zoom out" onClick={() => setZoom((value) => Math.max(MIN_ZOOM, Number((value - 0.1).toFixed(2))))}><ZoomOut size={16} /></IconButton>
             <button type="button" onClick={() => setZoom(1)} className="editor-icon-button flex-1 text-[10px]"><RotateCcw size={13} /> 100%</button>
             <IconButton label="Zoom in" onClick={() => setZoom((value) => Math.min(MAX_ZOOM, Number((value + 0.1).toFixed(2))))}><ZoomIn size={16} /></IconButton>
           </div>
 
-          <div className="editor-divider" />
-          <div className="editor-panel-heading"><span>Page colour</span></div>
-          <div className="editor-colour-input"><input aria-label="Page colour" type="color" defaultValue={template.backgroundColor.startsWith('#') ? template.backgroundColor : '#ffffff'} onChange={(event) => setPageColour(event.target.value)} /><span>Background</span></div>
-          <button type="button" onClick={() => downloadPreview('jpeg')} className="editor-footer-button mt-2 w-full justify-center"><Download size={14} /> Save as JPG</button>
-
-          <div className="editor-divider" />
-          <div className="editor-panel-heading"><span>Layers</span><span className="text-[10px] font-semibold text-white/30">{layerList().length}</span></div>
-          <div className="space-y-1.5" data-testid="layers">
-            {layerList().map((layer, index) => (
-              <div key={objectData(layer)?.id ?? index} className={`flex items-center gap-1 rounded-lg border px-2 py-1.5 text-[10px] font-semibold ${active === layer ? 'border-[#ffaf70] text-[#ffaf70]' : 'border-white/10 text-white/60'}`}>
-                <button type="button" onClick={() => { canvasRef.current?.setActiveObject(layer); setActive(layer); canvasRef.current?.requestRenderAll(); }} className="min-w-0 flex-1 truncate text-left">{layerName(layer)}</button>
-                <button type="button" aria-label={layer.visible === false ? 'Show layer' : 'Hide layer'} onClick={() => toggleVisible(layer)} className="shrink-0 text-white/45 hover:text-white">{layer.visible === false ? <EyeOff size={13} /> : <Eye size={13} />}</button>
-              </div>
-            ))}
-            {layerList().length === 0 ? <p className="text-[10px] text-white/35">Nothing to edit yet.</p> : null}
-          </div>
-
+          
           {myDesigns.length > 0 ? (
             <>
               <div className="editor-divider" />
-              <div className="editor-panel-heading"><span>My designs</span><span className="text-[10px] font-semibold text-white/30">{myDesigns.length}</span></div>
+              <div className="editor-panel-heading"><span>My designs</span><span className="text-[10px] font-semibold text-[#1e2024]/30">{myDesigns.length}</span></div>
               <div className="space-y-2">
                 {myDesigns.slice(0, 5).map((project) => (
-                  <button key={project.id} type="button" onClick={() => void reopenProject(project)} className={`w-full rounded-lg border px-3 py-2 text-left text-[10px] font-semibold transition ${project.id === projectId ? 'border-[#ffaf70] text-[#ffaf70]' : 'border-white/10 text-white/55 hover:border-[#ffaf70] hover:text-white'}`}>
+                  <button key={project.id} type="button" onClick={() => void reopenProject(project)} className={`w-full rounded-lg border px-3 py-2 text-left text-[10px] font-semibold transition ${project.id === projectId ? 'border-[#ffaf70] text-[#ffaf70]' : 'border-[#1e2024]/10 text-[#1e2024]/55 hover:border-[#ffaf70] hover:text-white'}`}>
                     {new Date(project.updatedAt).toLocaleString()}
-                    <span className="mt-0.5 block text-[9px] font-normal text-white/35">Tap to reopen</span>
+                    <span className="mt-0.5 block text-[9px] font-normal text-[#1e2024]/35">Tap to reopen</span>
                   </button>
                 ))}
               </div>
             </>
           ) : null}
+        
+          </>) : null}
+          </div>
         </aside>
 
         {/* -------------------------------------------------- stage */}
@@ -967,13 +988,13 @@ export default function DesignEditor({ template, product, onClose, onContinue }:
           <div className="editor-stage-top">
             <div>
               <p className="editor-stage-label">Working area</p>
-              <p className="text-xs text-white/40">
+              <p className="text-xs text-[#1e2024]/40">
                 {template.canvasWidth} × {template.canvasHeight} px · {template.printWidthMm} × {template.printHeightMm} mm
                 {template.bleedMm > 0 ? ` · ${template.bleedMm} mm bleed` : ''}
               </p>
             </div>
             <div className="flex items-center gap-2">
-              <span className="hidden items-center gap-2 text-[10px] text-white/35 md:flex"><Move size={13} /> Drag, resize or rotate highlighted elements</span>
+              <span className="hidden items-center gap-2 text-[10px] text-[#1e2024]/35 md:flex"><Move size={13} /> Drag, resize or rotate highlighted elements</span>
               <button type="button" onClick={() => void downloadPrintReady()} title="Download a print-quality PNG file" className="editor-quiet-button"><Download size={14} /> Download print file</button>
             </div>
           </div>
@@ -992,30 +1013,30 @@ export default function DesignEditor({ template, product, onClose, onContinue }:
 
         {/* -------------------------------------------------- properties */}
         <aside className="editor-properties">
-          <div className="editor-panel-heading"><span>Properties</span><span className="text-[10px] font-semibold text-white/30">02</span></div>
+          <div className="editor-panel-heading"><span>Properties</span><span className="text-[10px] font-semibold text-[#1e2024]/30">02</span></div>
 
           {!active ? (
             <div className="editor-empty-state">
               <div className="editor-empty-icon"><Palette size={20} /></div>
-              <p className="mt-4 text-sm font-semibold text-white/80">Select an element</p>
-              <p className="mt-2 text-xs leading-5 text-white/35">Choose a highlighted text, image slot or shape on the canvas to edit it.</p>
+              <p className="mt-4 text-sm font-semibold text-[#1e2024]/80">Select an element</p>
+              <p className="mt-2 text-xs leading-5 text-[#1e2024]/35">Choose a highlighted text, image slot or shape on the canvas to edit it.</p>
             </div>
           ) : null}
 
           {active && !isEditable(active) ? (
             <div className="editor-empty-state">
               <div className="editor-empty-icon"><Eraser size={20} /></div>
-              <p className="mt-4 text-sm font-semibold text-white/80">Master artwork</p>
-              <p className="mt-2 text-xs leading-5 text-white/35">{data?.label ?? 'This element'} is locked by the designer. Select a highlighted element to customise the template.</p>
+              <p className="mt-4 text-sm font-semibold text-[#1e2024]/80">Master artwork</p>
+              <p className="mt-2 text-xs leading-5 text-[#1e2024]/35">{data?.label ?? 'This element'} is locked by the designer. Select a highlighted element to customise the template.</p>
             </div>
           ) : null}
 
           {active && isEditable(active) ? (
             <div className="space-y-5">
-              <div className="rounded-xl border border-white/10 bg-white/[0.04] p-3">
+              <div className="rounded-xl border border-[#1e2024]/10 bg-[#1e2024]/[0.04] p-3">
                 <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#ffaf70]">Selected</p>
-                <p className="mt-2 text-sm font-semibold text-white">{data?.label ?? 'Editable element'}</p>
-                <p className="mt-1 text-[10px] text-white/35">{active.type === 'image' ? 'Upload to replace this slot' : 'Drag the handles on canvas'}</p>
+                <p className="mt-2 text-sm font-semibold text-[#1e2024]">{data?.label ?? 'Editable element'}</p>
+                <p className="mt-1 text-[10px] text-[#1e2024]/35">{active.type === 'image' ? 'Upload to replace this slot' : 'Drag the handles on canvas'}</p>
               </div>
 
               {isTextObject(active) ? (
@@ -1131,9 +1152,9 @@ export default function DesignEditor({ template, product, onClose, onContinue }:
             </div>
           ) : null}
 
-          <div className="mt-auto border-t border-white/10 pt-5">
-            <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-white/35">Guides key</p>
-            <ul className="mt-3 space-y-1.5 text-[10px] text-white/40">
+          <div className="mt-auto border-t border-[#1e2024]/10 pt-5">
+            <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#1e2024]/35">Guides key</p>
+            <ul className="mt-3 space-y-1.5 text-[10px] text-[#1e2024]/40">
               <li className="flex items-center gap-2"><span className="h-0.5 w-4 bg-[#7c3aed]" /> Bleed edge ({template.bleedMm} mm)</li>
               <li className="flex items-center gap-2"><span className="h-0.5 w-4 bg-[#e42b52]" /> Trim (final size)</li>
               <li className="flex items-center gap-2"><span className="h-0.5 w-4 bg-[#0ea5e9]" /> Safe area ({SAFE_MARGIN_MM} mm)</li>
@@ -1146,8 +1167,8 @@ export default function DesignEditor({ template, product, onClose, onContinue }:
         <div className="flex min-w-0 items-center gap-3">
           <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#ffaf70] text-[#1e2024]"><Check size={15} /></div>
           <div className="min-w-0">
-            <p className="truncate text-xs font-semibold text-white">{notice || 'Your edits are saved as your own copy — the studio template is never changed.'}</p>
-            <p className="mt-1 hidden text-[10px] text-white/35 sm:block">{selection ? `Selected: ${selection}` : 'Select an element to see what you can change.'}</p>
+            <p className="truncate text-xs font-semibold text-[#1e2024]">{notice || 'Your edits are saved as your own copy — the studio template is never changed.'}</p>
+            <p className="mt-1 hidden text-[10px] text-[#1e2024]/35 sm:block">{selection ? `Selected: ${selection}` : 'Select an element to see what you can change.'}</p>
           </div>
         </div>
         <div className="flex items-center gap-2">
