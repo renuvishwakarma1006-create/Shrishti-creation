@@ -1,3 +1,4 @@
+import { OverviewDashboard } from '@/components/adminOverview';
 import { usePreviewSrc } from '@/lib/usePreviewSrc';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import {
@@ -305,6 +306,12 @@ function AdminGate({
 
 type SectionId = 'overview' | 'products' | 'categories' | 'templates' | 'portfolio' | 'enquiries' | 'designs' | 'settings';
 
+const NAV_GROUPS: { title: string; ids: SectionId[] }[] = [
+  { title: 'Menu', ids: ['overview', 'enquiries', 'designs'] },
+  { title: 'Catalogue', ids: ['products', 'categories', 'templates', 'portfolio'] },
+  { title: 'General', ids: ['settings'] },
+];
+
 const sections: { id: SectionId; label: string; icon: typeof LayoutDashboard }[] = [
   { id: 'overview', label: 'Overview', icon: LayoutDashboard },
   { id: 'products', label: 'Products', icon: Package },
@@ -389,9 +396,11 @@ function AdminDashboard({ profile, onSignOut }: { profile: AdminProfile | null; 
       <div className="mx-auto flex max-w-[1400px] gap-6 px-5 py-6 sm:px-8">
         <aside className={`${navOpen ? 'block' : 'hidden'} w-full shrink-0 lg:block lg:w-64`}>
           <nav className="sticky top-24 rounded-2xl border border-[#e6e0d8] bg-white p-2">
-            <p className="px-3 pb-2 pt-3 text-[10px] font-bold uppercase tracking-[0.2em] text-[#a5a6ab]">Workspace</p>
+            {NAV_GROUPS.map((group) => (
+            <div key={group.title}>
+            <p className="px-3 pb-2 pt-4 text-[11px] font-semibold text-[#a5a6ab]">{group.title}</p>
             <div className="space-y-1">
-              {sections.map((item) => {
+              {sections.filter((item) => group.ids.includes(item.id)).map((item) => {
                 const badge = navCounts[item.id];
                 const active = section === item.id;
                 return (
@@ -402,9 +411,9 @@ function AdminDashboard({ profile, onSignOut }: { profile: AdminProfile | null; 
                       setSection(item.id);
                       setNavOpen(false);
                     }}
-                    className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-xs font-bold transition ${active ? 'bg-[#1e2024] text-white shadow-[0_10px_24px_rgba(30,32,36,0.18)]' : 'text-[#62646b] hover:bg-[#f5f1eb]'}`}
+                    className={`flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-xs font-bold transition ${active ? 'bg-[#e42b52] text-white shadow-[0_10px_24px_rgba(228,43,82,0.28)]' : 'text-[#62646b] hover:bg-[#f5f1eb]'}`}
                   >
-                    <item.icon size={15} className={active ? 'text-[#ffaf70]' : ''} />
+                    <item.icon size={15} className={active ? 'text-white' : ''} />
                     <span className="flex-1">{item.label}</span>
                     {typeof badge === 'number' ? (
                       <span className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${active ? 'bg-white/15 text-white' : 'bg-[#f5f1eb] text-[#8a8b90]'}`}>
@@ -415,6 +424,12 @@ function AdminDashboard({ profile, onSignOut }: { profile: AdminProfile | null; 
                 );
               })}
             </div>
+            </div>
+            ))}
+            <div className="mt-3 border-t border-[#f1ece5] px-1 pt-3">
+              <Link to="/" className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-xs font-bold text-[#62646b] hover:bg-[#f5f1eb]"><Eye size={15} /> View website</Link>
+              <button type="button" onClick={() => void onSignOut()} className="flex w-full items-center gap-3 rounded-xl bg-[#faf8f5] px-3 py-2.5 text-left text-xs font-bold text-[#e42b52]"><LogOut size={15} /> Log out</button>
+            </div>
           </nav>
         </aside>
 
@@ -423,7 +438,7 @@ function AdminDashboard({ profile, onSignOut }: { profile: AdminProfile | null; 
             <StateMessage tone="info">{notice}</StateMessage>
           ) : null}
 
-          {section === 'overview' ? <OverviewSection counts={counts} /> : null}
+          {section === 'overview' ? <OverviewDashboard onOpen={setSection} /> : null}
           {section === 'products' ? <ProductsSection /> : null}
           {section === 'categories' ? <CategoriesSection /> : null}
           {section === 'templates' ? <TemplatesSection /> : null}
@@ -508,55 +523,6 @@ function StringListField({ label, value, onChange, hint }: { label: string; valu
 }
 
 /* ------------------------------------------------------------------ overview */
-
-function OverviewSection({ counts }: { counts: Record<string, number> }) {
-  const { database } = useCatalog();
-  const recent = database.enquiries.slice(0, 6);
-
-  const cards = [
-    { label: 'Active products', value: counts.active, hint: `${counts.products} total`, icon: Package },
-    { label: 'Categories', value: counts.categories, hint: 'Organised catalogue', icon: Layers },
-    { label: 'Templates', value: counts.templates, hint: 'Editable directions', icon: PanelTop },
-    { label: 'Open enquiries', value: counts.enquiries, hint: 'Awaiting reply', icon: MessageCircle },
-    { label: 'Saved designs', value: counts.designs, hint: 'Customer copies', icon: PenTool },
-    { label: 'Portfolio items', value: counts.portfolio, hint: 'Shown on site', icon: ImagePlus },
-  ];
-
-  return (
-    <>
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {cards.map((card) => (
-          <div key={card.label} className="rounded-2xl border border-[#e6e0d8] bg-white p-5">
-            <card.icon size={18} className="text-[#e42b52]" />
-            <p className="mt-5 font-display text-3xl font-semibold tracking-[-0.03em]">{card.value}</p>
-            <p className="mt-1 text-sm font-bold">{card.label}</p>
-            <p className="mt-0.5 text-[11px] text-[#8a8b90]">{card.hint}</p>
-          </div>
-        ))}
-      </div>
-
-      <Panel title="Recent enquiries" subtitle="The latest customer conversations." action={<Badge tone="coral">{recent.length}</Badge>}>
-        {recent.length === 0 ? (
-          <p className="text-sm text-[#8a8b90]">No enquiries yet. They appear here as soon as a customer continues on WhatsApp.</p>
-        ) : (
-          <div className="space-y-3">
-            {recent.map((enquiry) => (
-              <div key={enquiry.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-[#faf8f5] px-4 py-3">
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-bold">{enquiry.productName}</p>
-                  <p className="mt-0.5 text-[11px] text-[#8a8b90]">
-                    {enquiry.customerName || 'Unnamed customer'} · {new Date(enquiry.createdAt).toLocaleString()}
-                  </p>
-                </div>
-                <Badge tone="peach">{enquiry.status}</Badge>
-              </div>
-            ))}
-          </div>
-        )}
-      </Panel>
-    </>
-  );
-}
 
 /* ------------------------------------------------------------------ products */
 
