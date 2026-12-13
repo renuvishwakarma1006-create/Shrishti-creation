@@ -19,7 +19,7 @@ Legend: VERIFIED = exercised in a headless browser this session; BUILT = impleme
 | Autosave + refresh recovery (device-local) | VERIFIED |
 | Server-side save/reopen of multi-page designs | BUILT (pages ride inside document JSON); NOT tested against live DB |
 | Rename / duplicate / delete projects, "my projects" list | NOT STARTED |
-| Templates: 28 library designs, category filter | VERIFIED; the long list of requested types (certificates, menus, ID cards, calendars, packaging…) and filters (industry, language, tier, popularity) NOT STARTED |
+| Templates: 46 library designs (adds certificates, photo cards, collages, resumes, menu, portfolio, logo, subscribe, presentation title) with photo slots; Upload-your-photo fills the slot (cover fit, rounded/rotated, keeps shape) | VERIFIED; the long list of requested types (certificates, menus, ID cards, calendars, packaging…) and filters (industry, language, tier, popularity) NOT STARTED |
 | Page size presets (A4/A3/A5/custom) | PARTIAL: 8 blank sizes only |
 | AI assistance | NOT STARTED (no GPU here; see cost file) |
 

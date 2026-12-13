@@ -27,6 +27,7 @@ export const BLANK_SPECS: BlankSpec[] = [
   { id: 'blank-poster', label: 'Poster A4', hint: '210 × 297 mm', group: 'Print', canvasWidth: 500, canvasHeight: 707, printWidthMm: 210, printHeightMm: 297, bleedMm: 3, background: '#ffffff' },
   { id: 'blank-flyer', label: 'Flyer A5', hint: '148 × 210 mm', group: 'Print', canvasWidth: 500, canvasHeight: 707, printWidthMm: 148, printHeightMm: 210, bleedMm: 3, background: '#ffffff' },
   { id: 'blank-visiting-card', label: 'Visiting card', hint: '90 × 50 mm', group: 'Print', canvasWidth: 540, canvasHeight: 300, printWidthMm: 90, printHeightMm: 50, bleedMm: 3, background: '#ffffff' },
+  { id: 'blank-certificate', label: 'Certificate A4 landscape', hint: '297 × 210 mm', group: 'Print', canvasWidth: 700, canvasHeight: 495, printWidthMm: 297, printHeightMm: 210, bleedMm: 3, background: '#ffffff' },
   { id: 'blank-banner', label: 'Banner 3:1', hint: 'Wide shop banner', group: 'Print', canvasWidth: 900, canvasHeight: 300, printWidthMm: 900, printHeightMm: 300, bleedMm: 5, background: '#ffffff' },
 ];
 

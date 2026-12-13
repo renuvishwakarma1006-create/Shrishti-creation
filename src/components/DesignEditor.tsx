@@ -239,22 +239,22 @@ async function elementToObjectBase(element: TemplateElement): Promise<FabricObje
       // Fall through to the placeholder frame below.
     }
   }
-  return createImagePlaceholder(element.left, element.top, width, height, data, element.label);
+  return createImagePlaceholder(element.left, element.top, width, height, data, element.label, element.fill, element.rx);
 }
 
 /** A dashed frame standing in for a photo or logo slot the customer should replace. */
-function createImagePlaceholder(left: number, top: number, width: number, height: number, data: EditorObjectData, label: string): Rect {
+function createImagePlaceholder(left: number, top: number, width: number, height: number, data: EditorObjectData, label: string, tint?: string, radius = 6): Rect {
   const frame = new Rect({
     left,
     top,
     width,
     height,
-    fill: 'rgba(30,32,36,0.06)',
+    fill: tint ?? 'rgba(30,32,36,0.06)',
     stroke: '#b9b4ad',
     strokeWidth: 1,
     strokeDashArray: [6, 5],
-    rx: 6,
-    ry: 6,
+    rx: radius,
+    ry: radius,
     originX: 'left',
     originY: 'top',
     data: { ...data, kind: 'image' },
@@ -680,18 +680,26 @@ export default function DesignEditor({ template, product, onClose, onContinue }:
       const ratio = previousWidth / (target.width ?? previousWidth);
       target.set({ scaleX: ratio, scaleY: ratio });
     } else {
-      // Replacing a placeholder frame with a real image.
+      // Replacing a placeholder frame with a real image: fill ("cover") the frame and keep its rounded shape.
       const image = await FabricImage.fromURL(dataUrl);
+      const frameW = target.getScaledWidth();
+      const frameH = target.getScaledHeight();
+      const scale = Math.max(frameW / (image.width ?? 1), frameH / (image.height ?? 1));
+      const radius = (target as unknown as { rx?: number }).rx ?? 0;
+      const index = canvas.getObjects().indexOf(target);
       image.set({
-        left: target.left,
-        top: target.top,
-        originX: 'left',
-        originY: 'top',
+        left: target.getCenterPoint().x,
+        top: target.getCenterPoint().y,
+        originX: 'center',
+        originY: 'center',
+        scaleX: scale,
+        scaleY: scale,
+        angle: target.angle ?? 0,
         data: { ...(objectData(target) ?? { id: randomId(), label: 'Image', kind: 'image', editable: true }), uploaded: true },
       });
-      image.scaleToWidth(previousWidth);
+      image.clipPath = new Rect({ width: frameW / scale, height: frameH / scale, rx: radius / scale, ry: radius / scale, originX: 'center', originY: 'center', left: 0, top: 0 });
       canvas.remove(target);
-      canvas.add(image);
+      canvas.insertAt(index, image);
       canvas.setActiveObject(image);
       setActive(image);
     }
@@ -1466,9 +1474,9 @@ export default function DesignEditor({ template, product, onClose, onContinue }:
                 </>
               ) : null}
 
-              {active.type === 'image' && !(active instanceof FabricImage) ? (
+              {objectData(active)?.kind === 'image' && !(active instanceof FabricImage) ? (
                 <button type="button" onClick={() => { replacingRef.current = active; imageInputRef.current?.click(); }} className="editor-footer-button w-full justify-center">
-                  <ImagePlus size={15} /> Upload your image
+                  <ImagePlus size={15} /> Upload your photo
                 </button>
               ) : null}
 

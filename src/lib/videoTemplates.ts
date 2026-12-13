@@ -243,4 +243,70 @@ export const VIDEO_TEMPLATES: VideoTemplate[] = [
       { length: 4, bg1: '#2fb8ff', bg2: '#16243f', decor: 'circles', accent: 'rgba(255,255,255,0.2)', texts: [L('Believe in yourself.\nYou’ve got this.', 0.48, 8, '#ffffff', 'serif', 'type')] },
     ],
   },
+  {
+    id: 'travel-recap', name: 'Travel recap', blurb: 'Postcard style, three slides', category: 'Social', swatch: ['#2fb8ff', '#ffd23f'],
+    slides: [
+      { length: 3, bg1: '#2fb8ff', bg2: '#1b6fd1', decor: 'rays', accent: 'rgba(255,255,255,0.16)', texts: [L('TRAVEL\nDIARY', 0.45, 16, '#ffffff', 'sans', 'zoom')] },
+      { length: 4, bg1: '#ffd23f', bg2: '#ff9f1c', decor: 'confetti', texts: [L('Place name', 0.42, 11, '#1e2024', 'serif', 'slideUp'), L('Add your photos from Media', 0.58, 5, '#1e2024', 'sans', 'fade', 0.5)] },
+      { length: 3, bg1: '#16243f', bg2: '#2fb8ff', decor: 'sparkles', accent: '#ffffff', texts: [L('Until next time', 0.5, 9, '#ffffff', 'serif', 'fade')] },
+    ],
+  },
+  {
+    id: 'vlog-intro', name: 'Vlog intro', blurb: 'Channel opener, two slides', category: 'Social', swatch: ['#1e2024', '#ffd23f'],
+    slides: [
+      { length: 3, bg1: '#111111', bg2: '#2b2412', decor: 'stripes', accent: 'rgba(255,210,63,0.12)', texts: [L('EPISODE 01', 0.4, 6, '#ffd23f', 'sans', 'fade'), L('MY VLOG', 0.54, 18, '#ffffff', 'sans', 'zoom', 0.3)] },
+      { length: 3, bg1: '#ffd23f', bg2: '#ff9f1c', decor: 'circles', accent: 'rgba(255,255,255,0.3)', texts: [L('Welcome to\nthe channel', 0.5, 10, '#1e2024', 'serif', 'slideUp')] },
+    ],
+  },
+  {
+    id: 'subscribe', name: 'Subscribe reminder', blurb: 'Red call to action, one slide', category: 'Social', swatch: ['#b00020', '#ff3b3b'],
+    slides: [{ length: 4, bg1: '#b00020', bg2: '#ff3b3b', decor: 'rays', accent: 'rgba(255,255,255,0.14)', texts: [L('LIKE · SHARE', 0.4, 9, '#ffffff', 'sans', 'fade'), L('SUBSCRIBE', 0.54, 16, '#ffffff', 'sans', 'zoom', 0.4)] }],
+  },
+  {
+    id: 'memories', name: 'Memories slideshow', blurb: 'Soft pastel, three slides', category: 'Birthday', swatch: ['#ffe9ee', '#f3b8c8'],
+    slides: [
+      { length: 4, bg1: '#ffe9ee', bg2: '#f9c6d2', decor: 'circles', accent: 'rgba(255,255,255,0.6)', texts: [L('Our memories', 0.45, 11, '#8a2a45', 'serif', 'zoom')] },
+      { length: 5, bg1: '#f9c6d2', bg2: '#ffe9ee', decor: 'sparkles', accent: '#ffffff', texts: [L('Add your photos\nfrom Media', 0.46, 8, '#6e1d36', 'serif', 'fade')] },
+      { length: 4, bg1: '#ffe9ee', bg2: '#f9c6d2', decor: 'frame', accent: '#8a2a45', texts: [L('With love,\nYour name', 0.5, 9, '#8a2a45', 'serif', 'slideUp')] },
+    ],
+  },
+  {
+    id: 'real-estate', name: 'Property showcase', blurb: 'Clean luxury, three slides', category: 'Business', swatch: ['#1e2024', '#e6c27a'],
+    slides: [
+      { length: 4, bg1: '#14110d', bg2: '#3a2c18', decor: 'frame', accent: gold, texts: [L('JUST LISTED', 0.42, 7, gold, 'sans', 'fade'), L('Dream Home', 0.55, 12, '#ffffff', 'serif', 'slideUp', 0.4)] },
+      { length: 4, bg1: '#f6f1e7', bg2: '#e8dcc6', decor: 'stripes', accent: 'rgba(0,0,0,0.04)', texts: [L('3 BHK · 1,450 sq ft\nLocation, City', 0.5, 7, dark, 'serif', 'type')] },
+      { length: 4, bg1: '#14110d', bg2: '#3a2c18', decor: 'sparkles', accent: gold, texts: [L('Book a visit\nPhone number', 0.5, 8, '#ffffff', 'sans', 'fade')] },
+    ],
+  },
+  {
+    id: 'product-promo', name: 'Product promotion', blurb: 'Bold product ad, three slides', category: 'Offer', swatch: ['#7928ca', '#ff0080'],
+    slides: [
+      { length: 3, bg1: '#7928ca', bg2: '#ff0080', decor: 'rays', accent: 'rgba(255,255,255,0.14)', texts: [L('NEW\nARRIVAL', 0.45, 18, '#ffffff', 'sans', 'zoom')] },
+      { length: 4, bg1: '#ffffff', bg2: '#f3e8ff', decor: 'circles', accent: 'rgba(121,40,202,0.12)', texts: [L('Product name', 0.42, 11, dark, 'serif', 'slideUp'), L('Add your product photo from Media', 0.58, 5, '#7928ca', 'sans', 'fade', 0.5)] },
+      { length: 3, bg1: '#ff0080', bg2: '#7928ca', decor: 'confetti', texts: [L('Order today\nPhone number', 0.5, 9, '#ffffff', 'sans', 'slideUp')] },
+    ],
+  },
+  {
+    id: 'education', name: 'Lesson intro', blurb: 'Teacher-style explainer, three slides', category: 'Business', swatch: ['#16243f', '#2fb8ff'],
+    slides: [
+      { length: 3, bg1: '#16243f', bg2: '#2c4a85', decor: 'circles', accent: 'rgba(47,184,255,0.2)', texts: [L('TODAY’S LESSON', 0.42, 7, '#2fb8ff', 'sans', 'fade'), L('Topic name', 0.55, 12, '#ffffff', 'serif', 'zoom', 0.4)] },
+      { length: 5, bg1: '#f6f1e7', bg2: '#ebe2cf', decor: 'frame', accent: '#16243f', texts: [L('1. Point one\n2. Point two\n3. Point three', 0.5, 7, '#16243f', 'serif', 'type')] },
+      { length: 3, bg1: '#16243f', bg2: '#2c4a85', decor: 'sparkles', accent: '#2fb8ff', texts: [L('Questions?\nSee you next class', 0.5, 8, '#ffffff', 'sans', 'fade')] },
+    ],
+  },
+  {
+    id: 'business-intro', name: 'Business introduction', blurb: 'Who we are, three slides', category: 'Business', swatch: ['#e42b52', '#1e2024'],
+    slides: [
+      { length: 3, bg1: '#1e2024', bg2: '#2c2f36', decor: 'circles', accent: 'rgba(228,43,82,0.4)', texts: [L('Business name', 0.45, 11, '#ffffff', 'serif', 'zoom')] },
+      { length: 5, bg1: '#e42b52', bg2: '#ffaf70', decor: 'rays', accent: 'rgba(255,255,255,0.14)', texts: [L('What we do', 0.38, 8, '#ffffff', 'sans', 'fade'), L('One line about\nyour services', 0.54, 7, '#ffffff', 'serif', 'type', 0.5)] },
+      { length: 3, bg1: '#1e2024', bg2: '#2c2f36', decor: 'stripes', accent: 'rgba(255,255,255,0.05)', texts: [L('Call · WhatsApp\nPhone number', 0.5, 8, '#ffaf70', 'sans', 'slideUp')] },
+    ],
+  },
+  {
+    id: 'congrats', name: 'Congratulations', blurb: 'Celebration card, two slides', category: 'Social', swatch: ['#ffd23f', '#e42b52'],
+    slides: [
+      { length: 3, bg1: '#ffd23f', bg2: '#ff9f1c', decor: 'confetti', texts: [L('CONGRATS!', 0.45, 15, '#1e2024', 'sans', 'zoom')] },
+      { length: 4, bg1: '#e42b52', bg2: '#ffaf70', decor: 'sparkles', accent: '#ffffff', texts: [L('Name, we are proud\nof you', 0.5, 9, '#ffffff', 'serif', 'slideUp')] },
+    ],
+  },
 ];

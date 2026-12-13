@@ -27,6 +27,7 @@ export function TemplateThumb({ template, width: fixed }: { template: DesignTemp
           if (el.kind === 'text') {
             return <div key={el.id} style={{ ...base, width: el.width, fontFamily: `'${el.fontFamily ?? 'DM Sans'}', sans-serif`, fontSize: el.fontSize, fontWeight: el.fontWeight, fontStyle: el.fontStyle, color: el.fill, textAlign: el.textAlign, lineHeight: el.lineHeight ?? 1.16, letterSpacing: el.charSpacing ? `${el.charSpacing / 1000}em` : undefined, whiteSpace: 'pre-wrap' }}>{el.text}</div>;
           }
+          if (el.kind === 'image') return <div key={el.id} style={{ ...base, width: el.width, height: el.height, borderRadius: el.rx, background: el.fill ?? '#e5e0d8', border: '1px dashed rgba(0,0,0,0.25)', boxSizing: 'border-box', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: Math.max(10, (el.width ?? 100) / 8), color: 'rgba(0,0,0,0.45)', fontFamily: 'DM Sans, sans-serif' }}>＋ Photo</div>;
           const bg = el.fillTo ? `linear-gradient(135deg, ${el.fill}, ${el.fillTo})` : el.fill;
           if (el.radius) return <div key={el.id} style={{ ...base, width: el.radius * 2, height: el.radius * 2, borderRadius: '50%', background: bg, border: el.stroke ? `${el.strokeWidth ?? 1}px solid ${el.stroke}` : undefined }} />;
           return <div key={el.id} style={{ ...base, width: el.width, height: el.height, borderRadius: el.rx, background: bg, boxSizing: 'border-box', border: el.stroke ? `${el.strokeWidth ?? 1}px solid ${el.stroke}` : undefined }} />;

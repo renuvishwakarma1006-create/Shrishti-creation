@@ -7,8 +7,8 @@ import type { DesignTemplate, TemplateElement } from '@/lib/types';
  * placeholder text to be replaced.
  */
 
-export type LibraryCategory = 'Wedding' | 'Birthday' | 'Business' | 'Festival' | 'Social' | 'Offer';
-export const LIBRARY_CATEGORIES: LibraryCategory[] = ['Wedding', 'Birthday', 'Business', 'Festival', 'Social', 'Offer'];
+export type LibraryCategory = 'Wedding' | 'Birthday' | 'Business' | 'Festival' | 'Social' | 'Offer' | 'Certificate' | 'Photo' | 'Resume';
+export const LIBRARY_CATEGORIES: LibraryCategory[] = ['Wedding', 'Birthday', 'Business', 'Festival', 'Social', 'Offer', 'Certificate', 'Photo', 'Resume'];
 export type LibraryTemplate = DesignTemplate & { category: LibraryCategory };
 
 const SANS = 'DM Sans';
@@ -26,6 +26,8 @@ const rect = (left: number, top: number, width: number, height: number, fill: st
 const circle = (left: number, top: number, radius: number, fill: string, o: Partial<TemplateElement> = {}): TemplateElement => ({ id: uid('c'), kind: 'shape', label: 'Decor circle', editable: false, left, top, radius, fill, ...o });
 const art = (graphic: string, left: number, top: number, size: number, fill: string, o: Partial<TemplateElement> = {}): TemplateElement => ({ id: uid('g'), kind: 'shape', label: 'Graphic', editable: true, left, top, width: size, height: size, graphic, fill, ...o });
 const text = (label: string, value: string, left: number, top: number, width: number, size: number, fill: string, o: Partial<TemplateElement> = {}): TemplateElement => ({ id: uid('t'), kind: 'text', label, editable: true, left, top, width, text: value, fontSize: size, fontFamily: SANS, fill, textAlign: 'center', ...o });
+
+const photo = (label: string, left: number, top: number, width: number, height: number, tint = '#e8e1d6', o: Partial<TemplateElement> = {}): TemplateElement => ({ id: uid('p'), kind: 'image', label, editable: true, left, top, width, height, role: 'photo', fill: tint, rx: 6, ...o });
 
 type Build = (w: number, h: number) => TemplateElement[];
 
@@ -324,6 +326,181 @@ export const DESIGN_LIBRARY: LibraryTemplate[] = [
     art('diya', w / 2 - 36, 36, 72, '#ffffff'),
     text('Title', 'Happy Festival', 80, 120, w - 160, 70, '#ffffff', { fontFamily: SERIF }),
     text('From', 'Warm wishes from Your name & family', 80, 220, w - 160, 20, '#ffffff', { fontWeight: 'bold' }),
+  ]),
+  /* ------------------------------------------------------------ certificates 700x495 */
+  make('lib-cert-appreciation', 'Certificate of appreciation', 'Certificate', 'blank-certificate', '#fffdf7', (w, h) => [
+    rect(0, 0, w, h, '#fffdf7'),
+    rect(18, 18, w - 36, h - 36, 'rgba(0,0,0,0)', { stroke: '#16243f', strokeWidth: 6 }),
+    rect(32, 32, w - 64, h - 64, 'rgba(0,0,0,0)', { stroke: GOLD, strokeWidth: 1.5 }),
+    art('corner', 40, 40, 90, GOLD, { editable: false }), art('corner', w - 40, 40, 90, GOLD, { editable: false, angle: 90 }),
+    art('corner', 40, h - 40 - 90 + 90, 90, GOLD, { editable: false, angle: 270, top: h - 40 }), art('corner', w - 40, h - 40, 90, GOLD, { editable: false, angle: 180 }),
+    text('Title', 'CERTIFICATE', 60, 78, w - 120, 44, '#16243f', { fontFamily: SERIF, charSpacing: 120 }),
+    text('Sub', 'OF APPRECIATION', 60, 130, w - 120, 16, GOLD, { charSpacing: 400, fontWeight: 'bold' }),
+    text('Lead', 'This certificate is proudly presented to', 60, 186, w - 120, 15, '#4a4d55'),
+    text('Name', 'Recipient Name', 60, 216, w - 120, 46, '#16243f', { fontFamily: SERIF, fontStyle: 'italic' }),
+    rect(w / 2 - 150, 274, 300, 1.5, GOLD, { editable: false }),
+    text('Reason', 'in recognition of outstanding effort, dedication and\ncontribution. Replace this wording with your own.', 90, 292, w - 180, 14, '#4a4d55', { lineHeight: 1.6 }),
+    art('burst', w / 2 - 34, h - 138, 68, GOLD), art('star', w / 2 - 14, h - 118, 28, '#ffffff', { editable: false }),
+    rect(80, h - 86, 170, 1, '#16243f', { editable: false }), text('Sign 1', 'Signature · Name', 80, h - 78, 170, 11, '#4a4d55'),
+    rect(w - 250, h - 86, 170, 1, '#16243f', { editable: false }), text('Date', 'Date', w - 250, h - 78, 170, 11, '#4a4d55'),
+  ]),
+  make('lib-cert-achievement', 'Certificate of achievement', 'Certificate', 'blank-certificate', '#ffffff', (w, h) => [
+    rect(0, 0, w, h, '#ffffff'),
+    rect(0, 0, 150, h, '#16243f', { fillTo: '#2c4a85' }),
+    rect(150, 0, 8, h, GOLD, { editable: false }),
+    art('crown', 36, 60, 78, '#e6c27a'),
+    text('Org', 'Institute\nName', 12, 170, 126, 16, '#ffffff', { fontFamily: SERIF, lineHeight: 1.3 }),
+    text('Title', 'CERTIFICATE', 190, 58, w - 230, 40, '#16243f', { textAlign: 'left', fontWeight: '800', charSpacing: 80 }),
+    text('Sub', 'OF ACHIEVEMENT', 190, 106, w - 230, 15, GOLD, { textAlign: 'left', charSpacing: 380, fontWeight: 'bold' }),
+    text('Lead', 'Awarded to', 190, 168, w - 230, 14, '#62646b', { textAlign: 'left' }),
+    text('Name', 'Recipient Name', 190, 192, w - 230, 44, '#16243f', { textAlign: 'left', fontFamily: SERIF, fontStyle: 'italic' }),
+    text('Reason', 'for successfully completing the programme with distinction.\nReplace with your own wording.', 190, 262, w - 230, 14, '#4a4d55', { textAlign: 'left', lineHeight: 1.6 }),
+    rect(190, h - 90, 160, 1, '#16243f', { editable: false }), text('Sign', 'Signature · Name', 190, h - 82, 160, 11, '#4a4d55', { textAlign: 'left' }),
+    rect(w - 230, h - 90, 160, 1, '#16243f', { editable: false }), text('Date', 'Date', w - 230, h - 82, 160, 11, '#4a4d55', { textAlign: 'left' }),
+  ]),
+  make('lib-cert-modern', 'Modern completion certificate', 'Certificate', 'blank-certificate', '#f6f1e7', (w, h) => [
+    rect(0, 0, w, h, '#f6f1e7'),
+    rect(0, 0, w, 14, CORAL, { editable: false }), rect(0, h - 14, w, 14, CORAL, { editable: false }),
+    circle(w - 150, -90, 170, '#ffe0e8', { editable: false }),
+    art('sparkles', 50, 50, 80, CORAL, { editable: false }),
+    text('Title', 'Certificate of Completion', 60, 98, w - 120, 38, INK, { fontFamily: SERIF }),
+    text('Lead', 'This is to certify that', 60, 170, w - 120, 15, '#62646b'),
+    text('Name', 'Recipient Name', 60, 200, w - 120, 44, CORAL, { fontFamily: SERIF }),
+    text('Reason', 'has completed the course successfully. Replace this text.', 60, 268, w - 120, 15, INK),
+    text('Sign', 'Authorised signature · Date', 60, h - 70, w - 120, 12, '#62646b'),
+  ]),
+  /* ------------------------------------------------------------ photo templates */
+  make('lib-photo-birthday', 'Birthday photo card', 'Photo', 'blank-instagram-post', '#fde6ef', (w, h) => [
+    rect(0, 0, w, h, '#fde6ef', { fillTo: '#ffd0dc' }),
+    circle(w - 190, h - 190, 230, 'rgba(255,255,255,0.55)', { editable: false }),
+    photo('Birthday photo', w - 270, 60, 210, 270, '#f3b8c8', { rx: 105 }),
+    art('balloons', 300, 300, 150, '#e0457b'),
+    text('Title', 'HAPPY\nBirthday', 40, 80, 270, 54, '#8a2a45', { textAlign: 'left', fontFamily: SERIF, lineHeight: 0.95 }),
+    text('Name', 'My best friend, Name', 40, 230, 250, 18, '#6e1d36', { textAlign: 'left', fontWeight: 'bold' }),
+    text('Wish', 'May this day bring you happiness,\nsuccess and all that you desire.', 40, 290, 270, 14, '#8a2a45', { textAlign: 'left', lineHeight: 1.55 }),
+    art('gift', 40, h - 130, 80, '#e0457b'),
+  ]),
+  make('lib-photo-wedding-story', 'Wedding photo story', 'Photo', 'blank-story', '#4a0b1e', (w, h) => [
+    rect(0, 0, w, h, '#4a0b1e', { fillTo: '#7a1c36' }),
+    rect(14, 14, w - 28, h - 28, 'rgba(0,0,0,0)', { stroke: '#e6c27a', strokeWidth: 1.5 }),
+    photo('Couple photo', 60, 70, w - 120, 270, '#9a4a5e', { rx: 140 }),
+    art('sparkles', 34, 34, 60, '#e6c27a', { editable: false }),
+    text('Lead', 'WEDDING INVITATION', 30, 375, w - 60, 12, '#e6c27a', { charSpacing: 300, fontWeight: 'bold' }),
+    text('Names', 'Bride & Groom', 30, 400, w - 60, 38, '#fff5e0', { fontFamily: SERIF }),
+    text('Date', 'DD · MM · YYYY\nVenue, City', 30, 470, w - 60, 15, '#e6c27a', { lineHeight: 1.6, fontWeight: 'bold' }),
+  ]),
+  make('lib-photo-invite', 'Photo invitation', 'Photo', 'blank-invitation', '#fbf4ec', (w, h) => [
+    rect(0, 0, w, h, '#fbf4ec'),
+    photo('Main photo', 30, 30, w - 60, 330, '#e6d7c3', { rx: 150 }),
+    art('divider', w / 2 - 60, 362, 120, GOLD),
+    text('Lead', 'WE ARE GETTING MARRIED', 40, 450, w - 80, 12, '#7a5c2e', { charSpacing: 300, fontWeight: 'bold' }),
+    text('Names', 'Name & Name', 40, 480, w - 80, 44, INK, { fontFamily: SERIF }),
+    text('Details', 'DD MONTH YYYY  ·  Venue, City', 40, 560, w - 80, 14, '#7a5c2e', { fontWeight: 'bold', charSpacing: 120 }),
+  ]),
+  make('lib-collage-polaroid', 'Polaroid collage', 'Photo', 'blank-instagram-post', '#efe6d8', (w, h) => [
+    rect(0, 0, w, h, '#efe6d8'),
+    rect(40, 70, 200, 240, '#ffffff', { editable: false, angle: -6, stroke: '#ddd', strokeWidth: 1 }), photo('Photo 1', 52, 84, 176, 176, '#d8c9b5', { angle: -6 }),
+    rect(300, 60, 200, 240, '#ffffff', { editable: false, angle: 5, stroke: '#ddd', strokeWidth: 1 }), photo('Photo 2', 290, 82, 176, 176, '#c9d6c8', { angle: 5 }),
+    rect(170, 270, 200, 240, '#ffffff', { editable: false, angle: -2, stroke: '#ddd', strokeWidth: 1 }), photo('Photo 3', 172, 286, 176, 176, '#d9c3c3', { angle: -2 }),
+    text('Caption', 'best of friends', 180, 474, 190, 22, '#6e1d36', { fontFamily: SERIF, fontStyle: 'italic' }),
+    art('heart', 450, 440, 50, '#e0457b'),
+  ]),
+  make('lib-collage-moodboard', 'Moodboard collage', 'Photo', 'blank-story', '#f3eee6', (w, h) => [
+    rect(0, 0, w, h, '#f3eee6'),
+    photo('Photo 1', 20, 20, 150, 200, '#d9cdbd'), photo('Photo 2', 186, 20, 154, 120, '#c8d3c9'),
+    photo('Photo 3', 186, 150, 154, 150, '#d8c5c5'), photo('Photo 4', 20, 230, 150, 150, '#cfd6e0'),
+    photo('Photo 5', 20, 390, 320, 130, '#e2d5c0'),
+    text('Title', 'MY MOODBOARD', 20, 540, w - 40, 22, INK, { fontFamily: SERIF, charSpacing: 200 }),
+    text('Handle', '@yourname', 20, 580, w - 40, 12, '#62646b'),
+  ]),
+  make('lib-photo-thanks', 'Thank-you photo card', 'Photo', 'blank-instagram-post', '#ffe9ee', (w, h) => [
+    rect(0, 0, w, h, '#ffe9ee', { fillTo: '#ffd0dc' }),
+    art('blob', 20, 90, 440, '#ffffff', { editable: false, opacity: 0.6 }),
+    photo('Photo', 330, 40, 170, 170, '#f3b8c8', { rx: 85 }),
+    art('heart', 60, 50, 60, '#e0457b'),
+    text('Title', 'Thank You', 40, 190, w - 80, 70, '#8a2a45', { fontFamily: SERIF, fontStyle: 'italic' }),
+    text('Line', 'For watching, supporting and being part\nof the journey.', 60, 330, w - 120, 16, '#6e1d36', { lineHeight: 1.5 }),
+    art('gift', w / 2 - 35, 400, 70, '#e0457b'),
+  ]),
+  make('lib-recipe', 'Food recipe post', 'Photo', 'blank-instagram-post', '#7a3a18', (w, h) => [
+    rect(0, 0, w, h, '#7a3a18', { fillTo: '#4a2008' }),
+    photo('Food photo', 40, 40, 460, 270, '#c9854a', { rx: 14 }),
+    text('Title', 'DELICIOUS\nRECIPE', 40, 330, 300, 46, '#fff1d6', { textAlign: 'left', fontWeight: '800', lineHeight: 0.98 }),
+    rect(40, 450, 170, 44, '#e42b52', { editable: false, rx: 22 }), text('Tag', 'TRY IT NOW', 40, 462, 170, 15, '#ffffff', { fontWeight: '800', charSpacing: 120 }),
+    art('leaf', w - 130, 340, 90, '#7bbf6a', { editable: false }),
+  ]),
+  make('lib-fashion', 'Fashion lookbook story', 'Photo', 'blank-story', '#f4f0ea', (w, h) => [
+    rect(0, 0, w, h, '#f4f0ea'),
+    photo('Look photo', 30, 30, w - 60, 400, '#d6cbbd', { rx: 4 }),
+    text('Title', 'THE FASHION\nEDIT', 30, 448, w - 60, 34, INK, { textAlign: 'left', fontFamily: SERIF, lineHeight: 1 }),
+    rect(30, 530, 40, 3, CORAL, { editable: false }),
+    text('Line', 'New season · Limited stock', 30, 546, w - 60, 13, '#62646b', { textAlign: 'left' }),
+    text('Handle', '@yourbrand', 30, 590, w - 60, 12, INK, { textAlign: 'left', fontWeight: 'bold', charSpacing: 120 }),
+  ]),
+  make('lib-logo-jewel', 'Monogram logo', 'Business', 'blank-instagram-post', '#4a0b1e', (w, h) => [
+    rect(0, 0, w, h, '#4a0b1e', { fillTo: '#6e1830' }),
+    rect(24, 24, w - 48, h - 48, 'rgba(0,0,0,0)', { stroke: '#e6c27a', strokeWidth: 1 }),
+    art('crown', w / 2 - 28, 90, 56, '#e6c27a'),
+    text('Mono', 'AS', 40, 160, w - 80, 120, '#e6c27a', { fontFamily: SERIF }),
+    text('Brand', 'ANIKA SHAH', 40, 320, w - 80, 26, '#fff5e0', { charSpacing: 400, fontFamily: SERIF }),
+    text('Tag', 'JEWELLERY', 40, 362, w - 80, 13, '#e6c27a', { charSpacing: 600, fontWeight: 'bold' }),
+  ]),
+  /* ------------------------------------------------------------ resume / deck / misc */
+  make('lib-resume-clean', 'Clean resume', 'Resume', 'blank-poster', '#ffffff', (w, h) => [
+    rect(0, 0, w, h, '#ffffff'),
+    rect(0, 0, 170, h, '#f1ebe1', { editable: false }),
+    photo('Profile photo', 30, 36, 110, 110, '#d8cbb8', { rx: 55 }),
+    text('Contact', 'CONTACT\nPhone number\nyou@email.com\nCity, State', 16, 176, 140, 11, '#4a4d55', { textAlign: 'left', lineHeight: 1.7 }),
+    text('Skills', 'SKILLS\nSkill one\nSkill two\nSkill three', 16, 300, 140, 11, '#4a4d55', { textAlign: 'left', lineHeight: 1.7 }),
+    text('Name', 'YOUR NAME', 200, 40, 270, 34, INK, { textAlign: 'left', fontFamily: SERIF, charSpacing: 60 }),
+    text('Role', 'PROFESSION', 200, 86, 270, 12, CORAL, { textAlign: 'left', charSpacing: 300, fontWeight: 'bold' }),
+    text('Profile', 'PROFILE\nWrite two or three lines about yourself, your strengths and what you are looking for.', 200, 140, 270, 11, '#4a4d55', { textAlign: 'left', lineHeight: 1.65 }),
+    text('Experience', 'EXPERIENCE\nJob title · Company · Years\nOne line about what you did.\n\nJob title · Company · Years\nOne line about what you did.', 200, 270, 270, 11, '#4a4d55', { textAlign: 'left', lineHeight: 1.65 }),
+    text('Education', 'EDUCATION\nCourse · Institute · Year', 200, 500, 270, 11, '#4a4d55', { textAlign: 'left', lineHeight: 1.65 }),
+  ]),
+  make('lib-resume-modern', 'Modern resume', 'Resume', 'blank-poster', '#ffffff', (w, h) => [
+    rect(0, 0, w, h, '#ffffff'),
+    rect(0, 0, w, 150, '#16243f', { fillTo: '#2c4a85' }),
+    photo('Profile photo', w - 150, 24, 100, 100, '#6f86b5', { rx: 50 }),
+    text('Name', 'YOUR NAME', 40, 36, 300, 36, '#ffffff', { textAlign: 'left', fontWeight: '800', charSpacing: 60 }),
+    text('Role', 'Profession · City', 40, 92, 300, 14, '#e6c27a', { textAlign: 'left' }),
+    text('About', 'ABOUT ME\nA short introduction in two or three lines.', 40, 190, 420, 12, '#4a4d55', { textAlign: 'left', lineHeight: 1.65 }),
+    text('Work', 'WORK EXPERIENCE\nJob title · Company · Years\nWhat you achieved.\n\nJob title · Company · Years\nWhat you achieved.', 40, 300, 420, 12, '#4a4d55', { textAlign: 'left', lineHeight: 1.65 }),
+    text('Edu', 'EDUCATION & SKILLS\nCourse · Institute · Year\nSkill · Skill · Skill', 40, 520, 420, 12, '#4a4d55', { textAlign: 'left', lineHeight: 1.65 }),
+  ]),
+  make('lib-pitch-title', 'Presentation title slide', 'Business', 'blank-youtube', '#f4f1ec', (w, h) => [
+    rect(0, 0, w, h, '#f4f1ec'),
+    circle(w - 230, -100, 240, '#dfe7ff', { editable: false }), circle(-80, h - 120, 170, '#ffe0e8', { editable: false }),
+    text('Kicker', 'COMPANY NAME', 50, 54, 300, 13, CORAL, { textAlign: 'left', charSpacing: 300, fontWeight: 'bold' }),
+    text('Title', 'Pitch\nDeck', 50, 100, 420, 90, INK, { textAlign: 'left', fontWeight: '800', lineHeight: 0.95 }),
+    text('Sub', 'Presented by Your Name · Year', 50, h - 70, 400, 15, '#62646b', { textAlign: 'left' }),
+  ]),
+  make('lib-subscribe', 'Subscribe banner', 'Social', 'blank-youtube', '#b00020', (w, h) => [
+    rect(0, 0, w, h, '#b00020', { fillTo: '#ff3b3b' }),
+    art('burst', w - 300, -20, 320, '#ffffff', { editable: false, opacity: 0.12 }),
+    photo('Channel photo', 60, 110, 130, 130, '#ff8a8a', { rx: 65 }),
+    rect(210, 130, 250, 90, '#ffffff', { editable: false, rx: 45 }),
+    text('CTA', 'SUBSCRIBE', 210, 158, 250, 30, '#b00020', { fontWeight: '800', charSpacing: 60 }),
+    art('check', 470, 138, 70, '#ffffff'),
+    text('Line', 'New videos every week', 60, 280, 500, 18, '#ffffff', { textAlign: 'left', fontWeight: 'bold' }),
+  ]),
+  make('lib-menu', 'Restaurant menu', 'Offer', 'blank-poster', '#1e2024', (w, h) => [
+    rect(0, 0, w, h, '#1e2024'),
+    rect(20, 20, w - 40, h - 40, 'rgba(0,0,0,0)', { stroke: PEACH, strokeWidth: 1.5 }),
+    text('Brand', 'RESTAURANT NAME', 40, 56, w - 80, 14, PEACH, { charSpacing: 400, fontWeight: 'bold' }),
+    text('Title', 'Menu', 40, 84, w - 80, 64, '#ffffff', { fontFamily: SERIF }),
+    art('divider', w / 2 - 70, 170, 140, PEACH),
+    text('Starters', 'STARTERS\nDish name ........ ₹ 000\nDish name ........ ₹ 000\nDish name ........ ₹ 000', 60, 240, w - 120, 14, '#ffffff', { textAlign: 'left', lineHeight: 1.8 }),
+    text('Mains', 'MAIN COURSE\nDish name ........ ₹ 000\nDish name ........ ₹ 000\nDish name ........ ₹ 000', 60, 390, w - 120, 14, '#ffffff', { textAlign: 'left', lineHeight: 1.8 }),
+    text('Desserts', 'DESSERTS\nDish name ........ ₹ 000\nDish name ........ ₹ 000', 60, 540, w - 120, 14, '#ffffff', { textAlign: 'left', lineHeight: 1.8 }),
+    text('Contact', 'Phone number · Address, City', 40, h - 70, w - 80, 12, PEACH),
+  ]),
+  make('lib-portfolio', 'Portfolio cover', 'Business', 'blank-poster', '#e9e4da', (w, h) => [
+    rect(0, 0, w, h, '#e9e4da'),
+    text('Title', 'Portfolio.', 40, 120, w - 80, 96, INK, { textAlign: 'left', fontWeight: '800' }),
+    text('Name', 'Your Name', 44, 250, w - 88, 22, '#4a4d55', { textAlign: 'left', fontWeight: 'bold' }),
+    photo('Cover photo', 40, 330, w - 80, 270, '#cfc6b8', { rx: 8 }),
+    text('Web', 'www.yourwebsite.com', 44, h - 70, w - 88, 13, '#62646b', { textAlign: 'left' }),
   ]),
 ];
 

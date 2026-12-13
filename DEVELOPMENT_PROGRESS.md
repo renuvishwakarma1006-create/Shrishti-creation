@@ -84,3 +84,6 @@ Flat dark theme with blue accent, left icon rail (add, templates, elements, medi
 
 ## Template library page (/template-library)
 Search, Design/Video filter, 'Explore by type' tiles, category chips, favourites (device-local), sort, masonry grid with live previews (design = rendered miniature, video = first slides). Opens the matching editor. Structure inspired by the owner's screen recording; no third-party templates or photos were copied. 58 templates currently. Verified headless; mobile no overflow. Tiers/prices/popularity not implemented (no real data).
+
+## Pro-style templates with photo slots (round 2)
+18 new design templates (3 certificates, birthday/wedding/invitation photo cards, polaroid and moodboard collages, thank-you, recipe, fashion, monogram logo, 2 resumes, presentation title, subscribe banner, menu, portfolio cover) and 9 new video templates (travel, vlog, subscribe, memories, property, product promo, lesson, business intro, congrats). Photo slots are tinted frames; 'Upload your photo' fills the slot with the customer's image (verified, also with a rotated slot). Library page gained Certificate / Photo / Resume tiles. All artwork original; no Canva content copied. Total: 46 design + 39 video templates.
