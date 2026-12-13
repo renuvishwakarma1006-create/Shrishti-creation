@@ -1,5 +1,8 @@
-
 User-agent: *
 Allow: /
+Disallow: /admin
+Disallow: /editor/
+Disallow: /preview/
+Disallow: /enquiry/
 
 Sitemap: https://shrishti-creation.vercel.app/sitemap.xml

@@ -140,9 +140,11 @@ function RouteSeo() {
   } else if (root === 'products' && child) {
     const product = findProduct(database, child);
     const category = product ? findCategory(database, product.categoryId) : undefined;
+    // Names can repeat across categories ("Logo Design" in two places); keep every title unique.
+    const sameName = product ? database.products.filter((item) => item.name === product.name).length > 1 : false;
     seo = product
       ? {
-          title: product.name,
+          title: sameName && category ? `${product.name} (${category.name})` : product.name,
           description: `${product.description} ${category?.name ?? ''}`.trim().slice(0, 160),
           path,
           image: product.image,
