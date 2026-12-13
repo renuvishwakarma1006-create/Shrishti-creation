@@ -1,5 +1,9 @@
 # DEVELOPMENT PROGRESS (resume file)
 
+## CURRENT DIRECTION (2026-12-14): restructure + Canva
+Owner decision: discontinue the built-in design/video editors; Shrishti becomes a creative-services and design-ordering site using official Canva REST APIs. See `WEBSITE_RESTRUCTURE_PLAN.md` and `CANVA_INTEGRATION_PLAN.md`. Dev branch only; nothing merged to main, deployed to production, or applied to the live DB under this direction. NOTE: `main` currently still contains the editors (merged earlier at the owner's approval) until the owner approves merging this restructure.
+Stage status is tracked at the bottom of this section.
+
 Last updated: 2026-12-13 · Work branch: `claude/nifty-newton-ven6wg` (= `foundation/clean-urls-seo`) · Production (`main`): Phase-1 UI only.
 
 ## Operating rules in force
