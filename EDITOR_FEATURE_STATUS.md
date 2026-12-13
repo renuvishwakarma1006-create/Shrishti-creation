@@ -40,3 +40,8 @@ Legend: VERIFIED = exercised in a headless browser this session; BUILT = impleme
 | Template marketplace (featured/trending, tiers, previews) | NOT STARTED |
 | Customer dashboard sections for designs/videos/media | NOT STARTED |
 | Admin template/asset/usage management | NOT STARTED |
+
+## Update: Backdrops and pro tools (design studio)
+Verified in a headless browser: Backdrops tab (12 original Indian-style backdrops x 6 palettes, applies to the page and removes a covering colour rectangle), multi-select panel, group (Ctrl+G) / ungroup, lock/unlock, copy/paste, snap-to-grid toggle (UI present), photo adjustments (brightness/contrast/saturation/blur), text outline and highlight.
+Not verified visually: distribute spacing, filters on a real photo, snap behaviour while dragging.
+Still NOT built: curved text, crop/mask UI, background removal, CMYK/PDF-X, multi-track video, ffmpeg export, AI generation, marketplace. Pinterest reference images were not copied; all backdrops are drawn in code.

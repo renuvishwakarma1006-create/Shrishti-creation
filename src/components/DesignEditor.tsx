@@ -64,13 +64,17 @@ import {
   Circle as FabricCircle,
   FabricImage,
   FabricText,
+  ActiveSelection,
   Gradient,
+  Group,
   Path,
   Polygon,
   Rect,
   Shadow,
   StaticCanvas,
   Triangle,
+  filters as fabricFilters,
+  util as fabricUtil,
   Textbox,
   type FabricObject,
 } from 'fabric';
@@ -78,6 +82,7 @@ import { GRAPHICS, graphicDataUrl } from '@/data/graphics';
 import { DESIGN_LIBRARY, LIBRARY_CATEGORIES, type LibraryCategory } from '@/data/designLibrary';
 import { buildPdf, dataUrlToBytes } from '@/lib/pdf';
 import { clearDraft, loadDraft, saveDraft, type DesignDraft } from '@/lib/draftStore';
+import { BACKDROPS, PALETTES, backdropDataUrl } from '@/data/backgrounds';
 import { TemplateThumb } from '@/components/TemplateThumb';
 import { useRouter } from '@/lib/router';
 import { createShareToken, randomId, useCatalog } from '@/lib/store';
@@ -294,8 +299,13 @@ export default function DesignEditor({ template, product, onClose, onContinue }:
   const [selection, setSelection] = useState<string>(''); // read-only mirror of the selected element
   const [, setTick] = useState(0); // re-renders the layers list after canvas changes
   const [showKeys, setShowKeys] = useState(false);
-  const [leftTab, setLeftTab] = useState<'templates' | 'elements' | 'graphics' | 'text' | 'uploads' | 'layers' | 'page'>('elements');
+  const [leftTab, setLeftTab] = useState<'templates' | 'backdrops' | 'elements' | 'graphics' | 'text' | 'uploads' | 'layers' | 'page'>('elements');
   const [libCategory, setLibCategory] = useState<LibraryCategory | 'All'>('All');
+  const [bdPalette, setBdPalette] = useState('royal');
+  const [snap, setSnap] = useState(false);
+  const snapRef = useRef(false);
+  snapRef.current = snap;
+  const clipboardRef = useRef<FabricObject | null>(null);
   const [gfxCat, setGfxCat] = useState<string>('All');
   const [gfxTerm, setGfxTerm] = useState('');
   const { navigate } = useRouter();
@@ -427,6 +437,11 @@ export default function DesignEditor({ template, product, onClose, onContinue }:
       setSelection('');
     });
     canvas.on('object:modified', handleModified);
+    canvas.on('object:moving', (event) => {
+      if (!snapRef.current || !event.target) return;
+      const grid = 10;
+      event.target.set({ left: Math.round((event.target.left ?? 0) / grid) * grid, top: Math.round((event.target.top ?? 0) / grid) * grid });
+    });
     canvas.on('object:added', recordHistory);
     canvas.on('object:removed', recordHistory);
     canvas.on('mouse:dblclick', (event) => {
@@ -1030,6 +1045,155 @@ export default function DesignEditor({ template, product, onClose, onContinue }:
     }
   };
 
+  /* ---------------------------------------------------------- pro tools */
+
+  const applyBackdrop = async (id: string) => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const image = await FabricImage.fromURL(backdropDataUrl(id, bdPalette, template.canvasWidth, template.canvasHeight));
+    image.set({ left: 0, top: 0, originX: 'left', originY: 'top', selectable: false, evented: false });
+    // Template pages often carry a full-bleed colour rectangle that would hide the backdrop; remove it.
+    canvas.getObjects().slice().forEach((object) => {
+      if (object instanceof FabricImage || object.type !== 'rect') return;
+      const covers = object.getScaledWidth() >= template.canvasWidth * 0.97 && object.getScaledHeight() >= template.canvasHeight * 0.97;
+      if (covers) canvas.remove(object);
+    });
+    canvas.backgroundImage = image;
+    canvas.requestRenderAll();
+    recordHistory();
+    flash('Backdrop applied. Pick another palette and click it again to recolour.');
+  };
+
+  const clearBackdrop = () => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    canvas.backgroundImage = undefined;
+    canvas.requestRenderAll();
+    recordHistory();
+  };
+
+  const isMulti = active?.type === 'activeselection';
+
+  const groupSelected = () => {
+    const canvas = canvasRef.current;
+    if (!canvas || !active || active.type !== 'activeselection') return;
+    const members = (active as ActiveSelection).getObjects().slice();
+    if (members.length < 2) return;
+    canvas.discardActiveObject();
+    members.forEach((member) => canvas.remove(member));
+    const group = new Group(members);
+    group.set('data', { id: `custom-${randomId()}`, label: 'Group', kind: 'shape', editable: true } as never);
+    canvas.add(group);
+    canvas.setActiveObject(group);
+    setActive(group);
+    canvas.requestRenderAll();
+    recordHistory();
+    flash('Grouped. Ctrl+Shift+G ungroups.');
+  };
+
+  const ungroupSelected = () => {
+    const canvas = canvasRef.current;
+    if (!canvas || !active || active.type !== 'group') return;
+    const group = active as Group;
+    const matrix = group.calcTransformMatrix();
+    const members = group.removeAll();
+    canvas.remove(group);
+    members.forEach((member) => {
+      fabricUtil.addTransformToObject(member, matrix);
+      member.setCoords();
+      canvas.add(member);
+    });
+    canvas.discardActiveObject();
+    canvas.requestRenderAll();
+    recordHistory();
+    flash('Ungrouped');
+  };
+
+  const toggleLock = () => {
+    const canvas = canvasRef.current;
+    if (!canvas || !active) return;
+    const locked = !((active as unknown as { lockMovementX?: boolean }).lockMovementX);
+    active.set({ lockMovementX: locked, lockMovementY: locked, lockScalingX: locked, lockScalingY: locked, lockRotation: locked, hasControls: !locked } as never);
+    canvas.requestRenderAll();
+    recordHistory();
+    setActive(canvas.getActiveObject() ?? null);
+    flash(locked ? 'Locked in place: select it and press Unlock to move again.' : 'Unlocked');
+  };
+
+  const copySelected = async () => {
+    if (!active) return;
+    clipboardRef.current = await active.clone(['data']);
+    flash('Copied');
+  };
+
+  const pasteClipboard = async () => {
+    const canvas = canvasRef.current;
+    const source = clipboardRef.current;
+    if (!canvas || !source) return;
+    const copy = await source.clone(['data']);
+    copy.set({ left: (source.left ?? 0) + 20, top: (source.top ?? 0) + 20 });
+    source.set({ left: (source.left ?? 0) + 20, top: (source.top ?? 0) + 20 });
+    const base = objectData(source);
+    copy.set('data', { ...(base ?? { label: 'Copy', kind: 'shape' }), id: `custom-${randomId()}`, editable: true } as never);
+    canvas.add(copy);
+    canvas.setActiveObject(copy);
+    setActive(copy);
+    canvas.requestRenderAll();
+    recordHistory();
+  };
+
+  const distribute = (axis: 'x' | 'y') => {
+    const canvas = canvasRef.current;
+    if (!canvas || !active || active.type !== 'activeselection') return;
+    const members = (active as ActiveSelection).getObjects().slice();
+    if (members.length < 3) return flash('Select three or more elements to distribute.');
+    canvas.discardActiveObject();
+    const sorted = members.sort((a, b) => (axis === 'x' ? (a.left ?? 0) - (b.left ?? 0) : (a.top ?? 0) - (b.top ?? 0)));
+    const first = sorted[0];
+    const last = sorted[sorted.length - 1];
+    const start = axis === 'x' ? (first.left ?? 0) : (first.top ?? 0);
+    const end = axis === 'x' ? (last.left ?? 0) : (last.top ?? 0);
+    sorted.forEach((member, i) => {
+      const pos = start + ((end - start) * i) / (sorted.length - 1);
+      member.set(axis === 'x' ? { left: pos } : { top: pos });
+      member.setCoords();
+    });
+    const selection = new ActiveSelection(sorted, { canvas });
+    canvas.setActiveObject(selection);
+    setActive(selection);
+    canvas.requestRenderAll();
+    recordHistory();
+  };
+
+  const deleteMulti = () => {
+    const canvas = canvasRef.current;
+    if (!canvas || !active || active.type !== 'activeselection') return;
+    const members = (active as ActiveSelection).getObjects().slice();
+    canvas.discardActiveObject();
+    members.forEach((member) => canvas.remove(member));
+    canvas.requestRenderAll();
+  };
+
+  const adjustOf = (object: FabricObject | null) => ((object as unknown as { data?: { adjust?: Record<string, number> } })?.data?.adjust ?? {}) as Record<string, number>;
+
+  const setAdjust = (key: 'brightness' | 'contrast' | 'saturation' | 'blur', value: number) => {
+    const canvas = canvasRef.current;
+    if (!canvas || !active || !(active instanceof FabricImage)) return;
+    const next = { ...adjustOf(active), [key]: value };
+    const holder = active as unknown as { data: Record<string, unknown> };
+    holder.data = { ...holder.data, adjust: next };
+    const list: unknown[] = [];
+    if (next.brightness) list.push(new fabricFilters.Brightness({ brightness: next.brightness / 200 }));
+    if (next.contrast) list.push(new fabricFilters.Contrast({ contrast: next.contrast / 100 }));
+    if (next.saturation) list.push(new fabricFilters.Saturation({ saturation: next.saturation / 100 }));
+    if (next.blur) list.push(new fabricFilters.Blur({ blur: next.blur / 100 }));
+    active.filters = list as never;
+    active.applyFilters();
+    canvas.requestRenderAll();
+    recordHistory();
+    setActive(canvas.getActiveObject() ?? null);
+  };
+
   const downloadPreview = (format: 'png' | 'jpeg' = 'png') => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -1175,6 +1339,14 @@ export default function DesignEditor({ template, product, onClose, onContinue }:
       if (target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT')) return;
       const canvas = canvasRef.current;
       const current = canvas?.getActiveObject() as (FabricObject & { isEditing?: boolean }) | undefined;
+      const modKey = event.metaKey || event.ctrlKey;
+      if (canvas && modKey && !current?.isEditing) {
+        const k = event.key.toLowerCase();
+        if (k === 'g' && current) { event.preventDefault(); if (event.shiftKey) ungroupSelected(); else groupSelected(); return; }
+        if (k === 'c' && current && (isEditable(current) || current.type === 'activeselection')) { event.preventDefault(); void copySelected(); return; }
+        if (k === 'v' && clipboardRef.current) { event.preventDefault(); void pasteClipboard(); return; }
+      }
+      if (canvas && current && current.type === 'activeselection' && !current.isEditing && (event.key === 'Delete' || event.key === 'Backspace')) { event.preventDefault(); deleteMulti(); return; }
       if (!canvas || !current || current.isEditing || !isEditable(current)) {
         if ((event.metaKey || event.ctrlKey) && !event.shiftKey && event.key.toLowerCase() === 'z') { event.preventDefault(); undo(); }
         return;
@@ -1239,7 +1411,7 @@ export default function DesignEditor({ template, product, onClose, onContinue }:
         {/* -------------------------------------------------- tools */}
         <aside className="editor-tools" data-testid="design-tools">
           <nav className="design-rail" aria-label="Design tools">
-            {([['templates', 'Designs', LayoutTemplate], ['elements', 'Shapes', Shapes], ['graphics', 'Graphics', Sparkles], ['text', 'Text', Type], ['uploads', 'Uploads', ImagePlus], ['layers', 'Layers', Layers3], ['page', 'Page', Settings2]] as const).map(([id, label, Icon]) => (
+            {([['templates', 'Designs', LayoutTemplate], ['backdrops', 'Backdrops', Palette], ['elements', 'Shapes', Shapes], ['graphics', 'Graphics', Sparkles], ['text', 'Text', Type], ['uploads', 'Uploads', ImagePlus], ['layers', 'Layers', Layers3], ['page', 'Page', Settings2]] as const).map(([id, label, Icon]) => (
               <button key={id} type="button" onClick={() => setLeftTab(id)} className={`design-rail-button ${leftTab === id ? 'is-active' : ''}`} aria-pressed={leftTab === id}><Icon size={18} /><span>{label}</span></button>
             ))}
           </nav>
@@ -1251,6 +1423,14 @@ export default function DesignEditor({ template, product, onClose, onContinue }:
                 <TemplateThumb template={t} width={80} /><span className="w-full truncate text-[10px] font-semibold text-[#1e2024]/75">{t.name}</span>
               </button>))}</div>
             <p className="mt-3 text-[10px] leading-4 text-[#1e2024]/45">Same size as your page: replaces it here (Undo brings it back). Other size: opens in a new canvas. Everything is editable — nothing to upload.</p></>) : null}
+          {leftTab === 'backdrops' ? (<><div className="editor-panel-heading"><span>Backdrops &amp; frames</span></div>
+            <div className="mb-2 flex flex-wrap gap-1.5" role="group" aria-label="Backdrop palette">{PALETTES.map((p) => <button key={p.id} type="button" title={p.name} aria-label={p.name} aria-pressed={bdPalette === p.id} onClick={() => setBdPalette(p.id)} className={`h-6 w-6 rounded-full border-2 ${bdPalette === p.id ? 'border-[#1e2024]' : 'border-white'} shadow`} style={{ background: `linear-gradient(135deg, ${p.bg1} 50%, ${p.ink} 50%)` }} />)}</div>
+            <div className="grid grid-cols-2 gap-2" data-testid="backdrop-grid">{BACKDROPS.map((b) => (
+              <button key={b.id} type="button" onClick={() => void applyBackdrop(b.id)} className="flex min-w-0 shrink-0 flex-col items-center gap-1 overflow-hidden rounded-lg border border-[#1e2024]/10 bg-white p-1.5 transition hover:border-[#e42b52]" title={b.label}>
+                <img src={backdropDataUrl(b.id, bdPalette, 200, 260)} alt="" className="w-full rounded" loading="lazy" /><span className="w-full truncate text-[10px] font-semibold text-[#1e2024]/75">{b.label}</span>
+              </button>))}</div>
+            <button type="button" onClick={clearBackdrop} className="editor-footer-button mt-3 w-full justify-center">Remove backdrop</button>
+            <p className="mt-3 text-[10px] leading-4 text-[#1e2024]/45">Original Indian-style patterns, arches and frames drawn in code. Pick a palette first, then a backdrop.</p></>) : null}
           {leftTab === 'graphics' ? (<><div className="editor-panel-heading"><span>Graphics</span></div>
             <input value={gfxTerm} onChange={(e) => setGfxTerm(e.target.value)} placeholder="Search: kalash, peacock, heart…" aria-label="Search graphics" className="mb-2 w-full rounded-lg border border-[#1e2024]/10 bg-white px-3 py-2 text-xs outline-none focus:border-[#e42b52]" />
             <div className="mb-2 flex flex-wrap gap-1">{['All', ...Array.from(new Set(GRAPHICS.map((g) => g.category)))].map((c) => <button key={c} type="button" onClick={() => setGfxCat(c)} className={`rounded-full px-2.5 py-1 text-[10px] font-bold ${gfxCat === c ? 'bg-[#e42b52] text-white' : 'bg-[#1e2024]/5 text-[#1e2024]/70'}`}>{c}</button>)}</div>
@@ -1381,6 +1561,8 @@ export default function DesignEditor({ template, product, onClose, onContinue }:
               <button type="button" onClick={() => setZoom(1)} className="design-toolbar-zoom" aria-label="Reset zoom">{Math.round(zoom * 100)}%</button>
               <button type="button" onClick={() => setZoom((value) => Math.min(MAX_ZOOM, Number((value + 0.1).toFixed(2))))} aria-label="Zoom in"><ZoomIn size={15} /></button>
               <span className="design-toolbar-sep" />
+              <button type="button" onClick={() => setSnap(!snap)} aria-pressed={snap} title="Snap to a 10 px grid while moving" className={snap ? 'font-bold text-[#e42b52]' : ''}>Snap</button>
+              <span className="design-toolbar-sep" />
               <button type="button" onClick={() => void downloadPrintReady()} title="Download a print-quality PNG file" className="design-toolbar-wide"><Download size={14} /> Print file</button>
             </div>
           </div>
@@ -1425,7 +1607,16 @@ export default function DesignEditor({ template, product, onClose, onContinue }:
             </div>
           ) : null}
 
-          {active && !isEditable(active) ? (
+          {active && isMulti ? (
+            <div className="space-y-3" data-testid="multi-panel">
+              <div className="rounded-xl border border-[#1e2024]/10 bg-[#1e2024]/[0.04] p-3"><p className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#ffaf70]">Selected</p><p className="mt-2 text-sm font-semibold">{(active as ActiveSelection).getObjects().length} elements</p></div>
+              <button type="button" onClick={groupSelected} className="editor-footer-button w-full justify-center"><Layers3 size={14} /> Group (Ctrl+G)</button>
+              <div className="flex gap-2"><button type="button" onClick={() => distribute('x')} className="editor-footer-button flex-1 justify-center">Spread across</button><button type="button" onClick={() => distribute('y')} className="editor-footer-button flex-1 justify-center">Spread down</button></div>
+              <button type="button" onClick={deleteMulti} className="editor-delete-button"><Trash2 size={15} /> Remove selected</button>
+            </div>
+          ) : null}
+
+          {active && !isMulti && !isEditable(active) ? (
             <div className="editor-empty-state">
               <div className="editor-empty-icon"><Eraser size={20} /></div>
               <p className="mt-4 text-sm font-semibold text-[#1e2024]/80">Master artwork</p>
@@ -1488,6 +1679,35 @@ export default function DesignEditor({ template, product, onClose, onContinue }:
                 <button type="button" onClick={() => { replacingRef.current = active; imageInputRef.current?.click(); }} className="editor-footer-button w-full justify-center">
                   <ImagePlus size={15} /> Replace image
                 </button>
+              ) : null}
+
+              {active instanceof FabricImage ? (
+                <div className="space-y-3 rounded-xl border border-[#1e2024]/10 p-3" data-testid="image-adjust">
+                  <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#1e2024]/50">Photo adjustments</p>
+                  {([['brightness', 'Brightness', -100, 100], ['contrast', 'Contrast', -100, 100], ['saturation', 'Saturation', -100, 100], ['blur', 'Blur', 0, 100]] as const).map(([key, label, min, max]) => (
+                    <div key={key}>
+                      <label className="editor-field-label" htmlFor={`adj-${key}`}>{label} <span>{adjustOf(active)[key] ?? 0}</span></label>
+                      <input id={`adj-${key}`} type="range" min={min} max={max} value={adjustOf(active)[key] ?? 0} onChange={(event) => setAdjust(key, Number(event.target.value))} className="editor-range" />
+                    </div>
+                  ))}
+                  <button type="button" onClick={() => { (['brightness', 'contrast', 'saturation', 'blur'] as const).forEach((k) => setAdjust(k, 0)); }} className="text-[11px] font-semibold text-[#e42b52]">Reset adjustments</button>
+                </div>
+              ) : null}
+
+              {isTextObject(active) ? (
+                <div className="space-y-3 rounded-xl border border-[#1e2024]/10 p-3" data-testid="text-effects">
+                  <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#1e2024]/50">Text effects</p>
+                  <div>
+                    <label className="editor-field-label" htmlFor="fx-outline">Outline <span>{Number(active.strokeWidth) || 0}</span></label>
+                    <input id="fx-outline" type="range" min={0} max={12} value={Number(active.strokeWidth) || 0} onChange={(event) => { const w = Number(event.target.value); active.set({ stroke: active.stroke || '#1e2024', strokeWidth: w, paintFirst: 'stroke' } as never); canvasRef.current?.requestRenderAll(); recordHistory(); setActive(canvasRef.current?.getActiveObject() ?? null); }} className="editor-range" />
+                    <Swatches colours={PALETTE} onPick={(colour) => { active.set({ stroke: colour, strokeWidth: Number(active.strokeWidth) || 2, paintFirst: 'stroke' } as never); canvasRef.current?.requestRenderAll(); recordHistory(); setActive(canvasRef.current?.getActiveObject() ?? null); }} label="Outline colour" />
+                  </div>
+                  <div>
+                    <p className="editor-field-label">Highlight behind text</p>
+                    <Swatches colours={PALETTE} onPick={(colour) => updateActive('textBackgroundColor', colour)} label="Text highlight" />
+                    <button type="button" onClick={() => updateActive('textBackgroundColor', '')} className="mt-1 text-[11px] font-semibold text-[#e42b52]">No highlight</button>
+                  </div>
+                </div>
               ) : null}
 
               <div>
@@ -1553,6 +1773,12 @@ export default function DesignEditor({ template, product, onClose, onContinue }:
                 <IconButton label="Flip horizontally" onClick={() => updateActive('flipX', !active.flipX)}><FlipHorizontal2 size={15} /></IconButton>
                 <button type="button" onClick={toggleShadow} className="editor-footer-button justify-center">Shadow</button>
               </div>
+              <div className="flex gap-2">
+                <button type="button" onClick={toggleLock} className="editor-footer-button flex-1 justify-center" data-testid="lock-btn">{(active as unknown as { lockMovementX?: boolean }).lockMovementX ? 'Unlock' : 'Lock'}</button>
+                <button type="button" onClick={() => void copySelected()} className="editor-footer-button flex-1 justify-center">Copy</button>
+                {active.type === 'group' ? <button type="button" onClick={ungroupSelected} className="editor-footer-button flex-1 justify-center">Ungroup</button> : null}
+                <IconButton label="Flip vertically" onClick={() => updateActive('flipY', !active.flipY)}><FlipHorizontal2 size={15} className="rotate-90" /></IconButton>
+              </div>
 
               <button type="button" onClick={deleteSelected} className="editor-delete-button">
                 <Trash2 size={15} /> Remove selected element
@@ -1574,7 +1800,7 @@ export default function DesignEditor({ template, product, onClose, onContinue }:
       {showKeys ? (
         <div className="absolute right-5 top-[76px] z-20 w-72 rounded-2xl border border-[#1e2024]/10 bg-white p-4 text-xs shadow-[0_24px_60px_rgba(30,32,36,0.18)]" role="dialog" aria-label="Keyboard shortcuts">
           <div className="mb-2 flex items-center justify-between"><p className="font-bold">Keyboard shortcuts</p><button type="button" onClick={() => setShowKeys(false)} aria-label="Close shortcuts"><X size={14} /></button></div>
-          {[['Delete', 'Remove element'], ['Ctrl/Cmd + D', 'Duplicate'], ['Ctrl/Cmd + Z', 'Undo'], ['Ctrl/Cmd + Y', 'Redo'], ['Arrow keys', 'Nudge 1 px (Shift: 10 px)'], ['Double-click text', 'Edit text']].map(([k, d]) => <p key={k} className="flex justify-between border-t border-[#1e2024]/5 py-1.5"><span className="font-mono text-[11px] text-[#e42b52]">{k}</span><span className="text-[#1e2024]/60">{d}</span></p>)}
+          {[['Delete', 'Remove element'], ['Ctrl/Cmd + D', 'Duplicate'], ['Ctrl/Cmd + C / V', 'Copy and paste'], ['Ctrl/Cmd + G', 'Group (Shift: ungroup)'], ['Ctrl/Cmd + Z', 'Undo'], ['Ctrl/Cmd + Y', 'Redo'], ['Arrow keys', 'Nudge 1 px (Shift: 10 px)'], ['Double-click text', 'Edit text']].map(([k, d]) => <p key={k} className="flex justify-between border-t border-[#1e2024]/5 py-1.5"><span className="font-mono text-[11px] text-[#e42b52]">{k}</span><span className="text-[#1e2024]/60">{d}</span></p>)}
         </div>
       ) : null}
 
