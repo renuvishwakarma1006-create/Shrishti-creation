@@ -266,3 +266,21 @@ Migration 004 (applied on top of 003): **37/37 PASS** (including its own rollbac
 - Merging replaces the live editors; any customer who uses them will see Services instead.
 - Public enquiry INSERT stays open by design (the function throttles; direct REST inserts are not throttled): consider tightening after the function is the only path.
 - Needed from you: approvals above, a decision on a dev Supabase branch/project, Canva developer app + secrets, real prices and portfolio images.
+
+---
+
+## Live release record (13 Dec 2026)
+
+Applied on the live project after the owner's explicit approval:
+
+| Item | Result |
+|---|---|
+| Migration 003 | Applied and verified (enquiries unchanged: 5 rows, same hash). |
+| Migration 004 | Applied and verified (6 notification templates, all disabled; private bucket `customer-uploads`). |
+| Edge Function `submit-enquiry` | Version 2 live. Enquiry-to-account linking stays off until the secret `LINK_ENQUIRIES_TO_USER=true` is added in the Supabase dashboard. |
+| Edge Function `canva` | Version 1 live (JWT required). Inactive until the four Canva secrets are added. |
+| Merge to `main` | Done (commit 026ac17); Vercel production deployment Ready. |
+| Service catalogue | Seeded: 7 categories, 88 services, no prices (all show "Request a quote"). |
+
+Still NOT done / not approved: payments (Razorpay), WhatsApp or email sending, notification templates (all disabled), Canva developer app and secrets, leaked-password protection, backup confirmation.
+Owner actions: add secrets in Supabase (Edge Functions, Secrets); set real prices in Admin, Services.
