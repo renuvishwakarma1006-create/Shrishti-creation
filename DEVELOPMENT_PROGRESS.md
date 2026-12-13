@@ -73,3 +73,8 @@ Redesigned to the owner's reference: dark glass layout, media bin with thumbnail
 - Verified: typecheck, lint (0 errors), headless render of all 28 designs, sticker overlay renders, regression suites 27/27 and 35/35. Not yet tested: export with a sticker, live save of a library design.
 - No stock photo library: licensing/cost needs an owner decision.
 - Dev branch only; not merged to main.
+
+## Creative platform programme, phase 1
+- Inspected both editors and the environment; wrote EDITOR_ARCHITECTURE.md, EDITOR_FEATURE_STATUS.md, EDITOR_TEST_REPORT.md, EDITOR_COST_REQUIREMENTS.md.
+- Design studio: multi-page (add/duplicate/delete/reorder, thumbnails), real multi-page PDF export (RGB), PNG for all pages, IndexedDB autosave with refresh recovery. Verified in headless Chromium.
+- Remaining programme (see status file): editing tools (group, lock, crop, filters…), element search, marketplace and media library (needs DB migrations, which need owner approval), video multi-track + save/reopen, AI (needs the owner's GPU machine / approval).

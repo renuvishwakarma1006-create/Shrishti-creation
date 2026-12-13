@@ -11,6 +11,7 @@ import {
   ArrowUpToLine,
   ChevronUp,
   Copy,
+  Plus,
   EyeOff,
   FlipHorizontal2,
   Star as StarIcon,
@@ -75,6 +76,8 @@ import {
 } from 'fabric';
 import { GRAPHICS, graphicDataUrl } from '@/data/graphics';
 import { DESIGN_LIBRARY, LIBRARY_CATEGORIES, type LibraryCategory } from '@/data/designLibrary';
+import { buildPdf, dataUrlToBytes } from '@/lib/pdf';
+import { clearDraft, loadDraft, saveDraft, type DesignDraft } from '@/lib/draftStore';
 import { TemplateThumb } from '@/components/TemplateThumb';
 import { useRouter } from '@/lib/router';
 import { createShareToken, randomId, useCatalog } from '@/lib/store';
@@ -294,6 +297,16 @@ export default function DesignEditor({ template, product, onClose, onContinue }:
   const [leftTab, setLeftTab] = useState<'templates' | 'elements' | 'graphics' | 'text' | 'uploads' | 'layers' | 'page'>('elements');
   const [libCategory, setLibCategory] = useState<LibraryCategory | 'All'>('All');
   const { navigate } = useRouter();
+  const pagesRef = useRef<string[]>([]);
+  const pageIndexRef = useRef(0);
+  const syncTimerRef = useRef<number | null>(null);
+  const syncPageRef = useRef<() => void>(() => undefined);
+  const [pageIndex, setPageIndex] = useState(0);
+  const [pageThumbs, setPageThumbs] = useState<string[]>([]);
+  const [draft, setDraft] = useState<DesignDraft | null>(null);
+  const [savedAt, setSavedAt] = useState<number | null>(null);
+  const [exporting, setExporting] = useState('');
+  const draftKey = `design:${template.id}`;
   const [saving, setSaving] = useState(false);
   const savingRef = useRef(false); // guards against duplicate submissions from repeated clicks
 
@@ -357,6 +370,8 @@ export default function DesignEditor({ template, product, onClose, onContinue }:
     if (historyRef.current.length > 40) historyRef.current.shift();
     historyIndexRef.current = historyRef.current.length - 1;
     setTick((value) => value + 1);
+    if (syncTimerRef.current) window.clearTimeout(syncTimerRef.current);
+    syncTimerRef.current = window.setTimeout(() => syncPageRef.current(), 700);
   }, []);
 
   const restoreHistory = useCallback(
@@ -435,6 +450,13 @@ export default function DesignEditor({ template, product, onClose, onContinue }:
       });
       applyGuides(canvas, false);
       recordHistory();
+      pagesRef.current = [JSON.stringify(canvas.toObject(['data']))];
+      pageIndexRef.current = 0;
+      setPageIndex(0);
+      setPageThumbs([canvas.toDataURL({ format: 'jpeg', quality: 0.5, multiplier: 0.25 })]);
+      void loadDraft(`design:${template.id}`).then((found) => {
+        if (!disposed && found && found.pages.length && found.pages.join() !== pagesRef.current.join()) setDraft(found);
+      }).catch(() => undefined);
       setReady(true);
       canvas.requestRenderAll();
     };
@@ -848,6 +870,156 @@ export default function DesignEditor({ template, product, onClose, onContinue }:
     link.click();
   };
 
+  /* ---------------------------------------------------------- pages */
+
+  const thumbOf = (canvas: Canvas) => canvas.toDataURL({ format: 'jpeg', quality: 0.5, multiplier: 0.25 });
+
+  const syncPage = useCallback(() => {
+    const canvas = canvasRef.current;
+    if (!canvas || restoringRef.current) return;
+    pagesRef.current[pageIndexRef.current] = JSON.stringify(canvas.toObject(['data']));
+    const thumb = thumbOf(canvas);
+    setPageThumbs((list) => list.map((t, i) => (i === pageIndexRef.current ? thumb : t)));
+    const next: DesignDraft = { savedAt: Date.now(), pageIndex: pageIndexRef.current, pages: [...pagesRef.current] };
+    saveDraft(draftKey, next).then(() => setSavedAt(next.savedAt)).catch(() => setSavedAt(null));
+  }, [draftKey]);
+  syncPageRef.current = syncPage;
+
+  const loadPageJson = async (json: string) => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    restoringRef.current = true;
+    await canvas.loadFromJSON(JSON.parse(json));
+    applyGuides(canvas, showGuides);
+    restoringRef.current = false;
+    historyRef.current = [{ json: JSON.stringify(canvas.toObject(['data'])) }];
+    historyIndexRef.current = 0;
+    canvas.discardActiveObject();
+    setActive(null);
+    canvas.requestRenderAll();
+    setTick((v) => v + 1);
+  };
+
+  const gotoPage = async (index: number) => {
+    const canvas = canvasRef.current;
+    if (!canvas || index === pageIndexRef.current || index < 0 || index >= pagesRef.current.length) return;
+    syncPage();
+    pageIndexRef.current = index;
+    setPageIndex(index);
+    await loadPageJson(pagesRef.current[index]);
+  };
+
+  const addPage = async (duplicate: boolean) => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    syncPage();
+    const current = pagesRef.current[pageIndexRef.current];
+    const blank = JSON.stringify({ ...JSON.parse(current), objects: [] });
+    const at = pageIndexRef.current + 1;
+    pagesRef.current.splice(at, 0, duplicate ? current : blank);
+    setPageThumbs((list) => { const copy = [...list]; copy.splice(at, 0, duplicate ? list[pageIndexRef.current] : ''); return copy; });
+    pageIndexRef.current = at;
+    setPageIndex(at);
+    await loadPageJson(pagesRef.current[at]);
+    syncPage();
+    flash(duplicate ? 'Page duplicated' : 'Blank page added');
+  };
+
+  const deletePage = async () => {
+    if (pagesRef.current.length <= 1) return flash('A design needs at least one page.');
+    const at = pageIndexRef.current;
+    pagesRef.current.splice(at, 1);
+    setPageThumbs((list) => list.filter((_, i) => i !== at));
+    const next = Math.min(at, pagesRef.current.length - 1);
+    pageIndexRef.current = next;
+    setPageIndex(next);
+    await loadPageJson(pagesRef.current[next]);
+    syncPage();
+    flash('Page deleted');
+  };
+
+  const movePage = (direction: -1 | 1) => {
+    syncPage();
+    const from = pageIndexRef.current;
+    const to = from + direction;
+    if (to < 0 || to >= pagesRef.current.length) return;
+    const pages = pagesRef.current;
+    [pages[from], pages[to]] = [pages[to], pages[from]];
+    setPageThumbs((list) => { const copy = [...list]; [copy[from], copy[to]] = [copy[to], copy[from]]; return copy; });
+    pageIndexRef.current = to;
+    setPageIndex(to);
+    syncPage();
+  };
+
+  const restoreDraft = async () => {
+    if (!draft) return;
+    pagesRef.current = [...draft.pages];
+    const idx = Math.min(draft.pageIndex, draft.pages.length - 1);
+    pageIndexRef.current = idx;
+    setPageIndex(idx);
+    await loadPageJson(draft.pages[idx]);
+    const thumbs: string[] = [];
+    for (const json of draft.pages) thumbs.push(await renderPage(json, 0.25, 'jpeg', 0.5));
+    setPageThumbs(thumbs);
+    setDraft(null);
+    flash('Your unsaved draft was restored');
+  };
+
+  const discardDraft = () => {
+    setDraft(null);
+    void clearDraft(draftKey);
+  };
+
+  /** Renders one page's saved JSON to an image data URL (used for thumbnails and exports). */
+  const renderPage = async (json: string, multiplier: number, format: 'png' | 'jpeg', quality = 0.92) => {
+    const statics = new StaticCanvas(undefined, { width: template.canvasWidth, height: template.canvasHeight, backgroundColor: template.backgroundColor, enableRetinaScaling: false });
+    await statics.loadFromJSON(JSON.parse(json));
+    statics.renderAll();
+    const url = statics.toDataURL({ format, quality, multiplier, enableRetinaScaling: false });
+    statics.dispose();
+    return url;
+  };
+
+  const exportPdf = async () => {
+    if (exporting) return;
+    syncPage();
+    setExporting('Building PDF…');
+    try {
+      const pages = [];
+      const maxPx = 3600; // keeps memory use sensible on phones and laptops
+      const multiplier = Math.min(maxPx / template.canvasWidth, Math.max(1, (template.printWidthMm / 25.4) * 300 / template.canvasWidth));
+      for (let i = 0; i < pagesRef.current.length; i += 1) {
+        setExporting(`Rendering page ${i + 1} of ${pagesRef.current.length}…`);
+        const url = await renderPage(pagesRef.current[i], multiplier, 'jpeg', 0.92);
+        pages.push({ jpeg: dataUrlToBytes(url), pxWidth: Math.round(template.canvasWidth * multiplier), pxHeight: Math.round(template.canvasHeight * multiplier), widthMm: template.printWidthMm, heightMm: template.printHeightMm });
+      }
+      const blob = buildPdf(pages);
+      const url = URL.createObjectURL(blob);
+      triggerDownload(url, `${slugify(template.name)}.pdf`);
+      window.setTimeout(() => URL.revokeObjectURL(url), 10000);
+      flash(`PDF exported: ${pages.length} page${pages.length > 1 ? 's' : ''}, ${(blob.size / 1024).toFixed(0)} KB (RGB, trim size, no bleed)`);
+    } catch (error) {
+      flash(`PDF export failed: ${error instanceof Error ? error.message : 'unknown error'}`);
+    } finally {
+      setExporting('');
+    }
+  };
+
+  const exportAllPng = async () => {
+    if (exporting) return;
+    syncPage();
+    setExporting('Rendering PNG…');
+    try {
+      for (let i = 0; i < pagesRef.current.length; i += 1) {
+        const url = await renderPage(pagesRef.current[i], 2, 'png');
+        triggerDownload(url, `${slugify(template.name)}${pagesRef.current.length > 1 ? `-page-${i + 1}` : ''}.png`);
+      }
+      flash('PNG exported');
+    } finally {
+      setExporting('');
+    }
+  };
+
   const downloadPreview = (format: 'png' | 'jpeg' = 'png') => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -895,7 +1067,7 @@ export default function DesignEditor({ template, product, onClose, onContinue }:
       templateId: template.id,
       // High-quality PNG of the canvas, plus the complete Fabric.js document.
       previewDataUrl: canvas.toDataURL({ format: 'png', multiplier: 2 }),
-      document: canvas.toObject(['data']),
+      document: { ...canvas.toObject(['data']), shrishtiPages: pagesRef.current.map((json, i) => (i === pageIndexRef.current ? JSON.stringify(canvas.toObject(['data'])) : json)), shrishtiPageIndex: pageIndexRef.current },
       printSelection: existing?.printSelection ?? {},
       notes: existing?.notes ?? '',
       status: 'draft',
@@ -928,6 +1100,7 @@ export default function DesignEditor({ template, product, onClose, onContinue }:
       // Uploads the PNG to Supabase Storage and stores the project + asset rows.
       const result = await saveCustomerDesign({ project, assetLabel: template.name });
       setProjectId(result.project.id);
+      void clearDraft(draftKey);
       flash(result.warning ?? 'Design saved — you can reopen it any time.');
     } catch (error) {
       flash(`Could not save your design: ${error instanceof Error ? error.message : 'unknown error'}`);
@@ -948,6 +1121,19 @@ export default function DesignEditor({ template, product, onClose, onContinue }:
     // A design opened from a share link carries no document (the link lookup never returns it).
     if (!project.document) {
       flash('This design can only be reopened on the device where it was created.');
+      return;
+    }
+    const stored = project.document as { shrishtiPages?: string[]; shrishtiPageIndex?: number };
+    if (Array.isArray(stored.shrishtiPages) && stored.shrishtiPages.length) {
+      pagesRef.current = [...stored.shrishtiPages];
+      pageIndexRef.current = Math.min(stored.shrishtiPageIndex ?? 0, pagesRef.current.length - 1);
+      setPageIndex(pageIndexRef.current);
+      const thumbs: string[] = [];
+      for (const json of pagesRef.current) thumbs.push(await renderPage(json, 0.25, 'jpeg', 0.5));
+      setPageThumbs(thumbs);
+      await loadPageJson(pagesRef.current[pageIndexRef.current]);
+      setProjectId(project.id);
+      flash(`Reopened design with ${pagesRef.current.length} page${pagesRef.current.length > 1 ? 's' : ''}`);
       return;
     }
     restoringRef.current = true;
@@ -1111,7 +1297,11 @@ export default function DesignEditor({ template, product, onClose, onContinue }:
           <Swatches colours={PALETTE} onPick={setPageColour} label="Page colour" />
           <div className="editor-panel-heading mt-4"><span>Gradients</span></div>
           <div className="grid grid-cols-3 gap-2">{GRADIENTS.map(([from, to]) => <button key={from + to} type="button" aria-label={`Gradient ${from} to ${to}`} onClick={() => setPageGradient(from, to)} className="h-9 rounded-lg border border-[#1e2024]/10 transition hover:scale-105" style={{ background: `linear-gradient(135deg, ${from}, ${to})` }} />)}</div>
-          <button type="button" onClick={() => downloadPreview('jpeg')} className="editor-footer-button mt-2 w-full justify-center"><Download size={14} /> Save as JPG</button>
+          <div className="editor-panel-heading mt-4"><span>Export</span></div>
+          <button type="button" onClick={() => void exportAllPng()} className="editor-footer-button mt-1 w-full justify-center"><Download size={14} /> PNG (all pages)</button>
+          <button type="button" onClick={() => downloadPreview('jpeg')} className="editor-footer-button mt-2 w-full justify-center"><Download size={14} /> JPG (this page)</button>
+          <button type="button" onClick={() => void exportPdf()} data-testid="export-pdf" className="editor-footer-button mt-2 w-full justify-center"><Download size={14} /> PDF ({pageThumbs.length} page{pageThumbs.length > 1 ? 's' : ''})</button>
+          <p className="mt-2 text-[10px] leading-4 text-[#1e2024]/45">Exports are RGB. True CMYK / PDF-X output is not supported yet; ask your printer to convert.</p>
 
           
           <div className="editor-divider" />
@@ -1183,8 +1373,29 @@ export default function DesignEditor({ template, product, onClose, onContinue }:
             </div>
           </div>
 
+          {draft ? (
+            <div className="flex shrink-0 items-center gap-3 bg-[#fff4cc] px-4 py-2 text-xs text-[#5a4300]" data-testid="draft-banner">
+              <span className="font-semibold">Unsaved draft found from {new Date(draft.savedAt).toLocaleString()} ({draft.pages.length} page{draft.pages.length > 1 ? 's' : ''}).</span>
+              <button type="button" onClick={() => void restoreDraft()} className="rounded-full bg-[#1e2024] px-3 py-1 font-bold text-white">Restore</button>
+              <button type="button" onClick={discardDraft} className="rounded-full border border-[#1e2024]/20 px-3 py-1 font-bold">Discard</button>
+            </div>
+          ) : null}
           <div ref={wrapRef} className={`editor-canvas-wrap ${previewMode ? 'is-preview' : ''}`}>
             <canvas ref={canvasElementRef} />
+          </div>
+          <div className="flex shrink-0 items-center gap-2 overflow-x-auto border-t border-[#1e2024]/10 bg-white px-3 py-2" data-testid="design-pages">
+            {pageThumbs.map((thumb, i) => (
+              <button key={i} type="button" onClick={() => void gotoPage(i)} aria-label={`Page ${i + 1}`} aria-current={i === pageIndex} className={`relative h-14 shrink-0 overflow-hidden rounded-md border-2 bg-[#f5f1eb] ${i === pageIndex ? 'border-[#e42b52]' : 'border-transparent hover:border-[#1e2024]/25'}`}>
+                {thumb ? <img src={thumb} alt="" className="h-full w-auto" /> : <span className="block h-full w-10" />}
+                <span className="absolute bottom-0 left-0 rounded-tr bg-[#1e2024]/75 px-1 text-[9px] font-bold text-white">{i + 1}</span>
+              </button>
+            ))}
+            <button type="button" onClick={() => void addPage(false)} className="editor-footer-button shrink-0" title="Add a blank page"><Plus size={14} /> Page</button>
+            <button type="button" onClick={() => void addPage(true)} className="editor-footer-button shrink-0" title="Duplicate this page"><Copy size={14} /> Duplicate</button>
+            <button type="button" onClick={() => movePage(-1)} disabled={pageIndex === 0} className="editor-footer-button shrink-0 disabled:opacity-30" aria-label="Move page earlier"><ArrowLeft size={14} /></button>
+            <button type="button" onClick={() => movePage(1)} disabled={pageIndex >= pageThumbs.length - 1} className="editor-footer-button shrink-0 disabled:opacity-30" aria-label="Move page later"><ArrowRight size={14} /></button>
+            <button type="button" onClick={() => void deletePage()} disabled={pageThumbs.length <= 1} className="editor-footer-button shrink-0 disabled:opacity-30" title="Delete this page"><Trash2 size={14} /></button>
+            <span className="ml-auto shrink-0 text-[10px] text-[#1e2024]/45">{exporting || (savedAt ? `Draft autosaved ${new Date(savedAt).toLocaleTimeString()}` : 'Draft autosave on')}</span>
           </div>
 
           
