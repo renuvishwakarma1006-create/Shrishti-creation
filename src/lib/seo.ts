@@ -9,11 +9,12 @@ import { useEffect } from 'react';
 export const SITE_URL: string = (import.meta.env.VITE_SITE_URL as string | undefined)?.replace(/\/+$/, '') || 'https://shrishti-creation.vercel.app';
 /**
  * LOCAL SEO SWITCH. When false, no search metadata (descriptions, structured data) mentions the town,
- * address or phone. Turned on after the owner confirmed the address below (2026-12-13).
+ * address or phone. DISABLED again on the owner's instruction until the business address and service areas
+ * are confirmed separately. The address below is a draft, not yet approved for publishing.
  */
-export const PUBLISH_LOCAL_SEO = true;
+export const PUBLISH_LOCAL_SEO = false;
 
-/** Owner-confirmed business address, used for structured data and local descriptions. */
+/** DRAFT address for structured data; used only when PUBLISH_LOCAL_SEO is true. */
 export const BUSINESS_ADDRESS = {
   streetAddress: 'Shri Nagar Colony',
   addressLocality: 'Shujalpur Mandi',

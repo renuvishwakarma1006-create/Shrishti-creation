@@ -39,6 +39,8 @@ export interface Backend {
   /** Enquiries created since `sinceIso`; filtered to one phone number when `phone` is given. */
   countSince(sinceIso: string, phone?: string): Promise<number>;
   insert(row: EnquiryRow): Promise<void>;
+  /** Best-effort WhatsApp acknowledgement. Must never throw into the request; the result is only reported. */
+  acknowledge?(row: EnquiryRow): Promise<'sent' | 'not-configured' | 'failed'>;
 }
 
 export const DEFAULT_ALLOWED_ORIGINS = [
@@ -205,7 +207,16 @@ export function createHandler(backend: Backend, allowedOrigins: string[] = DEFAU
         share_token: linked ? parsed.token : null,
       };
       await backend.insert(row);
-      return json({ ok: true, id: row.id });
+      // The enquiry is already stored; the acknowledgement can never make the request fail.
+      let ack: 'sent' | 'not-configured' | 'failed' = 'not-configured';
+      if (backend.acknowledge) {
+        try {
+          ack = await backend.acknowledge(row);
+        } catch {
+          ack = 'failed';
+        }
+      }
+      return json({ ok: true, id: row.id, ack });
     } catch (error) {
       console.error('[submit-enquiry]', error instanceof Error ? error.message : 'unknown error');
       return json({ error: 'server error' }, 500);

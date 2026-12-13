@@ -1,5 +1,4 @@
-import { useRef, type PointerEvent } from 'react';
-import { ArrowRight, ArrowUpRight, Camera, CheckCircle2, Frame, Megaphone, MessageCircle, Palette, PenTool, Quote, Printer, Shirt, Sparkles } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, Camera, CheckCircle2, Frame, Megaphone, MessageCircle, Palette, PenTool, Play, Quote, Printer, Shirt, Sparkles } from 'lucide-react';
 import { Link, useRouter } from '@/lib/router';
 import { activeCategories, activeProducts, activeTemplates, featuredProducts, useCatalog } from '@/lib/store';
 import { faqs, howItWorks, whyChooseUs } from '@/data/site';
@@ -8,11 +7,7 @@ import { CategoryCard, TemplateCard } from '@/components/cards';
 import { whatsappLink } from '@/lib/whatsapp';
 import { mockupDataUri } from '@/lib/mockups';
 
-const heroPhone = mockupDataUri('digital invitation', { kind: 'digital-invite', palette: 'gold' });
-const heroBox = mockupDataUri('packaging box', { kind: 'box', palette: 'emerald' });
 const heroMain = mockupDataUri('wedding invitation', { kind: 'invite', palette: 'coral' });
-const heroCard = mockupDataUri('business card', { kind: 'card', palette: 'navy' });
-const heroPoster = mockupDataUri('offer poster', { kind: 'poster', palette: 'gold' });
 
 /** Core studio offerings shown in the homepage services section. */
 const services = [
@@ -23,50 +18,6 @@ const services = [
   { icon: Frame, title: 'Large format & signage', text: 'Flex boards, banners, hoardings and shop boards built to be read from a distance.' },
   { icon: Shirt, title: 'Custom merchandise', text: 'T-shirts, mugs, caps and gifting items printed with your design or celebration theme.' },
 ];
-
-/** Layered 3D product stage; layers float at different depths and follow the pointer. */
-function Hero3D() {
-  const sceneRef = useRef<HTMLDivElement>(null);
-  const move = (event: PointerEvent<HTMLDivElement>) => {
-    const node = sceneRef.current;
-    if (!node) return;
-    const box = event.currentTarget.getBoundingClientRect();
-    const x = (event.clientX - box.left) / box.width - 0.5;
-    const y = (event.clientY - box.top) / box.height - 0.5;
-    node.style.transform = `rotateY(${x * 16}deg) rotateX(${-y * 12}deg)`;
-  };
-  const reset = () => { if (sceneRef.current) sceneRef.current.style.transform = ''; };
-  return (
-    <div className="stage-3d relative mx-auto aspect-square w-full max-w-[600px] animate-fade-up [animation-delay:120ms]" onPointerMove={move} onPointerLeave={reset}>
-      <div className="glow-coral absolute -inset-10" />
-      <div ref={sceneRef} className="scene absolute inset-0">
-        <div className="absolute inset-[6%] rounded-[2.5rem] bg-gradient-to-br from-[#ffd9bd] via-[#ffaf70]/70 to-[#e42b52]/80" style={{ transform: 'translateZ(-80px) rotate(-4deg)' }} />
-        <div className="layer-3d float-a" style={{ left: '2%', top: '10%', width: '70%', aspectRatio: '4/3', transform: 'translateZ(70px)' }}>
-          <img src={heroMain} alt="Wedding invitation suite designed by Shrishti Creation Point" />
-        </div>
-        <div className="layer-3d float-b" style={{ right: '-2%', top: '2%', width: '42%', aspectRatio: '4/3', transform: 'translateZ(140px)' }}>
-          <img src={heroPoster} alt="Poster design" />
-        </div>
-        <div className="layer-3d float-b" style={{ left: '-3%', bottom: '8%', width: '44%', aspectRatio: '4/3', transform: 'translateZ(170px)' }}>
-          <img src={heroCard} alt="Business card design" />
-        </div>
-        <div className="layer-3d float-a" style={{ right: '4%', top: '38%', width: '46%', aspectRatio: '4/3', transform: 'translateZ(110px)' }}>
-          <img src={heroPhone} alt="Digital invitation design" />
-        </div>
-        <div className="layer-3d float-b" style={{ right: '14%', bottom: '2%', width: '36%', aspectRatio: '4/3', transform: 'translateZ(190px)' }}>
-          <img src={heroBox} alt="Packaging design" />
-        </div>
-        <div className="absolute bottom-[26%] left-[34%] flex items-center gap-3 rounded-2xl bg-white px-4 py-3 shadow-[0_18px_44px_rgba(42,31,24,0.18)]" style={{ transform: 'translateZ(210px)' }}>
-          <div className="flex h-9 w-9 items-center justify-center rounded-full bg-[#fff1e6] text-[#e42b52]"><PenTool size={17} /></div>
-          <div>
-            <p className="text-xs font-bold">Ideas welcome</p>
-            <p className="mt-0.5 text-[10px] text-[#777981]">Big or beautifully simple</p>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
 
 export default function HomePage() {
   const { database } = useCatalog();
@@ -79,40 +30,97 @@ export default function HomePage() {
 
   return (
     <>
-      <Section className="pb-16 pt-8 sm:pt-12 lg:pb-24 lg:pt-14">
+      <Section className="pb-10 pt-6 sm:pt-8 lg:pb-14">
         <Container>
-          <div className="grid items-center gap-10 lg:grid-cols-[1fr_1fr] lg:gap-20">
-            <div className="animate-fade-up">
-              <Eyebrow>Design studio · Shujalpur</Eyebrow>
-              <h1 className="max-w-3xl font-display text-[clamp(2.6rem,5.2vw,5rem)] font-semibold leading-[1.02] tracking-[-0.03em] text-[#1e2024]">
-                Creative designs.<br />
-                <span className="text-[#e42b52]">Professional</span> printing.<br />
-                <em className="font-serif text-[0.8em] font-normal tracking-normal">Your vision, our creation.</em>
-              </h1>
-              <p className="mt-8 max-w-xl text-base leading-7 text-[#686a70] sm:text-lg">
-                From the first sketch to the final print, we make ideas feel real. Thoughtful graphic design and
-                dependable printing for celebrations, businesses and everything in between.
-              </p>
-              <div className="mt-9 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
-                <Button variant="coral" onClick={() => navigate('/products')}>
-                  Explore the catalogue <ArrowRight size={16} />
-                </Button>
-                <Button variant="dark" onClick={() => navigate(templates[0] ? `/editor/${templates[0].id}` : '/templates')}>
-                  <Sparkles size={16} /> Start Designing
-                </Button>
-                <LinkButton variant="outline" href={whatsappLink(settings, 'Hello Shrishti Creation Point, I have a design requirement.')} external>
-                  <MessageCircle size={17} /> Contact on WhatsApp
-                </LinkButton>
+          <div className="relative overflow-hidden rounded-[2rem] bg-gradient-to-b from-[#ebe5de] via-[#f5f1eb] to-[#fbfaf8] px-6 py-10 sm:px-10 sm:py-14 lg:rounded-[2.5rem] lg:px-16 lg:py-16">
+            <div className="grid items-center gap-12 lg:grid-cols-[1.1fr_0.9fr] lg:gap-6">
+              <div className="animate-fade-up">
+                <div className="flex items-center gap-4">
+                  <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-[#1e2024] text-white"><PenTool size={20} /></span>
+                  <div>
+                    <p className="font-display text-lg font-semibold leading-tight tracking-[-0.02em]">{totalProducts}+ products &amp; services</p>
+                    <p className="text-sm text-[#62646b]">
+                      Design studio · Shujalpur — <Link to="/portfolio" className="font-bold text-[#1e2024] underline underline-offset-4">see our work</Link>
+                    </p>
+                  </div>
+                </div>
+
+                <h1 className="mt-8 font-display text-[clamp(2.7rem,5.3vw,4.8rem)] font-semibold leading-[0.98] tracking-[-0.04em] text-[#1e2024]">
+                  Creative designs.<br />
+                  <span className="text-[#e42b52]">Professional</span><br />
+                  printing.
+                </h1>
+                <p className="mt-4 font-serif text-[clamp(1.4rem,2.4vw,2rem)] italic text-[#1e2024]">Your vision, our creation.</p>
+
+                <div className="mt-8 border-t border-[#d9d2c9] pt-6">
+                  <p className="max-w-xl text-base leading-7 text-[#4f5157] sm:text-lg">
+                    From the first sketch to the final print, we make ideas feel real. Thoughtful graphic design and
+                    dependable printing for celebrations, businesses and everything in between.
+                  </p>
+                  <div className="mt-6 flex items-center gap-3 text-sm text-[#4f5157]">
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white text-[#e42b52] shadow-sm"><CheckCircle2 size={18} /></span>
+                    <span>Personal attention<br />Print-ready quality</span>
+                    <span className="text-[#b8b1a8]">/</span>
+                    <span>No login needed to design<br />No online checkout</span>
+                  </div>
+                </div>
+
+                <div className="mt-8 flex flex-col gap-4 border-t border-[#d9d2c9] pt-8 sm:flex-row sm:flex-wrap sm:items-center sm:gap-6">
+                  <Button variant="dark" onClick={() => navigate(templates[0] ? `/editor/${templates[0].id}` : '/templates')}>
+                    <Sparkles size={16} /> Start Designing
+                  </Button>
+                  <Link to="/products" className="group inline-flex items-center gap-2 text-sm font-bold text-[#1e2024] underline underline-offset-4">
+                    Explore the catalogue <ArrowUpRight size={16} className="transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                  </Link>
+                  <LinkButton variant="outline" href={whatsappLink(settings, 'Hello Shrishti Creation Point, I have a design requirement.')} external>
+                    <MessageCircle size={17} /> Contact on WhatsApp
+                  </LinkButton>
+                </div>
               </div>
-              <div className="mt-12 flex flex-wrap items-center gap-x-8 gap-y-4 border-t border-[#e9e4de] pt-6 text-xs font-semibold text-[#777981]">
-                <span className="flex items-center gap-2"><CheckCircle2 size={15} className="text-[#e42b52]" /> Personal attention</span>
-                <span className="flex items-center gap-2"><CheckCircle2 size={15} className="text-[#e42b52]" /> Print-ready quality</span>
-                <span className="flex items-center gap-2"><CheckCircle2 size={15} className="text-[#e42b52]" /> No login needed to design</span>
-                <span className="flex items-center gap-2"><CheckCircle2 size={15} className="text-[#e42b52]" /> No online checkout</span>
+
+              <div className="relative mx-auto w-full max-w-[560px] animate-fade-up pb-24 [animation-delay:120ms] sm:pb-16 lg:max-w-none lg:pb-12 lg:pl-10">
+                <div className="relative ml-auto aspect-[0.8] w-[82%] overflow-hidden rounded-[2rem] bg-gradient-to-br from-[#e42b52] via-[#ff6a4d] to-[#ffaf70] sm:w-[76%]">
+                  <img src={heroMain} alt="Wedding invitation suite designed by Shrishti Creation Point" className="absolute inset-x-[9%] top-[30%] w-[82%] rounded-2xl shadow-[0_24px_44px_rgba(30,32,36,0.35)]" />
+                  <button
+                    type="button"
+                    onClick={() => navigate(templates[0] ? `/editor/${templates[0].id}` : '/templates')}
+                    aria-label="Open the design editor"
+                    className="absolute left-1/2 top-[54%] flex h-14 w-14 -translate-x-1/2 items-center justify-center rounded-full bg-white text-[#1e2024] shadow-lg transition hover:scale-105"
+                  >
+                    <Play size={20} fill="currentColor" />
+                  </button>
+                </div>
+
+                <div className="absolute left-0 top-[26%] z-10 space-y-3">
+                  <div className="flex items-center gap-3 rounded-full bg-white py-2.5 pl-3 pr-6 text-sm shadow-[0_14px_34px_rgba(42,31,24,0.12)]">
+                    <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#e42b52] text-white"><CheckCircle2 size={15} /></span>
+                    Pick a template
+                  </div>
+                  <div className="-ml-4 flex items-center gap-3 rounded-full bg-white py-2.5 pl-3 pr-6 text-sm shadow-[0_14px_34px_rgba(42,31,24,0.12)] sm:-ml-8">
+                    <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#ffaf70] text-[#1e2024]"><CheckCircle2 size={15} /></span>
+                    Customise it your way
+                  </div>
+                </div>
+
+                <div className="absolute right-0 top-[2%] z-10 w-[40%] rounded-[1.5rem] border border-white/60 bg-white/55 p-4 backdrop-blur-md sm:p-5">
+                  <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#62646b]">— Ready to edit</p>
+                  <p className="mt-2 font-display text-4xl font-semibold tracking-[-0.04em] sm:text-5xl">{database.templates.length}</p>
+                  <p className="mt-1 text-xs leading-5 text-[#4f5157] sm:text-sm">editable templates, free to customise</p>
+                </div>
+
+                <Link
+                  to={featured[0] ? `/products/${featured[0].id}` : '/products'}
+                  className="absolute bottom-0 right-0 z-10 flex w-[88%] items-center gap-4 rounded-[1.5rem] border border-white/60 bg-white/60 p-3 backdrop-blur-md transition hover:bg-white/80 sm:w-[78%] sm:p-4"
+                >
+                  {featured[0] ? <img src={featured[0].image} alt={featured[0].name} className="h-20 w-20 shrink-0 rounded-2xl object-cover sm:h-24 sm:w-24" /> : null}
+                  <div className="min-w-0">
+                    <p className="truncate font-display text-base font-semibold leading-tight sm:text-lg">{featured[0]?.name ?? 'Our catalogue'}</p>
+                    <p className="mt-1 text-xs text-[#62646b]">{featured[0] ? database.categories.find((item) => item.id === featured[0].categoryId)?.shortName : 'Browse every service'}</p>
+                    <span className="mt-2 inline-flex items-center gap-1 rounded-full bg-white px-3 py-1 text-xs font-bold">Ask for a quote <ArrowUpRight size={12} /></span>
+                  </div>
+                </Link>
               </div>
             </div>
-
-            <Hero3D />
           </div>
         </Container>
       </Section>

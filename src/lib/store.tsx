@@ -9,7 +9,7 @@ import {
   type ReactNode,
 } from 'react';
 import { catalogService } from '@/lib/catalogService';
-import type { ProjectFields, SaveDesignInput, SaveDesignResult } from '@/lib/catalogService';
+import type { EnquiryAck, ProjectFields, SaveDesignInput, SaveDesignResult } from '@/lib/catalogService';
 import type {
   Category,
   Database,
@@ -52,7 +52,7 @@ type CatalogContextValue = {
   updateProjectFields: (project: DesignProject, fields: ProjectFields) => Promise<void>;
   saveCustomerDesign: (input: SaveDesignInput) => Promise<SaveDesignResult>;
   saveEnquiry: (enquiry: Enquiry) => Promise<void>;
-  submitEnquiry: (enquiry: Enquiry, honeypot?: string) => Promise<void>;
+  submitEnquiry: (enquiry: Enquiry, honeypot?: string) => Promise<EnquiryAck>;
   resetSampleData: () => Promise<void>;
 };
 
@@ -158,12 +158,13 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
         setDatabase(result.database);
         return result;
       },
-      saveEnquiry: (enquiry) => run(() => catalogService.saveEnquiry(database, enquiry)),
+      saveEnquiry: (enquiry) => run(async () => (await catalogService.saveEnquiry(database, enquiry)).database),
       // Deliberately NOT wrapped in `run`: the enquiry form must see a real rejection so it can
       // show the exact Supabase error and keep its own loading state honest.
       submitEnquiry: async (enquiry, honeypot) => {
-        const next = await catalogService.saveEnquiry(database, enquiry, honeypot);
+        const { database: next, ack } = await catalogService.saveEnquiry(database, enquiry, honeypot);
         setDatabase(next);
+        return ack;
       },
       resetSampleData: () => run(() => catalogService.resetSampleData()),
     };

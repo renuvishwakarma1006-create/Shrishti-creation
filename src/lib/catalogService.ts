@@ -512,32 +512,23 @@ async function deleteRow(table: string, id: string): Promise<void> {
   if (error) throw writeFailure(table, error);
 }
 
-/**
- * Inserts a brand-new row with a bare `INSERT` — no `ON CONFLICT` clause at all.
- *
- * This matters for the customer roles: `.upsert()` (even with `ignoreDuplicates`) is still sent to
- * PostgREST as `INSERT ... ON CONFLICT`, and that statement makes PostgreSQL evaluate the table's
- * UPDATE policy too. `public.enquiries` only lets the studio user UPDATE, so an anonymous insert
- * fails with `new row violates row-level security policy for table "enquiries" (42501)` even though
- * the INSERT policy is `with check (true)`. A plain `.insert()` never touches the UPDATE policy.
- */
-async function insertNewRow(table: string, row: Row): Promise<void> {
-  if (!supabase) return;
-  const { error } = await supabase.from(table).insert(row);
-  if (error) throw writeFailure(table, error);
-}
+export type EnquiryAck = 'sent' | 'manual';
+
+/** Shown when the enquiry service cannot be reached. Nothing was saved, so retrying is safe. */
+export const ENQUIRY_RETRY_MESSAGE =
+  'We could not send your enquiry right now. Nothing has been lost: please check your connection and try again in a minute, or message us directly on WhatsApp.';
 
 /**
  * Sends a NEW customer enquiry through the `submit-enquiry` Edge Function, which validates it,
  * throttles abuse and stores it with the server-side key.
  *
- * Until that function is deployed the browser still falls back to the direct insert, so the site
- * keeps working during the rollout. Only "the function is not reachable" (not deployed / network /
- * server error) falls back; a clear refusal from the function (invalid input, too many requests,
- * origin) is shown to the customer as it is.
+ * There is deliberately NO fallback to a direct table insert: if the function is unavailable the customer
+ * sees a clear retry message instead. A direct insert would skip the server-side validation and rate
+ * limiting, and the database no longer accepts anonymous inserts once migration 002 is applied.
+ * A clear refusal from the function (invalid input, too many requests) is shown as written by the server.
  */
-async function submitEnquiryViaFunction(row: Row, website: string): Promise<void> {
-  if (!supabase) return;
+async function submitEnquiryViaFunction(row: Row, website: string): Promise<EnquiryAck> {
+  if (!supabase) return 'manual';
   const body = {
     customerName: row.customer_name,
     customerPhone: row.customer_phone,
@@ -552,18 +543,16 @@ async function submitEnquiryViaFunction(row: Row, website: string): Promise<void
     shareToken: row.share_token,
     website,
   };
-  const { error } = await supabase.functions.invoke('submit-enquiry', { body });
-  if (!error) return;
+  const { data, error } = await supabase.functions.invoke('submit-enquiry', { body });
+  if (!error) return (data as { ack?: string } | null)?.ack === 'sent' ? 'sent' : 'manual';
 
   const response = (error as { context?: unknown }).context;
   const status = response instanceof Response ? response.status : 0;
-  const unreachable = status === 0 || status === 404 || status >= 500;
-  if (unreachable) {
-    console.warn('[catalogService] submit-enquiry is not reachable — using the direct insert instead.');
-    await insertNewRow(ENQUIRY_TABLE, row);
-    return;
+  if (status === 0 || status === 404 || status >= 500) {
+    console.error('[catalogService] submit-enquiry is not reachable.');
+    throw new Error(ENQUIRY_RETRY_MESSAGE);
   }
-  let message = 'We could not save your enquiry. Please try again.';
+  let message = ENQUIRY_RETRY_MESSAGE;
   if (response instanceof Response) {
     try {
       const detail = (await response.json()) as { error?: string };
@@ -610,35 +599,6 @@ async function load(includePrivate: boolean): Promise<Database> {
     }
   }
   return localOrSeed();
-}
-
-/* ------------------------------------------------------------------ acknowledgement */
-
-export type AcknowledgementInput = {
-  phone: string;
-  customerName: string;
-  studioName: string;
-  productName: string;
-  templateName: string;
-};
-
-export type AcknowledgementResult = { sent: boolean; reason?: string };
-
-/**
- * Asks the `whatsapp-ack` Supabase Edge Function to send an automatic acknowledgement reply to the
- * customer's WhatsApp. This is best-effort: if Supabase or the function is not configured yet the
- * enquiry still succeeds and the studio replies personally. Never throws.
- */
-export async function sendWhatsappAcknowledgement(input: AcknowledgementInput): Promise<AcknowledgementResult> {
-  if (!supabase) return { sent: false, reason: 'supabase-not-configured' };
-  try {
-    const { data, error } = await supabase.functions.invoke('whatsapp-ack', { body: input });
-    if (error) return { sent: false, reason: error.message };
-    const result = (data ?? {}) as AcknowledgementResult;
-    return { sent: Boolean(result.sent), reason: result.reason };
-  } catch (error) {
-    return { sent: false, reason: error instanceof Error ? error.message : 'unknown-error' };
-  }
 }
 
 /* ------------------------------------------------------------------ shared design lookup */
@@ -1018,24 +978,24 @@ export const catalogService = {
     return { database: next, project, uploaded, warning };
   },
 
-  async saveEnquiry(database: Database, enquiry: Enquiry, honeypot = ''): Promise<Database> {
+  async saveEnquiry(database: Database, enquiry: Enquiry, honeypot = ''): Promise<{ database: Database; ack: EnquiryAck }> {
     const exists = database.enquiries.some((item) => item.id === enquiry.id);
     const enquiries = exists
       ? database.enquiries.map((item) => (item.id === enquiry.id ? enquiry : item))
       : [enquiry, ...database.enquiries];
     const next = { ...database, enquiries };
     const row = enquiryToRow(enquiry);
+    let ack: EnquiryAck = 'manual';
     if (exists) {
       // Admin status update — the authenticated studio user holds the UPDATE grant, so a real
       // upsert is fine here.
       await upsertRow(ENQUIRY_TABLE, row, 'id');
     } else {
-      // New customer enquiry, submitted by the `anon` role which holds INSERT only. Use a bare
-      // INSERT (no ON CONFLICT) so PostgreSQL never evaluates the UPDATE policy — see insertNewRow.
-      await submitEnquiryViaFunction(row, honeypot);
+      // New customer enquiry: always through the server-side function (validation + rate limiting).
+      ack = await submitEnquiryViaFunction(row, honeypot);
     }
     writeLocalDatabase(next);
-    return next;
+    return { database: next, ack };
   },
 
   async resetSampleData(): Promise<Database> {

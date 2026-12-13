@@ -2,13 +2,13 @@ import { useRef, useState, type FormEvent } from 'react';
 import { ArrowLeft, Check, Eye, MessageCircle, Printer, Send, ShieldCheck } from 'lucide-react';
 import { Link, useRouter } from '@/lib/router';
 import { findProduct, findTemplate, randomId, useCatalog } from '@/lib/store';
-import { sendWhatsappAcknowledgement } from '@/lib/catalogService';
 import { useSharedProject } from '@/lib/useSharedProject';
 import { usePreviewSrc } from '@/lib/usePreviewSrc';
 import { SharedProjectStatus } from '@/components/SharedProjectStatus';
 import { Button, Container, EmptyState, Field, LinkButton, Section, Select, StateMessage, TextArea, TextInput } from '@/components/ui';
 import { buildEnquiryMessage, whatsappLink } from '@/lib/whatsapp';
 import type { DesignProject, Enquiry, PrintOptionGroup, PrintSelection, Product } from '@/lib/types';
+import type { EnquiryAck } from '@/lib/catalogService';
 
 /**
  * Printing requirements + WhatsApp enquiry.
@@ -144,36 +144,18 @@ function EnquiryForm({ project }: { project: DesignProject }) {
 
     // Deliberately awaited WITHOUT a swallowing wrapper: if Supabase rejects the insert, the exact
     // error is surfaced to the customer instead of being hidden in the provider's global state.
+    let enquiryAck: EnquiryAck = 'manual';
     try {
-      await submitEnquiry(enquiry, website);
+      enquiryAck = await submitEnquiry(enquiry, website);
     } catch (submitError) {
-      setError(
-        submitError instanceof Error
-          ? `We could not save your enquiry: ${submitError.message}`
-          : 'We could not save your enquiry. Please try again.',
-      );
+      // The message is written for the customer (server refusal or the retry text), so show it as is.
+      setError(submitError instanceof Error ? submitError.message : 'We could not save your enquiry. Please try again.');
       return false;
     }
 
-    // Automatic acknowledgement reply: sent to the customer's WhatsApp when the studio's
-    // WhatsApp Cloud API is connected. Best-effort — the studio always answers personally.
-    if (!phone.trim()) {
-      setAck('manual');
-      return true;
-    }
-    setAck('sending');
-    try {
-      const result = await sendWhatsappAcknowledgement({
-        phone: phone.trim(),
-        customerName: customerName.trim(),
-        studioName: settings.studioName,
-        productName: product?.name ?? 'Custom design',
-        templateName: template.name,
-      });
-      setAck(result.sent ? 'sent' : 'manual');
-    } catch {
-      setAck('manual');
-    }
+    // The server sends the automatic WhatsApp acknowledgement itself (when the studio's WhatsApp Cloud API is
+    // connected) and reports the outcome. Otherwise the studio answers personally.
+    setAck(phone.trim() && enquiryAck === 'sent' ? 'sent' : 'manual');
     return true;
   };
 

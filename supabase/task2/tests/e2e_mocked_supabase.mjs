@@ -52,7 +52,7 @@ async function newPage() {
     if (p === '/functions/v1/submit-enquiry') {
       if (state.enquiryFn === 'down') return reply(404, { error: 'NOT_FOUND' });
       if (state.enquiryFn === 'reject') return reply(429, { error: 'Too many enquiries just now.' });
-      return reply(200, { ok: true, id: 'srv-1' });
+      return reply(200, { ok: true, id: 'srv-1', ack: state.ack ?? 'not-configured' });
     }
     if (p === '/rest/v1/enquiries' && req.method() === 'POST') return reply(201, []);
     if (p.startsWith('/rest/v1/')) return reply(200, []);  // empty catalogue -> sample data
@@ -116,7 +116,7 @@ for (const [label, tok] of [['unknown', 'nosuchtoken-xyz'], ['malformed', 'a%20b
   ok('enquiry: no direct design_projects/design_assets/storage requests', forbidden().length === 0);
   await page.context().close(); }
 
-// 4b. submit-enquiry unavailable -> falls back to the direct insert; a refusal is shown, not bypassed
+// 4b. submit-enquiry unavailable or refusing -> never a direct insert; the customer sees a clear message
 for (const mode of ['down', 'reject']) {
   state.enquiryFn = mode; const r = rows[2];
   const page = await newPage(); calls.length = 0;
@@ -128,11 +128,26 @@ for (const mode of ['down', 'reject']) {
   await page.waitForTimeout(2500);
   const direct = calls.some(c => c.p === '/rest/v1/enquiries' && c.m === 'POST');
   const text = await page.locator('body').innerText();
-  if (mode === 'down') ok('function down (404): falls back to the direct insert', direct);
+  if (mode === 'down') ok('function down (404): NO direct-insert bypass, clear retry message shown, no success panel', !direct && /could not send your enquiry right now/i.test(text) && !/enquiry received/i.test(text));
   else ok('function refuses (429): no direct-insert bypass, message shown to the customer', !direct && /too many enquiries/i.test(text));
   await page.context().close();
 }
 state.enquiryFn = 'up';
+// 4c. acknowledgement result is reported by the server
+for (const [ack, expectSent] of [['sent', true], ['not-configured', false]]) {
+  state.ack = ack; const r = rows[2];
+  const page = await newPage(); calls.length = 0;
+  await page.goto(`http://localhost:4599/enquiry/${r.share_token}`); await page.waitForSelector('form');
+  await page.getByPlaceholder('e.g. Ramesh Sharma').fill('Asha');
+  await page.getByPlaceholder('10-digit mobile number').fill('9876543210');
+  for (const sel of await page.locator('select').all()) { if (await sel.inputValue() === '') await sel.selectOption({ index: 1 }).catch(()=>{}); }
+  await page.getByRole('button', { name: /submit enquiry/i }).click();
+  await page.waitForTimeout(2500);
+  const text = await page.locator('body').innerText();
+  ok(`ack=${ack}: ${expectSent ? 'automatic acknowledgement message shown' : 'manual reply path shown'}; no whatsapp-ack call from the browser`, /enquiry received/i.test(text) && /automatic acknowledgement has been/i.test(text) === expectSent && !calls.some(c => c.p.includes('whatsapp-ack')));
+  await page.context().close();
+}
+state.ack = undefined;
 
 // 5. editor: new design -> Continue -> RPC save + function upload, strong token
 { const page = await newPage(); calls.length = 0;

@@ -6,6 +6,7 @@
 //
 // Deploy:  supabase functions deploy submit-enquiry     (verify_jwt = false, see supabase/config.toml)
 import { createClient } from 'npm:@supabase/supabase-js@2';
+import { configFromEnv, sendAck } from '../_shared/whatsapp.ts';
 import { createHandler, parseAllowedOrigins, type Backend } from './handler.ts';
 
 const url = Deno.env.get('SUPABASE_URL');
@@ -30,6 +31,13 @@ const backend: Backend = {
   async insert(row) {
     const { error } = await db.from('enquiries').insert(row);
     if (error) throw new Error(`insert failed: ${error.message}`);
+  },
+  // Sends only when the WhatsApp secrets are set; otherwise reports 'not-configured'.
+  acknowledge(row) {
+    return sendAck(
+      { phone: row.customer_phone, customerName: row.customer_name, productName: row.product_name, templateName: row.template_name },
+      configFromEnv((key) => Deno.env.get(key)),
+    );
   },
 };
 

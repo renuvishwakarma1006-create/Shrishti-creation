@@ -108,3 +108,17 @@ test('helpers', () => {
   assert.equal(cleanPreviewUrl('http://x.example'), null);
   assert.equal(cleanPreviewUrl('data:text/html,hi'), null);
 });
+
+test('acknowledgement result is reported and can never fail the enquiry', async () => {
+  const mk = (ack: Backend['acknowledge']) => { const inserted: EnquiryRow[] = []; const b: Backend = { async projectMatches() { return false; }, async countSince() { return 0; }, async insert(r) { inserted.push(r); }, acknowledge: ack }; return { h: createHandler(b), inserted }; };
+  const a = mk(async () => 'sent'); assert.equal((await (await a.h(post(valid))).json()).ack, 'sent');
+  const b = mk(async () => { throw new Error('graph api down'); }); const rb = await b.h(post(valid));
+  assert.equal(rb.status, 200); assert.equal((await rb.json()).ack, 'failed'); assert.equal(b.inserted.length, 1);
+  const c = mk(undefined); assert.equal((await (await c.h(post(valid))).json()).ack, 'not-configured');
+});
+
+test('honeypot and throttled requests never trigger an acknowledgement', async () => {
+  let sent = 0; const b: Backend = { async projectMatches() { return false; }, async countSince() { return 99; }, async insert() {}, async acknowledge() { sent++; return 'sent'; } };
+  await createHandler(b)(post({ ...valid, website: 'bot' })); await createHandler(b)(post(valid));
+  assert.equal(sent, 0);
+});
