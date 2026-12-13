@@ -58,24 +58,27 @@ export function ServicesPage() {
           )}
         </Container>
       ) : (
-        <Container className="space-y-14 pb-20">
-          {categories.map((category) => {
-            const list = services.filter((s) => s.categoryId === category.id);
-            if (!list.length) return null;
-            return (
-              <section key={category.id} aria-labelledby={`cat-${category.id}`}>
-                <div className="mb-5 flex items-end justify-between gap-4 border-b border-[#ebe5de] pb-4">
-                  <div>
+        <Container className="pb-20">
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {categories.map((category) => {
+              const list = services.filter((x) => x.categoryId === category.id);
+              if (!list.length) return null;
+              return (
+                <Link key={category.id} to={`/services/${category.id}`} className="group block transition hover:-translate-y-1">
+                  <span className="flex min-h-[15rem] flex-col justify-between rounded-[1.5rem] p-6 text-white" style={{ background: `linear-gradient(135deg, ${category.accent}, ${category.accent}cc 60%, #ffaf70)` }}>
+                  <span className="text-[11px] font-bold uppercase tracking-[0.16em] text-white/70">{list.length} services</span>
+                  <span>
                     <h2 id={`cat-${category.id}`} className="font-display text-2xl font-semibold tracking-[-0.02em]">{category.name}</h2>
-                    <p className="mt-1 text-sm text-[#777981]">{category.description}</p>
-                  </div>
-                  <Link to={`/services/${category.id}`} className="shrink-0 text-xs font-bold text-[#e42b52]">View all</Link>
-                </div>
-                <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{list.map((s) => <ServiceTile key={s.id} service={s} category={category} />)}</div>
-              </section>
-            );
-          })}
-          <p className="text-[11px] text-[#99999e]">{source === 'builtin' ? 'Showing the studio’s standard service list. Prices are not published online; request a quote.' : ''}</p>
+                    <p className="mt-2 text-sm leading-6 text-white/80">{category.description}</p>
+                    <p className="mt-3 line-clamp-2 text-xs text-white/65">{list.slice(0, 4).map((x) => x.title).join(' · ')}…</p>
+                    <span className="mt-4 inline-flex items-center gap-1 text-xs font-bold">Browse <ArrowUpRight size={14} /></span>
+                  </span>
+                  </span>
+                </Link>
+              );
+            })}
+          </div>
+          <p className="mt-6 text-[11px] text-[#99999e]">{source === 'builtin' ? 'Showing the studio’s standard service list. Prices are not published online; request a quote.' : ''}</p>
         </Container>
       )}
     </>
@@ -124,9 +127,11 @@ export function ServiceDetailPage({ categoryId, serviceId }: { categoryId: strin
               <h1 className="mt-4 font-display text-4xl font-semibold leading-[1] tracking-[-0.03em] sm:text-5xl">{service.title}</h1>
               <p className="mt-5 text-base leading-7 text-[#686a70]">{service.description}</p>
               <p className="mt-6 font-display text-2xl font-semibold">{formatPrice(service)}</p>
+              {service.deliveryNote ? <p className="mt-3 text-sm text-[#686a70]"><b>Delivery:</b> {service.deliveryNote}</p> : null}
               <p className="mt-1 text-xs text-[#99999e]">Final price depends on size, quantity, paper and revisions. You approve a quotation before work starts.</p>
               <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-                <LinkButton variant="coral" href={`/quote?service=${service.id}`} className="justify-center"><Sparkles size={15} /> Request this service</LinkButton>
+                <LinkButton variant="coral" href={`/quote?service=${service.id}&intent=order`} className="justify-center"><Sparkles size={15} /> Order this service</LinkButton>
+                <LinkButton variant="outline" href={`/quote?service=${service.id}`} className="justify-center">Send an enquiry</LinkButton>
                 {service.canva ? <LinkButton variant="dark" href={`/account?canva=${service.id}`} className="justify-center">Design it in Canva <ArrowRight size={15} /></LinkButton> : null}
                 <LinkButton variant="outline" href={whatsappLink(database.settings, `Hello ${database.settings.studioName}, I am interested in: ${service.title}`)} external className="justify-center"><MessageCircle size={15} /> WhatsApp</LinkButton>
               </div>
@@ -157,6 +162,7 @@ export function QuotePage() {
   const account = useAuth();
   const { query: params } = useRouter();
   const productParam = params.get('product');
+  const isOrder = params.get('intent') === 'order';
   const initial = params.get('service') ?? services[0]?.id ?? '';
   const [serviceId, setServiceId] = useState(initial);
   const [name, setName] = useState('');
@@ -185,8 +191,8 @@ export function QuotePage() {
     const enquiry: Enquiry = {
       id: randomId(), createdAt: new Date().toISOString(), projectId: null, shareToken: null,
       customerName: shownName.trim(), customerPhone: shownPhone.trim(), productId: product?.id ?? service?.id ?? 'custom',
-      productName: subject, templateName: link ? 'Customer design link' : 'Quote request', quantity: quantity.trim(),
-      printOptions: [], notes: notes.trim(), previewUrl: link.trim(), channel: 'whatsapp', status: 'new',
+      productName: subject, templateName: isOrder ? 'Order request' : link ? 'Customer design link' : 'Quote request', quantity: quantity.trim(),
+      printOptions: [], notes: (isOrder ? '[Order request - awaiting quotation] ' : '') + notes.trim(), previewUrl: link.trim(), channel: 'whatsapp', status: 'new',
     };
     try { await submitEnquiry(enquiry, website); setDone(true); }
     catch (e) { setError(e instanceof Error ? e.message : 'We could not send your request. Please try again.'); }
@@ -210,9 +216,9 @@ export function QuotePage() {
     <Section className="pt-12 sm:pt-16">
       <Container className="grid gap-12 lg:grid-cols-[0.9fr_1.1fr]">
         <div>
-          <Eyebrow>Pricing / Request a quote</Eyebrow>
-          <h1 className="font-display text-4xl font-semibold leading-[1] tracking-[-0.03em] sm:text-5xl">Tell us what you need.<br /><em className="font-serif font-normal text-[#e42b52]">We will quote for it.</em></h1>
-          <p className="mt-5 max-w-md text-base leading-7 text-[#686a70]">There is no online checkout and no fixed online price. We review your brief, then send a personal quotation.</p>
+          <Eyebrow>{isOrder ? 'Order request' : 'Enquiry and quotation'}</Eyebrow>
+          <h1 className="font-display text-4xl font-semibold leading-[1] tracking-[-0.03em] sm:text-5xl">{isOrder ? 'Place your order request.' : 'Tell us what you need.'}<br /><em className="font-serif font-normal text-[#e42b52]">{isOrder ? 'We confirm the price first.' : 'We will quote for it.'}</em></h1>
+          <p className="mt-5 max-w-md text-base leading-7 text-[#686a70]">There is no online checkout yet. We review your brief, send a quotation, and work starts only after you approve it.</p>
           <ul className="mt-6 space-y-2 text-sm text-[#686a70]">
             <li className="flex gap-2"><Check size={15} className="mt-1 shrink-0 text-[#e42b52]" /> Have a Canva design? Paste its share link below.</li>
             <li className="flex gap-2"><Check size={15} className="mt-1 shrink-0 text-[#e42b52]" /> Want us to design it? Just describe your idea.</li>
@@ -237,9 +243,44 @@ export function QuotePage() {
           <Field label="Your brief"><TextArea rows={5} value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={2000} placeholder="Names, dates, colours, language, deadline, anything we should know." /></Field>
           <input type="text" tabIndex={-1} autoComplete="off" aria-hidden="true" value={website} onChange={(e) => setWebsite(e.target.value)} className="absolute -left-[9999px] h-0 w-0 opacity-0" name="website" />
           {error ? <StateMessage tone="error">{error}</StateMessage> : null}
-          <button type="submit" className="button-coral w-full justify-center" disabled={busy}>{busy ? 'Sending…' : 'Send request'}</button>
+          <button type="submit" className="button-coral w-full justify-center" disabled={busy}>{busy ? 'Sending…' : isOrder ? 'Send order request' : 'Send request'}</button>
         </form>
       </Container>
     </Section>
+  );
+}
+
+/** Pricing explanation and a table of services with their configured starting prices ("Request a quote" when none is set). */
+export function PricingPage() {
+  const { categories, services } = useServices();
+  return (
+    <>
+      <Section className="pb-8 pt-12 sm:pt-16">
+        <Container>
+          <Eyebrow>Pricing</Eyebrow>
+          <h1 className="max-w-3xl font-display text-4xl font-semibold leading-[0.98] tracking-[-0.03em] sm:text-5xl lg:text-6xl">Clear steps,<br /><em className="font-serif font-normal text-[#e42b52]">a price you approve first.</em></h1>
+          <p className="mt-5 max-w-2xl text-base leading-7 text-[#686a70]">Every job is different: size, quantity, paper, language, number of revisions and deadline all change the cost. We never charge before you have seen and approved a written quotation.</p>
+          <ol className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {['Send an enquiry', 'We prepare a quotation', 'You approve it', 'Your order is confirmed'].map((t, i) => (
+              <li key={t} className="rounded-2xl border border-[#ebe5de] bg-white p-5"><span className="font-display text-3xl font-semibold text-[#e42b52]">{i + 1}</span><p className="mt-2 text-sm font-bold">{t}</p></li>
+            ))}
+          </ol>
+          <p className="mt-6 max-w-2xl text-sm leading-6 text-[#686a70]">A quotation can be a fixed price, a starting price, or a custom amount. It can include quantity-based estimates, rush charges for urgent work and charges for additional design revisions, each shown separately.</p>
+        </Container>
+      </Section>
+      <Container className="space-y-10 pb-20">
+        {categories.map((c) => (
+          <section key={c.id} aria-label={c.name}>
+            <h2 className="font-display text-xl font-semibold tracking-[-0.02em]">{c.name}</h2>
+            <ul className="mt-3 divide-y divide-[#f0ebe4] rounded-2xl border border-[#ebe5de] bg-white">
+              {services.filter((s) => s.categoryId === c.id).map((s) => (
+                <li key={s.id}><Link to={`/services/${c.id}/${s.id}`} className="flex items-center justify-between gap-4 px-5 py-3 text-sm transition hover:bg-[#fbfaf8]"><span className="font-semibold">{s.title}</span><span className="shrink-0 text-xs font-bold text-[#e42b52]">{formatPrice(s)}</span></Link></li>
+              ))}
+            </ul>
+          </section>
+        ))}
+        <div className="flex flex-wrap gap-3"><LinkButton variant="coral" href="/quote">Send an enquiry</LinkButton><LinkButton variant="outline" href="/services">Browse services</LinkButton></div>
+      </Container>
+    </>
   );
 }

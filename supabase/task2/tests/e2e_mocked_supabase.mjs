@@ -154,21 +154,23 @@ const BASE = 'http://localhost:4599';
 { const page = await newPage(); calls.length = 0;
   await page.goto(BASE + '/'); await page.waitForSelector('header nav');
   const nav = (await page.locator('header nav a').allInnerTexts()).map(t => t.trim());
-  ok('primary nav is Home, About, Services, Portfolio, Request a quote, Contact', JSON.stringify(nav) === JSON.stringify(['Home', 'About', 'Services', 'Portfolio', 'Request a quote', 'Contact']));
+  ok('primary nav is Home, Services, Our Work, About Us, Pricing, Contact, My Account', JSON.stringify(nav) === JSON.stringify(['Home', 'Services', 'Our Work', 'About Us', 'Pricing', 'Contact', 'My Account']));
   const body = await page.locator('body').innerText();
   ok('home has no editor / video studio / template wording', !/video studio|design studio|template|start designing/i.test(body));
-  ok('home has Request a quote and WhatsApp actions', (await page.locator('a[href="/quote"]').count()) >= 2 && (await page.locator('a[href*="wa.me"]').count()) >= 1);
+  ok('home has Start Your Design, enquiry and WhatsApp actions', (await page.locator('a[href="/services"]').count()) >= 2 && (await page.locator('a[href="/quote"]').count()) >= 1 && (await page.locator('a[href*="wa.me"]').count()) >= 1);
   await page.context().close(); }
 { const page = await newPage();
   await page.goto(BASE + '/services'); await page.waitForSelector('h1');
-  ok('services page lists all 17 categories', (await page.locator('section[aria-labelledby^="cat-"]').count()) === 17);
-  ok('no invented prices: every service shows Request a quote', (await page.locator('text=/₹/').count()) === 0 && (await page.locator('text=Request a quote').count()) >= 20);
+  ok('services page shows the 7 categories', (await page.locator('h2[id^="cat-"]').count()) === 7);
   await page.getByLabel('Search services').fill('logo'); await page.waitForTimeout(200);
-  ok('services search filters', (await page.locator('a[href^="/services/logo-branding/"]').count()) === 1);
+  ok('services search filters', (await page.locator('a[href^="/services/branding/"]').count()) === 1);
+  await page.goto(BASE + '/pricing'); await page.waitForSelector('h1');
+  ok('pricing page: 80+ services, no invented prices, each says Request a quote', (await page.locator('text=/₹/').count()) === 0 && (await page.locator('text=Request a quote').count()) >= 80);
   await page.goto(BASE + '/services/wedding-invitations'); await page.waitForSelector('h1');
-  ok('category page shows its services', (await page.locator('a[href^="/services/wedding-invitations/"]').count()) === 2);
+  ok('category page shows its services', (await page.locator('a[href^="/services/wedding-invitations/"]').count()) === 16);
   await page.locator('a[href^="/services/wedding-invitations/"]').first().click(); await page.waitForSelector('a[href^="/quote?service="]');
-  ok('service detail has Request, Canva and WhatsApp actions', (await page.locator('a[href^="/account?canva="]').count()) === 1 && (await page.locator('a[href*="wa.me"]').count()) >= 1);
+  ok('service detail has Order, Enquiry, Canva and WhatsApp actions', (await page.locator('a[href*="intent=order"]').count()) === 1 && (await page.locator('a[href^="/quote?service="]').count()) === 2);
+  ok('service detail Canva and WhatsApp', (await page.locator('a[href^="/account?canva="]').count()) === 1 && (await page.locator('a[href*="wa.me"]').count()) >= 1);
   await page.goto(BASE + '/services/nope/nothing'); await page.waitForSelector('text=was not found');
   ok('unknown service shows a friendly message', true);
   await page.context().close(); }
@@ -187,13 +189,13 @@ for (const old of ['/editor/marigold-evening', '/video-studio', '/template-libra
   for (const mode of ['ok', 'down', 'reject']) {
     state.enquiryFn = mode === 'ok' ? 'up' : mode;
     const page = await newPage(); calls.length = 0;
-    await page.goto(BASE + '/quote?service=wedding-invitations-1'); await page.waitForSelector('form[aria-label="Request a quote"]');
+    await page.goto(BASE + '/quote?service=hindu-wedding-invitations'); await page.waitForSelector('form[aria-label="Request a quote"]');
     await page.getByLabel('Your name').fill('Asha'); await page.getByLabel('Phone (optional)').fill('9876543210');
     await page.getByLabel('Your brief').fill('Names Asha and Ravi, 12 February, maroon and gold');
     await page.getByLabel('Design link (optional)').fill('https://www.canva.com/design/DAF/view');
     await page.getByRole('button', { name: 'Send request' }).click(); await page.waitForTimeout(1500);
     const fn = calls.find(c => c.p === '/functions/v1/submit-enquiry'); const text = await page.locator('body').innerText();
-    if (mode === 'ok') ok('quote request sent via submit-enquiry with link, no project, empty honeypot, success shown', !!fn && fn.body.projectId === null && fn.body.shareToken === null && fn.body.previewUrl === 'https://www.canva.com/design/DAF/view' && fn.body.productId === 'wedding-invitations-1' && fn.body.website === '' && /request received/i.test(text));
+    if (mode === 'ok') ok('quote request sent via submit-enquiry with link, no project, empty honeypot, success shown', !!fn && fn.body.projectId === null && fn.body.shareToken === null && fn.body.previewUrl === 'https://www.canva.com/design/DAF/view' && fn.body.productId === 'hindu-wedding-invitations' && fn.body.website === '' && /request received/i.test(text));
     if (mode === 'down') ok('quote request: function down -> retry message, no direct insert, no success', !calls.some(c => c.p === '/rest/v1/enquiries' && c.m === 'POST') && /could not send your enquiry right now/i.test(text) && !/request received/i.test(text));
     if (mode === 'reject') ok('quote request: server refusal shown to customer', /too many enquiries/i.test(text) && !/request received/i.test(text));
     await page.context().close();

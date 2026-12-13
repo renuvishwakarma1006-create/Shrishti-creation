@@ -9,13 +9,13 @@ import { SERVICES, SERVICE_CATEGORIES, type CanvaDesignSpec, type Service, type 
 export type ServicesState = { categories: ServiceCategory[]; services: Service[]; source: 'database' | 'builtin'; loading: boolean };
 
 type CatRow = { id: string; name: string; description: string; accent: string; sort_order: number; status: string };
-type SvcRow = { id: string; category_id: string; title: string; description: string; image: string; price_from: number | null; price_note: string; canva_spec: CanvaDesignSpec | null; status: string; sort_order: number };
+type SvcRow = { id: string; category_id: string; title: string; description: string; image: string; price_from: number | null; price_note: string; canva_spec: CanvaDesignSpec | null; delivery_note?: string | null; status: string; sort_order: number };
 
 export function mapCategory(row: CatRow): ServiceCategory {
   return { id: row.id, name: row.name, description: row.description, accent: row.accent || '#1e2024', sortOrder: row.sort_order, status: row.status === 'inactive' ? 'inactive' : 'active' };
 }
 export function mapService(row: SvcRow): Service {
-  return { id: row.id, categoryId: row.category_id, title: row.title, description: row.description, image: row.image ?? '', priceFrom: row.price_from, priceNote: row.price_note ?? '', canva: row.canva_spec ?? null, status: row.status === 'inactive' ? 'inactive' : 'active', sortOrder: row.sort_order };
+  return { id: row.id, categoryId: row.category_id, title: row.title, description: row.description, image: row.image ?? '', priceFrom: row.price_from, priceNote: row.price_note ?? '', canva: row.canva_spec ?? null, deliveryNote: row.delivery_note ?? '', status: row.status === 'inactive' ? 'inactive' : 'active', sortOrder: row.sort_order };
 }
 
 let cache: ServicesState | null = null;

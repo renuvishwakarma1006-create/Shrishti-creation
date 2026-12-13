@@ -3,6 +3,7 @@ import { Loader2, Plus, Save } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { canvaApi, CanvaCallError, REQUIRED_SECRETS, CALLBACK_PATH } from '@/lib/canva';
 import { SERVICES, SERVICE_CATEGORIES } from '@/data/services';
+import { ORDER_STATUSES } from '@/lib/orderStatus';
 import { Badge, Button, Field, Modal, Select, StateMessage, TextArea, TextInput } from '@/components/ui';
 
 /**
@@ -64,7 +65,7 @@ export function AdminServicesSection() {
     setError('');
     const a = await supabase.from('service_categories').upsert(SERVICE_CATEGORIES.map((c) => ({ id: c.id, name: c.name, description: c.description, accent: c.accent, sort_order: c.sortOrder, status: c.status })), { onConflict: 'id', ignoreDuplicates: true });
     if (a.error) { setError(a.error.message); return; }
-    const b = await supabase.from('services').upsert(SERVICES.map((s) => ({ id: s.id, category_id: s.categoryId, title: s.title, description: s.description, image: '', price_from: null, price_note: '', canva_spec: s.canva, status: s.status, sort_order: s.sortOrder })), { onConflict: 'id', ignoreDuplicates: true });
+    const b = await supabase.from('services').upsert(SERVICES.map((s) => ({ id: s.id, category_id: s.categoryId, title: s.title, description: s.description, image: '', price_from: null, price_note: '', canva_spec: s.canva, delivery_note: s.deliveryNote, status: s.status, sort_order: s.sortOrder })), { onConflict: 'id', ignoreDuplicates: true });
     if (b.error) { setError(b.error.message); return; }
     await load();
   };
@@ -131,7 +132,7 @@ export function AdminServicesSection() {
 
 /* ------------------------------------------------------------------ orders */
 type OrderRow = { id: string; customer_name: string; customer_phone: string; service_title: string; quantity: string; amount: number | null; design_url: string; status: string; notes: string; created_at: string };
-const ORDER_STATUSES = ['new', 'in_design', 'proof_sent', 'approved', 'printing', 'ready', 'delivered', 'cancelled'];
+
 
 export function AdminOrdersSection() {
   const [rows, setRows] = useState<OrderRow[]>([]);
@@ -162,7 +163,7 @@ export function AdminOrdersSection() {
           {rows.map((o) => (
             <div key={o.id} className="flex flex-wrap items-center gap-4 py-3">
               <div className="min-w-0 flex-1"><p className="truncate text-sm font-bold">{o.service_title} · {o.customer_name || 'Customer'}</p><p className="text-[11px] text-[#8a8b90]">{new Date(o.created_at).toLocaleDateString('en-IN')} {o.quantity ? `· ${o.quantity}` : ''} {o.amount ? `· ₹${o.amount}` : ''}</p></div>
-              <Select aria-label="Order status" value={o.status} onChange={(e) => void setStatus(o.id, e.target.value)} className="!w-auto !py-2 text-xs">{ORDER_STATUSES.map((s) => <option key={s} value={s}>{s.replace('_', ' ')}</option>)}</Select>
+              <Select aria-label="Order status" value={o.status} onChange={(e) => void setStatus(o.id, e.target.value)} className="!w-auto !py-2 text-xs">{ORDER_STATUSES.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}</Select>
             </div>
           ))}
           {rows.length === 0 ? <p className="py-6 text-sm text-[#686a70]">No orders yet.</p> : null}

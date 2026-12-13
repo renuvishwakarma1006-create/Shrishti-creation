@@ -6,6 +6,13 @@ import { faqs } from '@/data/site';
 import { Container, Eyebrow, LinkButton, Reveal, Section } from '@/components/ui';
 import { whatsappLink } from '@/lib/whatsapp';
 
+const SHOWCASES = [
+  { categoryId: 'wedding-invitations', count: 8, eyebrow: 'Indian weddings & celebrations', title: 'Invitations for every tradition.', text: 'Hindu, Muslim, Christian and Sikh wedding cards, plus haldi, mehndi, reception, birthday and function invitations.' },
+  { categoryId: 'social-media', count: 8, eyebrow: 'Social media & advertising', title: 'Posts and ads sized for every platform.', text: 'Instagram, YouTube, WhatsApp status and Facebook creatives that fit the screen.' },
+  { categoryId: 'branding', count: 7, eyebrow: 'Business & branding', title: 'A look your customers remember.', text: 'Logo, identity, colour palette, typography and brand guideline documents.' },
+  { categoryId: 'business-printing', count: 10, eyebrow: 'Printing & promotional', title: 'Print-ready, start to finish.', text: 'Visiting cards, letterheads, billbooks, brochures and flex banners prepared for the press.' },
+];
+
 const STEPS = [
   { n: '01', title: 'Choose a service', text: 'Browse invitations, cards, posters, banners, logos and video designs.' },
   { n: '02', title: 'Share your brief', text: 'Tell us names, dates, colours and quantity, or send a design you made in Canva.' },
@@ -18,7 +25,8 @@ export default function HomePage() {
   const { categories, services } = useServices();
   const settings = database.settings;
   const portfolio = database.portfolio.filter((p) => p.status === 'active').sort((a, b) => a.sortOrder - b.sortOrder).slice(0, 3);
-  const featured = services.slice(0, 6);
+  const FEATURED = ['hindu-wedding-invitations', 'visiting-cards', 'instagram-posts', 'flex-banners', 'logo-design', 'diwali-designs'];
+  const featured = FEATURED.map((id) => services.find((x) => x.id === id)).filter((x): x is NonNullable<typeof x> => Boolean(x));
 
   return (
     <>
@@ -27,14 +35,14 @@ export default function HomePage() {
           <div className="relative overflow-hidden rounded-[2rem] bg-gradient-to-b from-[#ebe5de] via-[#f5f1eb] to-[#fbfaf8] px-6 py-12 sm:px-10 sm:py-16 lg:rounded-[2.5rem] lg:px-16 lg:py-20">
             <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-[#e42b52]">Creative design and printing · Shujalpur</p>
             <h1 className="mt-6 max-w-4xl font-display text-[clamp(2.7rem,5.8vw,5.2rem)] font-semibold leading-[0.98] tracking-[-0.04em] text-[#1e2024]">
-              Designs for the moments<br />and the businesses <span className="text-[#e42b52]">that matter.</span>
+              Designs for the celebrations<br />and the businesses <span className="text-[#e42b52]">that matter.</span>
             </h1>
             <p className="mt-6 max-w-xl text-base leading-7 text-[#4f5157] sm:text-lg">
-              Wedding invitations, visiting cards, posters, banners, logos and video invitations, designed around your brief and printed with care.
+              Indian wedding and festival designs, business printing, flex advertising, social media, branding and video, designed around your brief and printed with care.
             </p>
             <div className="mt-9 flex flex-col gap-3 sm:flex-row">
-              <LinkButton variant="coral" href="/quote" className="justify-center"><Sparkles size={15} /> Request a quote</LinkButton>
-              <LinkButton variant="dark" href="/services" className="justify-center">Explore services <ArrowRight size={15} /></LinkButton>
+              <LinkButton variant="coral" href="/services" className="justify-center"><Sparkles size={15} /> Start Your Design</LinkButton>
+              <LinkButton variant="dark" href="/portfolio" className="justify-center">See our work <ArrowRight size={15} /></LinkButton>
               <LinkButton variant="outline" href={whatsappLink(settings, 'Hello Shrishti Creation Point, I would like to discuss a design project.')} external className="justify-center"><MessageCircle size={15} /> WhatsApp us</LinkButton>
             </div>
           </div>
@@ -49,7 +57,7 @@ export default function HomePage() {
             <Link to="/services" className="text-xs font-bold text-[#e42b52]">All services</Link>
           </div>
           <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {categories.slice(0, 9).map((c, i) => (
+            {categories.map((c, i) => (
               <Reveal key={c.id} delay={i * 30}>
                 <Link to={`/services/${c.id}`} className="group relative flex h-full flex-col justify-between overflow-hidden rounded-[1.25rem] border border-[#ebe5de] bg-white p-6 transition hover:-translate-y-1 hover:shadow-[0_18px_40px_rgba(42,31,24,0.08)]">
                   <span className="absolute inset-x-0 top-0 h-1" style={{ background: c.accent }} />
@@ -64,6 +72,29 @@ export default function HomePage() {
           </div>
         </Container>
       </Section>
+
+      {SHOWCASES.map((sc, idx) => {
+        const cat = categories.find((c) => c.id === sc.categoryId);
+        if (!cat) return null;
+        const list = services.filter((x) => x.categoryId === cat.id).slice(0, sc.count);
+        return (
+          <Section key={sc.categoryId} className={`py-12 lg:py-16 ${idx % 2 ? 'bg-[#f5f1eb]' : ''}`}>
+            <Container className="grid gap-8 lg:grid-cols-[0.9fr_1.1fr] lg:items-center">
+              <div className={`relative overflow-hidden rounded-[1.75rem] p-8 text-white ${idx % 2 ? 'lg:order-2' : ''}`} style={{ background: `linear-gradient(135deg, ${cat.accent}, ${cat.accent}cc 60%, #ffaf70)`, minHeight: '14rem' }}>
+                <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-white/70">{sc.eyebrow}</p>
+                <h2 className="mt-3 font-display text-3xl font-semibold leading-tight tracking-[-0.03em]">{sc.title}</h2>
+                <p className="mt-3 max-w-sm text-sm leading-6 text-white/80">{sc.text}</p>
+              </div>
+              <div>
+                <ul className="flex flex-wrap gap-2">
+                  {list.map((x) => <li key={x.id}><Link to={`/services/${cat.id}/${x.id}`} className="inline-block rounded-full border border-[#e4ddd4] bg-white px-4 py-2 text-xs font-bold text-[#3c3e43] transition hover:border-[#e42b52] hover:text-[#e42b52]">{x.title}</Link></li>)}
+                </ul>
+                <Link to={`/services/${cat.id}`} className="mt-5 inline-flex items-center gap-1 text-xs font-bold text-[#e42b52]">All {cat.name.toLowerCase()} services <ArrowUpRight size={13} /></Link>
+              </div>
+            </Container>
+          </Section>
+        );
+      })}
 
       <Section className="bg-[#1e2024] py-14 text-white lg:py-20">
         <Container className="grid gap-10 lg:grid-cols-[1fr_1fr] lg:items-center">
@@ -155,7 +186,8 @@ export default function HomePage() {
         <Container className="text-center">
           <h2 className="font-display text-3xl font-semibold tracking-[-0.03em] sm:text-4xl">Ready to start your design?</h2>
           <div className="mt-6 flex flex-col items-center justify-center gap-3 sm:flex-row">
-            <LinkButton variant="coral" href="/quote">Request a quote</LinkButton>
+            <LinkButton variant="coral" href="/services">Start Your Design</LinkButton>
+            <LinkButton variant="outline" href="/quote">Send an enquiry</LinkButton>
             <LinkButton variant="outline" href={whatsappLink(settings, 'Hello Shrishti Creation Point, I would like to start a design project.')} external>Chat on WhatsApp</LinkButton>
           </div>
         </Container>

@@ -132,7 +132,7 @@ async function signup(page, email, name = 'Asha Rao') {
   ok('login with a hostile next= lands on /account, never on another site', new URL(page.url()).origin === BASE && page.url().endsWith('/account'));
   await page.waitForSelector('text=asha@example.com');
   ok('account page shows the profile name and email', (await bodyText(page)).includes('Asha Rao') && (await page.locator('#account-name').inputValue()) === 'Asha Rao' && (await page.locator('#account-phone').inputValue()) === '98765 43210');
-  ok('header shows the first name instead of "Log in"', (await page.locator('header a[href="/account"]').first().innerText()).includes('Asha') && (await page.locator('header a[href="/login"]').count()) === 0);
+  ok('header shows the first name instead of "Log in"', (await page.locator('header a[href="/account"]', { hasText: 'Asha' }).count()) === 1 && (await page.locator('header a[href="/login"]').count()) === 0);
   await page.reload(); await page.waitForSelector('text=asha@example.com');
   ok('session survives a page reload', true);
   await page.goto(BASE + '/login'); await page.waitForURL(/\/account$/, { timeout: 8000 });

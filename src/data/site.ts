@@ -22,11 +22,12 @@ export const defaultSettings: WebsiteSettings = {
 
 export const navigation = [
   { label: 'Home', to: '/' },
-  { label: 'About', to: '/about' },
   { label: 'Services', to: '/services' },
-  { label: 'Portfolio', to: '/portfolio' },
-  { label: 'Request a quote', to: '/quote' },
+  { label: 'Our Work', to: '/portfolio' },
+  { label: 'About Us', to: '/about' },
+  { label: 'Pricing', to: '/pricing' },
   { label: 'Contact', to: '/contact' },
+  { label: 'My Account', to: '/account' },
 ];
 
 export const portfolioItems: PortfolioItem[] = [

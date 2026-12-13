@@ -17,6 +17,7 @@ const ProductDetailPage = lazy(() => import('@/pages/CataloguePages').then((m) =
 const ServicesPage = lazy(() => import('@/pages/ServicePages').then((m) => ({ default: m.ServicesPage })));
 const ServiceCategoryPage = lazy(() => import('@/pages/ServicePages').then((m) => ({ default: m.ServiceCategoryPage })));
 const ServiceDetailPage = lazy(() => import('@/pages/ServicePages').then((m) => ({ default: m.ServiceDetailPage })));
+const PricingPage = lazy(() => import('@/pages/ServicePages').then((m) => ({ default: m.PricingPage })));
 const QuotePage = lazy(() => import('@/pages/ServicePages').then((m) => ({ default: m.QuotePage })));
 const PortfolioPage = lazy(() => import('@/pages/InfoPages').then((m) => ({ default: m.PortfolioPage })));
 const AboutPage = lazy(() => import('@/pages/InfoPages').then((m) => ({ default: m.AboutPage })));
@@ -79,6 +80,8 @@ function renderPage(root: string | undefined, child: string | undefined, third?:
       return !child ? <ServicesPage /> : third ? <ServiceDetailPage categoryId={child} serviceId={third} /> : <ServiceCategoryPage categoryId={child} />;
     case 'quote':
       return <QuotePage />;
+    case 'pricing':
+      return <PricingPage />;
     // The built-in editors were discontinued; old links land on the services list instead of a dead end.
     case 'editor':
     case 'video-studio':
@@ -120,8 +123,9 @@ function renderPage(root: string | undefined, child: string | undefined, third?:
 const STATIC_SEO: Record<string, { title: string; description: string }> = {
   products: { title: 'Printing & Design Products', description: 'Browse wedding cards, visiting cards, posters, flex banners, brochures, packaging and more — designed and printed at Shrishti Creation Point.' },
   categories: { title: 'Product Categories', description: 'Explore every design and printing category: invitations, business stationery, marketing material, packaging, books and custom work.' },
-  services: { title: 'Design & Printing Services', description: 'Wedding invitations, visiting cards, posters, flex banners, logos, video invitations and more from Shrishti Creation Point. Request a quote.' },
-  quote: { title: 'Request a Quote', description: 'Tell us what you need and receive a personal quotation for design and printing work.' },
+  services: { title: 'Design & Printing Services', description: 'Wedding and festival designs, business printing, flex advertising, social media, branding and video design from Shrishti Creation Point. Request a quotation.' },
+  pricing: { title: 'Pricing & Quotations', description: 'How pricing works at Shrishti Creation Point: send an enquiry, receive a written quotation, approve it, then your order is confirmed.' },
+  quote: { title: 'Enquiry & Quotation Request', description: 'Tell us what you need and receive a personal quotation for design and printing work.' },
   portfolio: { title: 'Portfolio', description: 'Selected design and printing projects by Shrishti Creation Point.' },
   about: { title: 'About the Studio', description: 'Shrishti Creation Point is a graphic design and printing studio run by Manoj Vishwakarma.' },
   contact: { title: 'Contact', description: 'Call, WhatsApp or visit Shrishti Creation Point for design and printing enquiries.' },

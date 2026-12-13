@@ -51,7 +51,7 @@ select pg_temp.t('customer A sees only own canva designs', (select count(*) from
 select pg_temp.t('customer A sees only own enquiries', (select count(*) from public.enquiries)=1);
 do $$ begin perform 1 from public.canva_connections; raise notice 'FAIL customer reads canva_connections'; exception when insufficient_privilege then raise notice 'PASS customer blocked from canva_connections (tokens)'; end $$;
 do $$ begin insert into public.canva_designs(user_id,canva_design_id) values ('00000000-0000-0000-0000-00000000000a','FAKE'); raise notice 'FAIL customer inserted canva design'; exception when others then raise notice 'PASS customer cannot insert canva_designs'; end $$;
-do $$ declare n int; begin update public.orders set status='delivered'; get diagnostics n = row_count; raise notice '% customer cannot update orders (rows changed: %)', case when n=0 then 'PASS' else 'FAIL' end, n; exception when others then raise notice 'PASS customer cannot update orders'; end $$;
+do $$ declare n int; begin update public.orders set status='completed'; get diagnostics n = row_count; raise notice '% customer cannot update orders (rows changed: %)', case when n=0 then 'PASS' else 'FAIL' end, n; exception when others then raise notice 'PASS customer cannot update orders'; end $$;
 do $$ declare n int; begin delete from public.canva_designs where canva_design_id='D2'; get diagnostics n = row_count; raise notice '% customer cannot delete another customers design', case when n=0 then 'PASS' else 'FAIL' end; end $$;
 do $$ declare n int; begin delete from public.canva_designs where canva_design_id='D1'; get diagnostics n = row_count; raise notice '% customer can delete own design', case when n=1 then 'PASS' else 'FAIL' end; end $$;
 reset role;

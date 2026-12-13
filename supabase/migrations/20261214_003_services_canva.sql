@@ -23,6 +23,7 @@ create table if not exists public.services (
   price_from  numeric(10,2) check (price_from is null or price_from >= 0),
   price_note  text not null default '',
   canva_spec  jsonb,
+  delivery_note text not null default '',
   status      text not null default 'active' check (status in ('active', 'inactive')),
   sort_order  integer not null default 0,
   created_at  timestamptz not null default now(),
@@ -40,7 +41,7 @@ create table if not exists public.orders (
   quantity       text not null default '',
   amount         numeric(10,2) check (amount is null or amount >= 0),
   design_url     text not null default '',
-  status         text not null default 'new' check (status in ('new', 'in_design', 'proof_sent', 'approved', 'printing', 'ready', 'delivered', 'cancelled')),
+  status         text not null default 'enquiry_received' check (status in ('enquiry_received', 'awaiting_quotation', 'awaiting_confirmation', 'confirmed', 'design_in_progress', 'awaiting_customer_approval', 'ready_for_printing', 'completed', 'cancelled')),
   notes          text not null default '',
   created_at     timestamptz not null default now(),
   updated_at     timestamptz not null default now()

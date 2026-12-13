@@ -14,7 +14,8 @@ import type { WebsiteSettings } from '@/lib/types';
 const navIcons: Record<string, typeof Home> = {
   '/': Home,
   '/services': Layers,
-  '/quote': Sparkles,
+  '/pricing': Sparkles,
+  '/account': UserRound,
   '/portfolio': Images,
   '/about': Info,
   '/contact': Phone,
@@ -52,8 +53,8 @@ function Header() {
         </nav>
 
         <div className="hidden items-center gap-3 sm:flex">
-          <Link to="/quote" className="button-coral px-5 py-3">
-            <Sparkles size={15} /> Request a quote
+          <Link to="/services" className="button-coral px-5 py-3">
+            <Sparkles size={15} /> Start Your Design
           </Link>
           <a
             href={whatsappLink(settings, 'Hello Shrishti Creation Point, I would like to start a design project.')}
@@ -93,8 +94,8 @@ function Header() {
 
       {open ? (
         <div className="border-t border-[#ebe7e1] bg-[#fbfaf8] px-5 py-5 lg:hidden">
-          <Link to="/quote" className="button-coral w-full justify-center">
-            <Sparkles size={15} /> Request a quote
+          <Link to="/services" className="button-coral w-full justify-center">
+            <Sparkles size={15} /> Start Your Design
           </Link>
           <p className="mt-3 text-center text-[11px] font-semibold text-[#99999e]">
             New here? Tell us what you need — no login needed.
@@ -144,7 +145,7 @@ function Footer() {
   const { database } = useCatalog();
   const settings = database.settings;
 
-  const explore = navigation.slice(0, 5);
+  const explore = navigation.slice(0, 6);
   const support = [
     { label: 'Frequently asked questions', to: '/faq' },
     { label: 'Privacy policy', to: '/privacy' },

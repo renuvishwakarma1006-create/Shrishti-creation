@@ -5,6 +5,7 @@ import { supabase } from '@/lib/supabase';
 import { useServices } from '@/lib/services';
 import { useAuth } from '@/lib/auth';
 import { canvaApi, CALLBACK_PATH, CanvaCallError, type CanvaDesignInfo, type CanvaStatus } from '@/lib/canva';
+import { orderStatusLabel } from '@/lib/orderStatus';
 import { Badge, Button, Field, Select, StateMessage, TextInput } from '@/components/ui';
 
 /** Customer dashboard sections: Canva connection and design records, orders, enquiries. Nothing here pretends Canva editing happens on Shrishti. */
@@ -158,7 +159,6 @@ export function CanvaPanel({ presetServiceId }: { presetServiceId?: string }) {
 
 type OrderRow = { id: string; service_title: string; status: string; quantity: string; amount: number | null; created_at: string };
 type EnquiryRow = { id: string; product_name: string; status: string; created_at: string; quantity: string };
-const ORDER_LABEL: Record<string, string> = { new: 'Received', in_design: 'In design', proof_sent: 'Proof sent', approved: 'Approved', printing: 'Printing', ready: 'Ready', delivered: 'Delivered', cancelled: 'Cancelled' };
 const ENQ_LABEL: Record<string, string> = { new: 'Received', review: 'Under review', quoted: 'Quoted', closed: 'Closed' };
 const fmt = (iso: string) => new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
 
@@ -172,7 +172,7 @@ export function OrdersPanel() {
         {load.state === 'pending' ? <Pending what="Your orders and their status" /> : null}
         {load.state === 'error' ? <StateMessage tone="error">{load.message}</StateMessage> : null}
         {load.state === 'ready' && load.rows.length === 0 ? <p className="text-sm text-[#686a70]">No orders yet. <Link to="/services" className="font-bold text-[#e42b52]">Browse services</Link></p> : null}
-        {load.state === 'ready' ? <ul className="divide-y divide-[#f0ebe4]">{load.rows.map((o) => <li key={o.id} className="flex items-center justify-between gap-3 py-3 text-sm"><span><b>{o.service_title}</b><span className="block text-[11px] text-[#99999e]">{fmt(o.created_at)}{o.quantity ? ` · ${o.quantity}` : ''}</span></span><Badge tone="coral">{ORDER_LABEL[o.status] ?? o.status}</Badge></li>)}</ul> : null}
+        {load.state === 'ready' ? <ul className="divide-y divide-[#f0ebe4]">{load.rows.map((o) => <li key={o.id} className="flex items-center justify-between gap-3 py-3 text-sm"><span><b>{o.service_title}</b><span className="block text-[11px] text-[#99999e]">{fmt(o.created_at)}{o.quantity ? ` · ${o.quantity}` : ''}</span></span><Badge tone="coral">{orderStatusLabel(o.status)}</Badge></li>)}</ul> : null}
       </div>
     </section>
   );

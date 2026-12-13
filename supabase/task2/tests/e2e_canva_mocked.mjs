@@ -43,7 +43,7 @@ async function newPage() {
     }
     if (p === '/rest/v1/orders' || p === '/rest/v1/enquiries') {
       if (state.rest === 'pending') return reply(404, { code: '42P01', message: 'relation "public.orders" does not exist' });
-      return reply(200, p.endsWith('orders') ? [{ id: 'o1', service_title: 'Wedding card', status: 'proof_sent', quantity: '500', amount: null, created_at: '2026-12-01T00:00:00Z' }] : [{ id: 'e1', product_name: 'Visiting card', status: 'quoted', quantity: '', created_at: '2026-12-02T00:00:00Z' }]);
+      return reply(200, p.endsWith('orders') ? [{ id: 'o1', service_title: 'Wedding card', status: 'awaiting_customer_approval', quantity: '500', amount: null, created_at: '2026-12-01T00:00:00Z' }] : [{ id: 'e1', product_name: 'Visiting card', status: 'quoted', quantity: '', created_at: '2026-12-02T00:00:00Z' }]);
     }
     if (p.startsWith('/rest/v1/')) return reply(200, []);
     return reply(404, {});
@@ -122,14 +122,14 @@ const fnCalls = (a) => calls.filter((c) => c.p === '/functions/v1/canva' && c.bo
   ok('orders/enquiries: honest setup-pending message when the tables do not exist', (await page.locator('[data-testid=orders-panel] >> text=Setup pending').count()) === 1 && (await page.locator('[data-testid=enquiries-panel] >> text=Setup pending').count()) === 1);
   await page.context().close();
   state.rest = 'ready'; const page2 = await newPage();
-  await page2.goto(BASE + '/account'); await page2.waitForSelector('text=Proof sent'); await page2.waitForSelector('text=Quoted');
+  await page2.goto(BASE + '/account'); await page2.waitForSelector('text=Awaiting customer approval'); await page2.waitForSelector('text=Quoted');
   ok('orders/enquiries: rows and status labels shown', (await page2.locator('[data-testid=orders-panel]').innerText()).includes('Wedding card') && /quoted/i.test(await page2.locator('[data-testid=enquiries-panel]').innerText()) && /Visiting card/.test(await page2.locator('[data-testid=enquiries-panel]').innerText()));
   await page2.context().close(); }
 
 // 7. service page links into the dashboard with the service preselected
 { state.canva = { configured: true, connected: true, displayName: 'Asha' }; const page = await newPage();
-  await page.goto(BASE + '/account?canva=wedding-invitations-1'); await page.waitForSelector('select[aria-label="Service for the new Canva design"]');
-  ok('?canva=<service> preselects that service', (await page.locator('select[aria-label="Service for the new Canva design"]').inputValue()) === 'wedding-invitations-1');
+  await page.goto(BASE + '/account?canva=hindu-wedding-invitations'); await page.waitForSelector('select[aria-label="Service for the new Canva design"]');
+  ok('?canva=<service> preselects that service', (await page.locator('select[aria-label="Service for the new Canva design"]').inputValue()) === 'hindu-wedding-invitations');
   await page.context().close(); }
 
 console.log(`--- PASS: ${pass}  FAIL: ${fail}`); await browser.close(); process.exit(fail ? 1 : 0);
