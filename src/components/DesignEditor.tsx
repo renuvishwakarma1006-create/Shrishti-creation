@@ -28,6 +28,10 @@ import {
   Eraser,
   Eye,
   ArrowRight,
+  BadgeCheck,
+  Bookmark,
+  Keyboard,
+  MessageSquare,
   CircleDot,
   Heart,
   RectangleHorizontal,
@@ -256,6 +260,7 @@ export default function DesignEditor({ template, product, onClose, onContinue }:
   const [projectId, setProjectId] = useState<string | null>(null);
   const [selection, setSelection] = useState<string>(''); // read-only mirror of the selected element
   const [, setTick] = useState(0); // re-renders the layers list after canvas changes
+  const [showKeys, setShowKeys] = useState(false);
   const [leftTab, setLeftTab] = useState<'elements' | 'text' | 'uploads' | 'layers' | 'page'>('elements');
   const [saving, setSaving] = useState(false);
   const savingRef = useRef(false); // guards against duplicate submissions from repeated clicks
@@ -522,7 +527,7 @@ export default function DesignEditor({ template, product, onClose, onContinue }:
     recordHistory();
   };
 
-  const addShape = (kind: 'circle' | 'square' | 'line' | 'triangle' | 'star' | 'heart' | 'arrow' | 'ring' | 'pill') => {
+  const addShape = (kind: 'circle' | 'square' | 'line' | 'triangle' | 'star' | 'heart' | 'arrow' | 'ring' | 'pill' | 'frame' | 'badge' | 'ribbon' | 'divider' | 'bubble') => {
     const canvas = canvasRef.current;
     if (!canvas) return;
     const data = { id: `custom-${randomId()}`, label: `Added ${kind}`, kind: 'shape' as const, editable: true };
@@ -533,8 +538,23 @@ export default function DesignEditor({ template, product, onClose, onContinue }:
       const r = i % 2 === 0 ? 54 : 22;
       return { x: Math.cos(angle) * r, y: Math.sin(angle) * r };
     });
+    const burst = Array.from({ length: 32 }, (_, i) => {
+      const angle = (Math.PI / 16) * i - Math.PI / 2;
+      const r = i % 2 === 0 ? 56 : 46;
+      return { x: Math.cos(angle) * r, y: Math.sin(angle) * r };
+    });
     const object =
-      kind === 'heart'
+      kind === 'frame'
+        ? new Rect({ left: 24, top: 24, width: template.canvasWidth - 48, height: template.canvasHeight - 48, fill: 'rgba(0,0,0,0)', stroke: '#b98a3e', strokeWidth: 3, originX: 'left', originY: 'top', data })
+        : kind === 'badge'
+          ? new Polygon(burst, { left: cx - 56, top: cy - 56, fill: '#e42b52', originX: 'left', originY: 'top', data } as never)
+          : kind === 'ribbon'
+            ? new Path('M 0 0 H 180 L 160 20 L 180 40 H 0 L 20 20 Z', { left: cx - 90, top: cy - 20, fill: '#e42b52', originX: 'left', originY: 'top', data } as never)
+            : kind === 'divider'
+              ? new Path('M 0 10 H 70 M 90 10 L 100 0 L 110 10 L 100 20 Z M 130 10 H 200', { left: cx - 100, top: cy - 10, fill: '#b98a3e', stroke: '#b98a3e', strokeWidth: 2, originX: 'left', originY: 'top', data } as never)
+              : kind === 'bubble'
+                ? new Path('M 10 0 H 170 Q 180 0 180 10 V 60 Q 180 70 170 70 H 60 L 30 95 L 40 70 H 10 Q 0 70 0 60 V 10 Q 0 0 10 0 Z', { left: cx - 90, top: cy - 48, fill: '#ffffff', stroke: '#1e2024', strokeWidth: 3, originX: 'left', originY: 'top', data } as never)
+      : kind === 'heart'
         ? new Path('M 50 90 C -25 40 15 -10 50 30 C 85 -10 125 40 50 90 Z', { left: cx - 50, top: cy - 45, fill: '#e42b52', originX: 'left', originY: 'top', data } as never)
         : kind === 'arrow'
           ? new Path('M 0 20 H 70 V 0 L 110 30 L 70 60 V 40 H 0 Z', { left: cx - 55, top: cy - 30, fill: '#1e2024', originX: 'left', originY: 'top', data } as never)
@@ -928,6 +948,7 @@ export default function DesignEditor({ template, product, onClose, onContinue }:
           <span className="hidden items-center gap-2 text-[10px] font-semibold text-[#1e2024]/45 md:flex">
             <span className="h-1.5 w-1.5 rounded-full bg-[#63d39b]" /> {product?.name ?? 'Custom design'}
           </span>
+          <button type="button" onClick={() => setShowKeys((value) => !value)} className="editor-header-button" aria-label="Keyboard shortcuts"><Keyboard size={14} /> Shortcuts</button>
           <button type="button" onClick={() => setShowGuides((value) => !value)} className={`editor-header-button ${showGuides ? 'border-[#7c3aed] text-[#c4b5fd]' : ''}`}>
             <Frame size={14} /> Guides
           </button>
@@ -958,6 +979,11 @@ export default function DesignEditor({ template, product, onClose, onContinue }:
             <button type="button" onClick={() => addShape('heart')} className="editor-tool-button"><span className="editor-tool-icon"><Heart size={17} /></span><span>Heart</span></button>
             <button type="button" onClick={() => addShape('arrow')} className="editor-tool-button"><span className="editor-tool-icon"><ArrowRight size={17} /></span><span>Arrow</span></button>
             <button type="button" onClick={() => addShape('ring')} className="editor-tool-button"><span className="editor-tool-icon"><CircleDot size={17} /></span><span>Ring</span></button>
+            <button type="button" onClick={() => addShape('frame')} className="editor-tool-button"><span className="editor-tool-icon"><Frame size={17} /></span><span>Border</span></button>
+            <button type="button" onClick={() => addShape('badge')} className="editor-tool-button"><span className="editor-tool-icon"><BadgeCheck size={17} /></span><span>Badge</span></button>
+            <button type="button" onClick={() => addShape('ribbon')} className="editor-tool-button"><span className="editor-tool-icon"><Bookmark size={17} /></span><span>Ribbon</span></button>
+            <button type="button" onClick={() => addShape('divider')} className="editor-tool-button"><span className="editor-tool-icon"><Minus size={17} /></span><span>Divider</span></button>
+            <button type="button" onClick={() => addShape('bubble')} className="editor-tool-button"><span className="editor-tool-icon"><MessageSquare size={17} /></span><span>Speech</span></button>
             <button type="button" onClick={() => addShape('pill')} className="editor-tool-button"><span className="editor-tool-icon"><RectangleHorizontal size={17} /></span><span>Pill</span></button>
           </div></>) : null}
           {leftTab === 'text' ? (<><div className="editor-panel-heading"><span>Add text</span></div><div className="editor-tool-grid">
@@ -1179,6 +1205,11 @@ export default function DesignEditor({ template, product, onClose, onContinue }:
               ) : null}
 
               <div>
+                <label className="editor-field-label" htmlFor="editor-rotate">Rotate <span>{Math.round(active.angle ?? 0)}°</span></label>
+                <input id="editor-rotate" type="range" min={-180} max={180} value={Math.round(active.angle ?? 0)} onChange={(event) => updateActive('angle', Number(event.target.value))} className="editor-range" />
+              </div>
+
+              <div>
                 <label className="editor-field-label" htmlFor="editor-opacity">Opacity <span>{Math.round((active.opacity ?? 1) * 100)}%</span></label>
                 <input id="editor-opacity" type="range" min={5} max={100} value={Math.round((active.opacity ?? 1) * 100)} onChange={(event) => updateActive('opacity', Number(event.target.value) / 100)} className="editor-range" />
               </div>
@@ -1227,6 +1258,13 @@ export default function DesignEditor({ template, product, onClose, onContinue }:
           </div>
         </aside>
       </div>
+
+      {showKeys ? (
+        <div className="absolute right-5 top-[76px] z-20 w-72 rounded-2xl border border-[#1e2024]/10 bg-white p-4 text-xs shadow-[0_24px_60px_rgba(30,32,36,0.18)]" role="dialog" aria-label="Keyboard shortcuts">
+          <div className="mb-2 flex items-center justify-between"><p className="font-bold">Keyboard shortcuts</p><button type="button" onClick={() => setShowKeys(false)} aria-label="Close shortcuts"><X size={14} /></button></div>
+          {[['Delete', 'Remove element'], ['Ctrl/Cmd + D', 'Duplicate'], ['Ctrl/Cmd + Z', 'Undo'], ['Ctrl/Cmd + Y', 'Redo'], ['Arrow keys', 'Nudge 1 px (Shift: 10 px)'], ['Double-click text', 'Edit text']].map(([k, d]) => <p key={k} className="flex justify-between border-t border-[#1e2024]/5 py-1.5"><span className="font-mono text-[11px] text-[#e42b52]">{k}</span><span className="text-[#1e2024]/60">{d}</span></p>)}
+        </div>
+      ) : null}
 
       <footer className="editor-footer">
         <div className="flex min-w-0 items-center gap-3">

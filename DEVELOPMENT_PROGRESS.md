@@ -54,3 +54,8 @@ Redesigned to the owner's reference: dark glass layout, media bin with thumbnail
 ### Editors polish (dev branch)
 - Design studio: removed the "Working area" strip; floating toolbar (undo/redo, zoom, print file); colour swatches and page gradients; heart/arrow/ring/pill shapes; four ready text styles. 
 - Video studio: side gallery of 19 built-in templates in 5 categories (Wedding, Birthday, Business, Festival, Social) with animated decorations (frame, circles, confetti, rays, stripes, sparkles); "Start fresh" or "Add to end" when the timeline already has content; 16:9 and 1:1 templates switch the format. Templates are our own originals (placeholder wording): none are copied from Canva or any third party.
+
+### Homepage + editors, round 3 (dev branch)
+- Homepage: removed the "How printing works" section (both illustrative photos). The photo files and credits data remain unused in the repo.
+- Design studio: Border, Badge, Ribbon, Divider and Speech shapes, rotate slider, keyboard shortcuts panel.
+- Video studio: entrance transitions (fade, slide, zoom, wipe), per-clip volume, quick captions (one per line), Instagram 4:5 format.

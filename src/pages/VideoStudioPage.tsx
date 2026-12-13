@@ -29,7 +29,8 @@ type Clip = {
   look: 'none' | 'warm' | 'mono' | 'vivid' | 'cool';
   adjust: Adjust;
   motion: 'none' | 'zoomIn' | 'zoomOut';
-  fadeIn: boolean;
+  transition: 'none' | 'fade' | 'slide' | 'zoom' | 'wipe';
+  volume: number;
   bg1: string;
   bg2: string;
   decor: Decor;
@@ -54,6 +55,7 @@ type TrackId = 'text' | 'video' | 'music';
 
 const ASPECTS = {
   '9:16': { label: 'Reel / Story 9:16', width: 720, height: 1280 },
+  '4:5': { label: 'Instagram 4:5', width: 720, height: 900 },
   '1:1': { label: 'Post 1:1', width: 720, height: 720 },
   '16:9': { label: 'YouTube 16:9', width: 1280, height: 720 },
 } as const;
@@ -265,7 +267,7 @@ export default function VideoStudioPage() {
     const { clips: list, muted: m, musicVolume: volume } = live.current;
     list.forEach((clip) => {
       const gain = graph.clipGains.get(clip.id);
-      if (gain) gain.gain.value = clip.muted || m.video ? 0 : 1;
+      if (gain) gain.gain.value = clip.muted || m.video ? 0 : clip.volume;
     });
     if (graph.musicGain) graph.musicGain.gain.value = m.music ? 0 : volume;
   }, []);
@@ -339,8 +341,16 @@ export default function VideoStudioPage() {
       const progress = local / clipLength(clip);
       const zoom = clip.motion === 'zoomIn' ? 1 + 0.12 * progress : clip.motion === 'zoomOut' ? 1.12 - 0.12 * progress : 1;
       ctx.save();
-      if (clip.fadeIn) ctx.globalAlpha = Math.min(1, local / 0.5);
+      const tp = Math.min(1, local / 0.6);
+      if (clip.transition === 'fade') ctx.globalAlpha = tp;
+      if (clip.transition === 'wipe' && tp < 1) {
+        ctx.beginPath();
+        ctx.rect(0, 0, width * ease(tp), height);
+        ctx.clip();
+      }
       ctx.translate(width / 2, height / 2);
+      if (clip.transition === 'slide' && tp < 1) ctx.translate((1 - ease(tp)) * width, 0);
+      if (clip.transition === 'zoom' && tp < 1) { ctx.globalAlpha = tp; ctx.scale(1 + (1 - ease(tp)) * 0.3, 1 + (1 - ease(tp)) * 0.3); }
       ctx.scale(zoom, zoom);
       ctx.translate(-width / 2, -height / 2);
       if (clip.kind === 'slide') {
@@ -500,7 +510,7 @@ export default function VideoStudioPage() {
   /* ---------------------------------------------------------- media in */
 
   const newClip = (partial: Partial<Clip> & Pick<Clip, 'kind' | 'name'>): Clip => ({
-    id: uid(), binId: '', url: '', sourceDuration: 4, start: 0, end: 4, fit: 'cover', muted: false, look: 'none', adjust: { ...NEUTRAL }, motion: 'none', fadeIn: false, bg1: '#e42b52', bg2: '#ffaf70', decor: 'none', accent: 'rgba(255,255,255,0.4)', ...partial,
+    id: uid(), binId: '', url: '', sourceDuration: 4, start: 0, end: 4, fit: 'cover', muted: false, look: 'none', adjust: { ...NEUTRAL }, motion: 'none', transition: 'none', volume: 1, bg1: '#e42b52', bg2: '#ffaf70', decor: 'none', accent: 'rgba(255,255,255,0.4)', ...partial,
   });
 
   const loadElement = async (kind: 'video' | 'image', url: string): Promise<HTMLVideoElement | HTMLImageElement> => {
@@ -650,7 +660,7 @@ export default function VideoStudioPage() {
       mediaRef.current.set(id, twin);
     }
     pushHistory(true);
-    setClips((list) => list.flatMap((c) => (c.id === found.clip.id ? [{ ...c, end: at }, { ...c, id, start: at, fadeIn: false, name: `${c.name} (part 2)` }] : [c])));
+    setClips((list) => list.flatMap((c) => (c.id === found.clip.id ? [{ ...c, end: at }, { ...c, id, start: at, transition: 'none', name: `${c.name} (part 2)` }] : [c])));
   };
 
   const addText = () => {
@@ -660,6 +670,19 @@ export default function VideoStudioPage() {
     setOverlays((list) => [...list, { id, text: 'Your text', at: Math.min(timeRef.current, Math.max(0, live.current.total - 0.5)), length: Math.min(3, Math.max(1, live.current.total || 3)), size: 9, color: '#ffffff', y: 0.84, style: 'outline', font: 'sans', anim: 'fade' }]);
     setSelected({ type: 'text', id });
     setTab('edit');
+  };
+
+  const [captionText, setCaptionText] = useState('');
+  const addCaptions = () => {
+    if (!guard('text')) return;
+    const lines = captionText.split('\n').map((l) => l.trim()).filter(Boolean);
+    if (!lines.length) return note('Type one caption per line first.');
+    pushHistory(true);
+    const each = Math.max(1, Math.min(4, live.current.total ? live.current.total / lines.length : 3));
+    const start = timeRef.current;
+    setOverlays((list) => [...list, ...lines.map((text, i) => ({ id: uid(), text, at: start + i * each, length: each, size: 6, color: '#ffffff', y: 0.86, style: 'box' as const, font: 'sans' as const, anim: 'fade' as const }))]);
+    setCaptionText('');
+    note(`${lines.length} captions added from the playhead. Select one on the timeline to restyle it.`);
   };
 
   const addSlide = (bg1 = '#e42b52', bg2 = '#ffaf70') => {
@@ -678,7 +701,7 @@ export default function VideoStudioPage() {
     const newClips: Clip[] = [];
     const newOverlays: Overlay[] = [];
     template.slides.forEach((slide, index) => {
-      newClips.push(newClip({ kind: 'slide', name: `${template.name} ${index + 1}`, end: slide.length, bg1: slide.bg1, bg2: slide.bg2, decor: slide.decor ?? 'none', accent: slide.accent ?? 'rgba(255,255,255,0.4)', muted: true, fadeIn: true }));
+      newClips.push(newClip({ kind: 'slide', name: `${template.name} ${index + 1}`, end: slide.length, bg1: slide.bg1, bg2: slide.bg2, decor: slide.decor ?? 'none', accent: slide.accent ?? 'rgba(255,255,255,0.4)', muted: true, transition: 'fade' }));
       slide.texts.forEach((t) => newOverlays.push({ id: uid(), text: t.text, at: cursor + 0.3 + (t.delay ?? 0), length: Math.max(1, slide.length - 0.6 - (t.delay ?? 0)), size: t.size, color: t.color, y: t.y, style: t.style, font: t.font, anim: t.anim }));
       cursor += slide.length;
     });
@@ -928,6 +951,7 @@ export default function VideoStudioPage() {
                     <>
                       <Slider label="Trim start" value={selectedClip.start} min={0} max={Math.max(0, selectedClip.end - 0.3)} step={0.1} unit="s" onChange={(v) => patchClip(selectedClip.id, { start: v })} />
                       <Slider label="Trim end" value={selectedClip.end} min={selectedClip.start + 0.3} max={selectedClip.sourceDuration} step={0.1} unit="s" onChange={(v) => patchClip(selectedClip.id, { end: v })} />
+                      <Slider label="Clip volume" value={Math.round(selectedClip.volume * 100)} min={0} max={100} unit="%" onChange={(val) => patchClip(selectedClip.id, { volume: val / 100 })} />
                       <button type="button" onClick={() => patchClip(selectedClip.id, { muted: !selectedClip.muted })} className={`${button} mt-3 w-full`}>{selectedClip.muted ? <VolumeX size={14} /> : <Volume2 size={14} />} {selectedClip.muted ? 'Sound off' : 'Sound on'}</button>
                     </>
                   ) : (
@@ -959,7 +983,12 @@ export default function VideoStudioPage() {
                   <button type="button" onClick={() => { if (!guard('text')) return; pushHistory(true); setOverlays((list) => list.filter((o) => o.id !== selectedText.id)); setSelected(null); }} className={`${button} mt-3 w-full !text-[#a78bfa]`}><Trash2 size={14} /> Remove text</button>
                 </div>
               ) : null}
-              {!selectedClip && !selectedText ? <p className="mt-4 text-xs leading-5 text-white/40">Select a clip or a text on the timeline to edit it, or open Templates for a ready-made start.</p> : null}
+              {!selectedClip && !selectedText ? <p className="mt-4 text-xs leading-5 text-white/40">Select a clip or a text on the timeline to edit it, or pick a template from the left.</p> : null}
+              <div className="mt-4 rounded-xl bg-black/25 p-3">
+                <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-white/45">Quick captions</p>
+                <textarea value={captionText} onChange={(e) => setCaptionText(e.target.value)} rows={3} placeholder={'One caption per line'} aria-label="Captions" className="mt-2 w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2 text-xs outline-none placeholder:text-white/30 focus:border-[#a78bfa]" />
+                <button type="button" onClick={addCaptions} className={`${button} mt-2 w-full`}><Type size={13} /> Add captions at playhead</button>
+              </div>
             </div>
           ) : null}
 
@@ -974,7 +1003,8 @@ export default function VideoStudioPage() {
                 <>
                   <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-white/45">Motion</p>
                   <div className="mt-2 grid grid-cols-3 gap-2">{([['none', 'None'], ['zoomIn', 'Zoom in'], ['zoomOut', 'Zoom out']] as const).map(([id, label]) => <button key={id} type="button" onClick={() => patchClip(selectedClip.id, { motion: id })} className={`${button} ${selectedClip.motion === id ? on : ''}`}>{label}</button>)}</div>
-                  <button type="button" onClick={() => patchClip(selectedClip.id, { fadeIn: !selectedClip.fadeIn })} className={`${button} mt-3 w-full ${selectedClip.fadeIn ? on : ''}`}>Fade in from black</button>
+                  <p className="mt-4 text-[10px] font-bold uppercase tracking-[0.14em] text-white/45">Entrance</p>
+                  <div className="mt-2 grid grid-cols-3 gap-2">{([['none', 'None'], ['fade', 'Fade'], ['slide', 'Slide'], ['zoom', 'Zoom'], ['wipe', 'Wipe']] as const).map(([id, label]) => <button key={id} type="button" onClick={() => patchClip(selectedClip.id, { transition: id })} className={`${button} ${selectedClip.transition === id ? on : ''}`}>{label}</button>)}</div>
                 </>
               ) : <p className="text-xs leading-5 text-white/40">Select a clip or a text on the timeline to animate it.</p>}
             </div>
