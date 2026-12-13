@@ -1,3 +1,4 @@
+import { TemplateLibraryPage } from '@/pages/TemplateLibraryPage';
 import { Suspense, lazy } from 'react';
 import { CatalogProvider, findCategory, findProduct, findTemplate, useCatalog } from '@/lib/store';
 import { BUSINESS_ADDRESS, PUBLISH_LOCAL_SEO, SITE_URL, useSeo, type SeoInput } from '@/lib/seo';
@@ -88,6 +89,8 @@ function renderPage(root: string | undefined, child: string | undefined) {
       return child ? <ProductDetailPage /> : <AllProductsPage />;
     case 'categories':
       return <CategoriesPage />;
+    case 'template-library':
+      return <TemplateLibraryPage />;
     case 'templates':
       return child ? <TemplateDetailPage /> : <TemplatesPage />;
     case 'enquiry':
@@ -205,6 +208,8 @@ function RouteSeo() {
           ],
         }
       : { title: 'Product not found', description: 'This product is not available.', noindex: true };
+  } else if (root === 'template-library') {
+    seo = { title: 'Template library', description: 'Free design and video templates: invitations, posters, cards, reels and more, editable online.', path };
   } else if (root === 'templates' && child) {
     const template = findTemplate(database, child);
     seo = template

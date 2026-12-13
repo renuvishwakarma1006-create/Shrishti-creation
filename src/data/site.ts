@@ -24,7 +24,7 @@ export const navigation = [
   { label: 'Home', to: '/' },
   { label: 'All products', to: '/products' },
   { label: 'Categories', to: '/categories' },
-  { label: 'Templates', to: '/templates' },
+  { label: 'Templates', to: '/template-library' },
   { label: 'Video studio', to: '/video-studio' },
   { label: 'Portfolio', to: '/portfolio' },
   { label: 'About', to: '/about' },

@@ -81,3 +81,6 @@ Redesigned to the owner's reference: dark glass layout, media bin with thumbnail
 
 ## Video studio restyle (reference screenshot supplied by owner)
 Flat dark theme with blue accent, left icon rail (add, templates, elements, media, text, audio, slide), filmstrip thumbnails on clips with a yellow selection outline. Layout and styling only; features unchanged. Verified in headless Chromium with a generated test video; no console errors.
+
+## Template library page (/template-library)
+Search, Design/Video filter, 'Explore by type' tiles, category chips, favourites (device-local), sort, masonry grid with live previews (design = rendered miniature, video = first slides). Opens the matching editor. Structure inspired by the owner's screen recording; no third-party templates or photos were copied. 58 templates currently. Verified headless; mobile no overflow. Tiers/prices/popularity not implemented (no real data).

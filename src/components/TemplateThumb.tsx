@@ -1,12 +1,25 @@
+import { useEffect, useRef, useState } from 'react';
 import type { DesignTemplate } from '@/lib/types';
 import { graphicDataUrl } from '@/data/graphics';
 
 /** Miniature, non-interactive preview of a built-in template drawn with plain DOM. */
-export function TemplateThumb({ template, width = 120 }: { template: DesignTemplate; width?: number }) {
+export function TemplateThumb({ template, width: fixed }: { template: DesignTemplate; width?: number }) {
+  const holder = useRef<HTMLDivElement | null>(null);
+  const [measured, setMeasured] = useState(160);
+  useEffect(() => {
+    if (fixed || !holder.current) return;
+    const el = holder.current;
+    const update = () => setMeasured(el.clientWidth || 160);
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [fixed]);
+  const width = fixed ?? measured;
   const scale = width / template.canvasWidth;
   const height = template.canvasHeight * scale;
   return (
-    <div className="relative overflow-hidden rounded-md" style={{ width, height, background: template.backgroundColor }} aria-hidden="true">
+    <div ref={holder} className="relative overflow-hidden rounded-md" style={{ width: fixed ?? '100%', height, background: template.backgroundColor }} aria-hidden="true">
       <div style={{ width: template.canvasWidth, height: template.canvasHeight, transform: `scale(${scale})`, transformOrigin: '0 0', position: 'absolute', left: 0, top: 0 }}>
         {template.elements.map((el) => {
           const base: React.CSSProperties = { position: 'absolute', left: el.left, top: el.top, opacity: el.opacity, transformOrigin: '0 0', transform: el.angle ? `rotate(${el.angle}deg)` : undefined };

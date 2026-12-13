@@ -16,6 +16,7 @@ const navIcons: Record<string, typeof Home> = {
   '/products': Layers,
   '/categories': Sparkles,
   '/templates': PenTool,
+  '/template-library': PenTool,
   '/video-studio': Film,
   '/portfolio': Images,
   '/about': Info,
