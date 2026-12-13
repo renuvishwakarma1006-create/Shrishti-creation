@@ -1,3 +1,5 @@
+> HISTORICAL: the built-in design and video editors described here were discontinued on 2026-12-14 (see WEBSITE_RESTRUCTURE_PLAN.md). Kept for reference only.
+
 # Cost and requirements
 Nothing here has been purchased or activated.
 

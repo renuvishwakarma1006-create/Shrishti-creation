@@ -2,7 +2,18 @@
 
 ## CURRENT DIRECTION (2026-12-14): restructure + Canva
 Owner decision: discontinue the built-in design/video editors; Shrishti becomes a creative-services and design-ordering site using official Canva REST APIs. See `WEBSITE_RESTRUCTURE_PLAN.md` and `CANVA_INTEGRATION_PLAN.md`. Dev branch only; nothing merged to main, deployed to production, or applied to the live DB under this direction. NOTE: `main` currently still contains the editors (merged earlier at the owner's approval) until the owner approves merging this restructure.
-Stage status is tracked at the bottom of this section.
+
+| Stage | State |
+|---|---|
+| 1 Audit + plan docs | done |
+| 2 Remove editors (routes, nav, hub, templates pages, Fabric dependency; old links land on Services) | done, build + tests pass |
+| 3 Services (17 categories, built-in list, price = Request a quote), Request a quote form (via live submit-enquiry), new home, portfolio filters | done |
+| 4 Canva Edge Function `canva` (PKCE OAuth, encrypted tokens, refresh, designs, export, disconnect, admin status) | code + 16 unit tests against a FAKE Canva; NOT deployed; NOT tested against real Canva |
+| 5 Customer dashboard (Canva panel, orders, enquiries, account) | done; 20 UI tests against MOCKED server |
+| 6 Admin: Services, Orders, Canva status; Templates removed; Designs kept as read-only records | done, needs migration 003 to be useful |
+| 7 Migration 003 + rollback | prepared, 25 checks on scratch Postgres; NOT applied |
+
+Tests now: tsc clean; eslint 0 errors; canva function 16/16; submit-enquiry+design-preview 53/53 (incl. user-link test); scratch Postgres migration 25/25; browser suites: site 41/41, auth 35/35, Canva UI 20/20 (all with mocked Supabase). Not tested: real Canva OAuth/API, real Supabase Auth, deployed functions.
 
 Last updated: 2026-12-13 · Work branch: `claude/nifty-newton-ven6wg` (= `foundation/clean-urls-seo`) · Production (`main`): Phase-1 UI only.
 

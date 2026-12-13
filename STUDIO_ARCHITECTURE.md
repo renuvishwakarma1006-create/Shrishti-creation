@@ -1,3 +1,5 @@
+> HISTORICAL: the built-in design and video editors described here were discontinued on 2026-12-14 (see WEBSITE_RESTRUCTURE_PLAN.md). Kept for reference only.
+
 # Graphic Design + Video Studio: architecture (DRAFT, nothing here is built yet)
 
 Status: design only. No paid service or new dependency is required by this plan; anything that would cost money is marked 💲 and needs the owner's approval first.

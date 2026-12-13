@@ -1,5 +1,5 @@
 import { Suspense, lazy } from 'react';
-import { CatalogProvider, findCategory, findProduct, findTemplate, useCatalog } from '@/lib/store';
+import { CatalogProvider, findCategory, findProduct, useCatalog } from '@/lib/store';
 import { BUSINESS_ADDRESS, PUBLISH_LOCAL_SEO, SITE_URL, useSeo, type SeoInput } from '@/lib/seo';
 import { RouterProvider, useRouter } from '@/lib/router';
 import { AuthProvider } from '@/lib/auth';
@@ -31,6 +31,7 @@ const LoginPage = lazy(() => import('@/pages/AuthPages').then((m) => ({ default:
 const SignupPage = lazy(() => import('@/pages/AuthPages').then((m) => ({ default: m.SignupPage })));
 const ForgotPasswordPage = lazy(() => import('@/pages/AuthPages').then((m) => ({ default: m.ForgotPasswordPage })));
 const ResetPasswordPage = lazy(() => import('@/pages/AuthPages').then((m) => ({ default: m.ResetPasswordPage })));
+const CanvaCallbackPage = lazy(() => import('@/components/CustomerDashboard').then((m) => ({ default: m.CanvaCallbackPage })));
 const AccountPage = lazy(() => import('@/pages/AuthPages').then((m) => ({ default: m.AccountPage })));
 
 /**
@@ -108,6 +109,8 @@ function renderPage(root: string | undefined, child: string | undefined, third?:
       return <ResetPasswordPage />;
     case 'account':
       return <AccountPage />;
+    case 'canva':
+      return child === 'callback' ? <CanvaCallbackPage /> : <NotFound />;
     default:
       return <NotFound />;
   }
@@ -200,7 +203,7 @@ function RouteSeo() {
           ],
         }
       : { title: 'Product not found', description: 'This product is not available.', noindex: true };
-  } else if (root === 'login' || root === 'signup' || root === 'forgot-password' || root === 'reset-password' || root === 'account') {
+  } else if (root === 'login' || root === 'signup' || root === 'forgot-password' || root === 'reset-password' || root === 'account' || root === 'canva') {
     seo = { title: root === 'login' ? 'Log in' : root === 'signup' ? 'Create an account' : 'Your account', description: 'Customer account for Shrishti Creation Point.', noindex: true };
   } else if (root === 'preview' || root === 'enquiry' || root === 'admin') {
     seo = { title: root === 'admin' ? 'Studio' : 'Your design', description: 'Private design page.', noindex: true };

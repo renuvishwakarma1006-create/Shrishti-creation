@@ -3,6 +3,7 @@ import { Eye, EyeOff, LogOut, Sparkles, UserRound } from 'lucide-react';
 import { Link, useRouter } from '@/lib/router';
 import { useAuth } from '@/lib/auth';
 import { passwordStrength, safeNext, validateEmail, validateName, validatePassword, validatePhone } from '@/lib/authValidation';
+import { CanvaPanel, EnquiriesPanel, OrdersPanel } from '@/components/CustomerDashboard';
 import { Button, Container, Field, Section, Spinner, StateMessage, TextInput } from '@/components/ui';
 
 /** Centred card used by every account screen. */
@@ -291,7 +292,8 @@ export function ResetPasswordPage() {
 
 export function AccountPage() {
   const { available, ready, user, displayName, phone, updateProfile, updatePassword, signOut } = useAuth();
-  const { navigate } = useRouter();
+  const { navigate, query } = useRouter();
+  const presetService = query.get('canva') && query.get('canva') !== 'connected' ? query.get('canva') ?? undefined : undefined;
   const [name, setName] = useState('');
   const [tel, setTel] = useState('');
   const [profileMsg, setProfileMsg] = useState<{ tone: 'success' | 'error'; text: string } | null>(null);
@@ -331,7 +333,7 @@ export function AccountPage() {
   return (
     <Section className="py-12 sm:py-16">
       <Container>
-        <div className="mx-auto max-w-2xl space-y-6">
+        <div className="mx-auto max-w-3xl space-y-6">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div className="flex items-center gap-4">
               <span className="flex h-14 w-14 items-center justify-center rounded-full bg-[#1e2024] text-white"><UserRound size={22} /></span>
@@ -342,6 +344,9 @@ export function AccountPage() {
             </div>
             <Button variant="outline" onClick={() => void logout()}><LogOut size={15} /> Log out</Button>
           </div>
+
+          <CanvaPanel presetServiceId={presetService} />
+          <div className="grid gap-6 md:grid-cols-2"><OrdersPanel /><EnquiriesPanel /></div>
 
           <form onSubmit={saveProfile} className="space-y-4 rounded-[1.5rem] border border-[#ebe5de] bg-white p-6" noValidate>
             <h2 className="font-display text-lg font-semibold">Your details</h2>
@@ -363,8 +368,8 @@ export function AccountPage() {
           </form>
 
           <div className="flex flex-wrap gap-3">
-            <Link to="/templates" className="button-coral"><Sparkles size={15} /> Start designing</Link>
-            <Link to="/products" className="button-outline">Browse products</Link>
+            <Link to="/services" className="button-coral"><Sparkles size={15} /> Browse services</Link>
+            <Link to="/quote" className="button-outline">Request a quote</Link>
           </div>
         </div>
       </Container>

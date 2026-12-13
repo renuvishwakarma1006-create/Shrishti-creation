@@ -1,3 +1,5 @@
+> HISTORICAL: the built-in design and video editors described here were discontinued on 2026-12-14 (see WEBSITE_RESTRUCTURE_PLAN.md). Kept for reference only.
+
 # Editor feature status (honest)
 Legend: VERIFIED = exercised in a headless browser this session; BUILT = implemented, not specifically tested; PARTIAL; NOT STARTED.
 

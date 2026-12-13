@@ -31,6 +31,8 @@ export interface EnquiryRow {
   preview_url: string;
   channel: 'whatsapp';
   status: 'new';
+  /** Only present when LINK_ENQUIRIES_TO_USER is on (needs migration 003) and the caller is signed in. */
+  user_id?: string;
 }
 
 export interface Backend {
@@ -41,6 +43,8 @@ export interface Backend {
   insert(row: EnquiryRow): Promise<void>;
   /** Best-effort WhatsApp acknowledgement. Must never throw into the request; the result is only reported. */
   acknowledge?(row: EnquiryRow): Promise<'sent' | 'not-configured' | 'failed'>;
+  /** Optional: id of the signed-in customer from the Authorization header, or null. Absent when linking is switched off. */
+  userFromAuth?(authorization: string | null): Promise<string | null>;
 }
 
 export const DEFAULT_ALLOWED_ORIGINS = [
@@ -210,6 +214,10 @@ export function createHandler(backend: Backend, allowedOrigins: string[] = DEFAU
         project_id: linked ? parsed.projectId : null,
         share_token: linked ? parsed.token : null,
       };
+      if (backend.userFromAuth) {
+        const uid = await backend.userFromAuth(request.headers.get('authorization')).catch(() => null);
+        if (uid) row.user_id = uid;
+      }
       await backend.insert(row);
       // The enquiry is already stored; the acknowledgement can never make the request fail.
       let ack: 'sent' | 'not-configured' | 'failed' = 'not-configured';

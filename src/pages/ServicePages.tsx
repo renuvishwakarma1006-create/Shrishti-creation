@@ -162,7 +162,7 @@ export function QuotePage() {
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [quantity, setQuantity] = useState('');
-  const [link, setLink] = useState('');
+  const [link, setLink] = useState(() => (params.get('link') ?? '').startsWith('https://') ? params.get('link') ?? '' : '');
   const [notes, setNotes] = useState('');
   const [website, setWebsite] = useState('');
   const [error, setError] = useState('');

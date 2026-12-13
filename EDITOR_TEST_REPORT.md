@@ -1,3 +1,5 @@
+> HISTORICAL: the built-in design and video editors described here were discontinued on 2026-12-14 (see WEBSITE_RESTRUCTURE_PLAN.md). Kept for reference only.
+
 # Editor test report
 Environment: headless Chromium (Playwright) against the Vite dev server; Supabase calls mocked or unreachable from the sandbox.
 

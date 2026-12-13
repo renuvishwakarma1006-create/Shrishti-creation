@@ -1,4 +1,5 @@
 import { OverviewDashboard } from '@/components/adminOverview';
+import { AdminCanvaSection, AdminOrdersSection, AdminServicesSection } from '@/components/adminExtras';
 import { usePreviewSrc } from '@/lib/usePreviewSrc';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import {
@@ -14,7 +15,7 @@ import {
   LogOut,
   MessageCircle,
   Package,
-  PanelTop,
+  Sparkles,
   PenTool,
   Plus,
   RefreshCw,
@@ -50,14 +51,12 @@ import {
 import type {
   Category,
   DesignProject,
-  DesignTemplate,
   Enquiry,
   PortfolioItem,
   PrintOptionGroup,
   PrintOptionKind,
   Product,
   Status,
-  TemplateElement,
   WebsiteSettings,
 } from '@/lib/types';
 
@@ -265,7 +264,7 @@ function AdminGate({
         </div>
         <h1 className="mt-5 font-display text-3xl font-semibold tracking-[-0.03em]">Studio workspace</h1>
         <p className="mt-2 text-sm leading-6 text-[#777981]">
-          Sign in to manage the catalogue, templates, portfolio, enquiries and studio settings.
+          Sign in to manage services, orders, portfolio, enquiries and studio settings.
         </p>
 
         {configured ? (
@@ -304,22 +303,24 @@ function AdminGate({
 
 /* ------------------------------------------------------------------ dashboard */
 
-type SectionId = 'overview' | 'products' | 'categories' | 'templates' | 'portfolio' | 'enquiries' | 'designs' | 'settings';
+type SectionId = 'overview' | 'services' | 'orders' | 'canva' | 'products' | 'categories' | 'portfolio' | 'enquiries' | 'designs' | 'settings';
 
 const NAV_GROUPS: { title: string; ids: SectionId[] }[] = [
-  { title: 'Menu', ids: ['overview', 'enquiries', 'designs'] },
-  { title: 'Catalogue', ids: ['products', 'categories', 'templates', 'portfolio'] },
-  { title: 'General', ids: ['settings'] },
+  { title: 'Menu', ids: ['overview', 'enquiries', 'orders', 'designs'] },
+  { title: 'Website', ids: ['services', 'portfolio', 'products', 'categories'] },
+  { title: 'General', ids: ['canva', 'settings'] },
 ];
 
 const sections: { id: SectionId; label: string; icon: typeof LayoutDashboard }[] = [
   { id: 'overview', label: 'Overview', icon: LayoutDashboard },
-  { id: 'products', label: 'Products', icon: Package },
+  { id: 'products', label: 'Print products', icon: Package },
   { id: 'categories', label: 'Categories', icon: Layers },
-  { id: 'templates', label: 'Templates', icon: PanelTop },
+  { id: 'services', label: 'Services', icon: Sparkles },
+  { id: 'orders', label: 'Orders', icon: Package },
+  { id: 'canva', label: 'Canva', icon: PenTool },
   { id: 'portfolio', label: 'Portfolio', icon: ImagePlus },
   { id: 'enquiries', label: 'Enquiries', icon: MessageCircle },
-  { id: 'designs', label: 'Designs', icon: PenTool },
+  { id: 'designs', label: 'Design records', icon: ImagePlus },
   { id: 'settings', label: 'Settings', icon: Settings2 },
 ];
 
@@ -349,7 +350,6 @@ function AdminDashboard({ profile, onSignOut }: { profile: AdminProfile | null; 
   const navCounts: Partial<Record<SectionId, number>> = {
     products: counts.active,
     categories: counts.categories,
-    templates: counts.templates,
     portfolio: counts.portfolio,
     enquiries: counts.enquiries,
     designs: counts.designs,
@@ -441,7 +441,9 @@ function AdminDashboard({ profile, onSignOut }: { profile: AdminProfile | null; 
           {section === 'overview' ? <OverviewDashboard onOpen={setSection} /> : null}
           {section === 'products' ? <ProductsSection /> : null}
           {section === 'categories' ? <CategoriesSection /> : null}
-          {section === 'templates' ? <TemplatesSection /> : null}
+          {section === 'services' ? <AdminServicesSection /> : null}
+          {section === 'orders' ? <AdminOrdersSection /> : null}
+          {section === 'canva' ? <AdminCanvaSection /> : null}
           {section === 'portfolio' ? <PortfolioSection /> : null}
           {section === 'enquiries' ? <EnquiriesSection /> : null}
           {section === 'designs' ? <DesignsSection /> : null}
@@ -872,198 +874,6 @@ function CategoriesSection() {
   );
 }
 
-/* ------------------------------------------------------------------ templates */
-
-function TemplatesSection() {
-  const { database, saveTemplate, deleteTemplate, refresh } = useCatalog();
-  const [draft, setDraft] = useState<DesignTemplate | null>(null);
-
-  const blank = (): DesignTemplate => ({
-    id: `template-${randomId().slice(0, 6)}`,
-    name: '',
-    productId: database.products[0]?.id ?? '',
-    categoryId: database.products[0]?.categoryId ?? database.categories[0]?.id ?? '',
-    previewImage: '',
-    style: '',
-    canvasWidth: 600,
-    canvasHeight: 600,
-    printWidthMm: 210,
-    printHeightMm: 297,
-    bleedMm: 3,
-    fonts: database.settings.availableFonts,
-    backgroundColor: '#ffffff',
-    elements: [],
-    status: 'active',
-  });
-
-  return (
-    <>
-      <Panel
-        title="Templates"
-        subtitle="Master artwork customers can personalise. Their edits are stored as their own copy."
-        action={<Button variant="dark" onClick={() => setDraft(blank())}><Plus size={15} /> Add template</Button>}
-      >
-        <div className="divide-y divide-[#f0ece6]">
-          {database.templates.map((template) => (
-            <div key={template.id} className="flex flex-wrap items-center gap-4 py-3">
-              <div className="h-12 w-12 shrink-0 overflow-hidden rounded-lg bg-[#f5f1eb]">
-                {template.previewImage ? <img src={template.previewImage} alt="" className="h-full w-full object-cover" /> : null}
-              </div>
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-bold">{template.name}</p>
-                <p className="text-[11px] text-[#8a8b90]">
-                  {template.canvasWidth}×{template.canvasHeight}px · {template.elements.length} elements
-                </p>
-              </div>
-              <Toggle active={template.status === 'active'} />
-              <Button variant="ghost" onClick={() => void saveTemplate({ ...template, status: template.status === 'active' ? 'inactive' : 'active' })}>
-                {template.status === 'active' ? 'Deactivate' : 'Activate'}
-              </Button>
-              <Button variant="outline" onClick={() => setDraft(template)} className="!px-4 !py-2">Edit</Button>
-              <Button variant="ghost" onClick={() => void deleteTemplate(template.id)}><Trash2 size={15} /></Button>
-            </div>
-          ))}
-        </div>
-      </Panel>
-
-      {draft ? (
-        <TemplateEditor
-          initial={draft}
-          products={database.products}
-          categories={database.categories}
-          fonts={database.settings.availableFonts}
-          onClose={() => setDraft(null)}
-          onSave={async (template) => {
-            // Write straight to `public.templates` so a real Supabase error is thrown (never
-            // swallowed by the shared mutation wrapper) and the editor can display it. The modal
-            // closes — setDraft(null) — only after Supabase confirms the insert/update; a failure
-            // keeps the form open with the exact message.
-            await catalogService.saveTemplate(database, template);
-            await refresh();
-            setDraft(null);
-          }}
-        />
-      ) : null}
-    </>
-  );
-}
-
-function TemplateEditor({
-  initial,
-  products,
-  categories,
-  fonts,
-  onClose,
-  onSave,
-}: {
-  initial: DesignTemplate;
-  products: Product[];
-  categories: Category[];
-  fonts: string[];
-  onClose: () => void;
-  onSave: (template: DesignTemplate) => void | Promise<void>;
-}) {
-  const [draft, setDraft] = useState<DesignTemplate>(initial);
-  const [elementsText, setElementsText] = useState(() => JSON.stringify(initial.elements, null, 2));
-  const [error, setError] = useState('');
-  const [busy, setBusy] = useState(false);
-
-  const update = <K extends keyof DesignTemplate>(key: K, value: DesignTemplate[K]) => setDraft((current) => ({ ...current, [key]: value }));
-
-  const changeProduct = (productId: string) => {
-    const product = products.find((item) => item.id === productId);
-    setDraft((current) => ({ ...current, productId, categoryId: product?.categoryId ?? current.categoryId }));
-  };
-
-  const save = async () => {
-    if (!draft.name.trim()) {
-      setError('Give the template a name.');
-      return;
-    }
-    let elements: TemplateElement[];
-    try {
-      const parsed = JSON.parse(elementsText) as TemplateElement[];
-      if (!Array.isArray(parsed)) throw new Error('not an array');
-      elements = parsed;
-    } catch {
-      setError('The elements field must be a valid JSON array.');
-      return;
-    }
-    setError('');
-    setBusy(true);
-    try {
-      await onSave({ ...draft, name: draft.name.trim(), elements });
-    } catch (saveError) {
-      // Show the exact Supabase error (table + code + message) and keep the form open.
-      setError(saveError instanceof Error ? saveError.message : 'The template could not be saved.');
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  return (
-    <Modal open onClose={onClose} maxWidth="max-w-3xl">
-      <div className="p-6 sm:p-8">
-        <h2 className="font-display text-2xl font-semibold tracking-[-0.02em]">Template</h2>
-        <p className="mt-1 text-xs text-[#8a8b90]">Master artwork. Locked elements stay locked for the customer.</p>
-
-        <div className="mt-6 space-y-5">
-          <div className="grid gap-5 sm:grid-cols-2">
-            <Field label="Template name"><TextInput value={draft.name} onChange={(event) => update('name', event.target.value)} /></Field>
-            <Field label="Style label"><TextInput value={draft.style} onChange={(event) => update('style', event.target.value)} placeholder="e.g. Warm editorial invitation" /></Field>
-          </div>
-
-          <div className="grid gap-5 sm:grid-cols-2">
-            <Field label="Product">
-              <Select value={draft.productId} onChange={(event) => changeProduct(event.target.value)}>
-                {products.map((product) => <option key={product.id} value={product.id}>{product.name}</option>)}
-              </Select>
-            </Field>
-            <Field label="Category">
-              <Select value={draft.categoryId} onChange={(event) => update('categoryId', event.target.value)}>
-                {categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}
-              </Select>
-            </Field>
-          </div>
-
-          <ImageField label="Preview image" value={draft.previewImage} onChange={(value) => update('previewImage', value)} />
-
-          <div className="grid gap-5 sm:grid-cols-4">
-            <Field label="Canvas width (px)"><TextInput value={draft.canvasWidth} inputMode="numeric" onChange={(event) => update('canvasWidth', Number(event.target.value.replace(/[^\d]/g, '')))} /></Field>
-            <Field label="Canvas height (px)"><TextInput value={draft.canvasHeight} inputMode="numeric" onChange={(event) => update('canvasHeight', Number(event.target.value.replace(/[^\d]/g, '')))} /></Field>
-            <Field label="Print width (mm)"><TextInput value={draft.printWidthMm} inputMode="numeric" onChange={(event) => update('printWidthMm', Number(event.target.value.replace(/[^\d.]/g, '')))} /></Field>
-            <Field label="Print height (mm)"><TextInput value={draft.printHeightMm} inputMode="numeric" onChange={(event) => update('printHeightMm', Number(event.target.value.replace(/[^\d.]/g, '')))} /></Field>
-          </div>
-
-          <div className="grid gap-5 sm:grid-cols-3">
-            <Field label="Bleed (mm)"><TextInput value={draft.bleedMm} inputMode="numeric" onChange={(event) => update('bleedMm', Number(event.target.value.replace(/[^\d.]/g, '')))} /></Field>
-            <Field label="Background colour"><TextInput value={draft.backgroundColor} onChange={(event) => update('backgroundColor', event.target.value)} /></Field>
-            <Field label="Status">
-              <Select value={draft.status} onChange={(event) => update('status', event.target.value as Status)}>
-                <option value="active">Active</option>
-                <option value="inactive">Inactive</option>
-              </Select>
-            </Field>
-          </div>
-
-          <StringListField label="Available fonts" value={draft.fonts} onChange={(value) => update('fonts', value)} hint={`Site fonts: ${fonts.join(', ')}`} />
-
-          <Field label="Editable elements (JSON)" hint="Each element follows the TemplateElement shape — kind, left, top, editable, and so on.">
-            <TextArea rows={10} value={elementsText} onChange={(event) => setElementsText(event.target.value)} className="font-mono text-[11px]" />
-          </Field>
-
-          {error ? <StateMessage tone="error">{error}</StateMessage> : null}
-
-          <div className="flex flex-col gap-3 sm:flex-row sm:justify-end">
-            <Button variant="outline" onClick={onClose} className="justify-center">Cancel</Button>
-            <Button variant="dark" onClick={() => void save()} disabled={busy} className="justify-center"><Save size={15} /> {busy ? 'Saving…' : 'Save template'}</Button>
-          </div>
-        </div>
-      </div>
-    </Modal>
-  );
-}
-
 /* ------------------------------------------------------------------ portfolio */
 
 function PortfolioSection() {
@@ -1264,7 +1074,7 @@ function DesignsSection() {
         <p className="mt-4 text-sm text-[#8a8b90]">
           {error
             ? 'Saved designs could not be loaded — use Refresh to try again.'
-            : 'No saved designs yet. A design appears here as soon as a customer saves one from the editor.'}
+            : 'No saved designs yet. Designs saved by customers with the earlier design tool are kept here as read-only records.'}
         </p>
       ) : (
         <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -1403,7 +1213,7 @@ function SettingsSection() {
           <Field label="Instagram handle"><TextInput value={draft.instagramHandle} onChange={(event) => update('instagramHandle', event.target.value)} /></Field>
           <Field label="Instagram URL"><TextInput value={draft.instagramUrl} onChange={(event) => update('instagramUrl', event.target.value)} /></Field>
         </div>
-        <StringListField label="Available fonts" value={draft.availableFonts} onChange={(value) => update('availableFonts', value)} hint="Offered inside the design editor." />
+        <StringListField label="Available fonts" value={draft.availableFonts} onChange={(value) => update('availableFonts', value)} hint="Kept for older saved designs." />
 
         {notice ? <StateMessage tone="success">{notice}</StateMessage> : null}
         {error ? <StateMessage tone="error">{error}</StateMessage> : null}
