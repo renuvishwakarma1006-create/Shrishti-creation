@@ -181,7 +181,7 @@ function Slider({ label, value, min, max, step = 1, unit = '', onChange }: { lab
 }
 
 export default function VideoStudioPage() {
-  const { navigate } = useRouter();
+  const { navigate, query } = useRouter();
   const stageRef = useRef<HTMLDivElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const mediaRef = useRef(new Map<string, HTMLVideoElement | HTMLImageElement>());
@@ -196,7 +196,10 @@ export default function VideoStudioPage() {
   const redoRef = useRef<{ clips: Clip[]; overlays: Overlay[] }[]>([]);
   const lastPushRef = useRef(0);
 
-  const [aspect, setAspect] = useState<AspectId>('9:16');
+  const [aspect, setAspect] = useState<AspectId>(() => {
+    const wanted = query.get('format');
+    return wanted && wanted in ASPECTS ? (wanted as AspectId) : '9:16';
+  });
   const [clips, setClips] = useState<Clip[]>([]);
   const [overlays, setOverlays] = useState<Overlay[]>([]);
   const [bin, setBin] = useState<BinItem[]>([]);
@@ -769,6 +772,16 @@ export default function VideoStudioPage() {
     stop();
     setExporting(false);
   };
+
+  const startedRef = useRef(false);
+  useEffect(() => {
+    if (startedRef.current) return;
+    startedRef.current = true;
+    const wanted = query.get('template');
+    const template = wanted ? VIDEO_TEMPLATES.find((t) => t.id === wanted) : undefined;
+    if (template) applyTemplate(template, 'replace');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   /* ---------------------------------------------------------- keyboard */
 

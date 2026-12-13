@@ -1,4 +1,5 @@
-import { ArrowRight, ArrowUpRight, Camera, CheckCircle2, Frame, Megaphone, MessageCircle, Palette, PenTool, Play, Quote, Printer, Shirt, Sparkles } from 'lucide-react';
+import { StudioHub } from '@/components/StudioHub';
+import { ArrowRight, ArrowUpRight, Camera, CheckCircle2, Film, Frame, Megaphone, MessageCircle, Palette, PenTool, Play, Quote, Printer, Shirt, Sparkles } from 'lucide-react';
 import { Link, useRouter } from '@/lib/router';
 import { activeCategories, activeProducts, activeTemplates, featuredProducts, useCatalog } from '@/lib/store';
 import { faqs, howItWorks, whyChooseUs } from '@/data/site';
@@ -66,9 +67,12 @@ export default function HomePage() {
                 </div>
 
                 <div className="mt-8 flex flex-col gap-4 border-t border-[#d9d2c9] pt-8 sm:flex-row sm:flex-wrap sm:items-center sm:gap-6">
-                  <Button variant="dark" onClick={() => navigate(templates[0] ? `/editor/${templates[0].id}` : '/templates')}>
+                  <Button variant="dark" onClick={() => document.getElementById('create')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}>
                     <Sparkles size={16} /> Start Designing
                   </Button>
+                  <Link to="/video-studio" className="inline-flex items-center gap-2 rounded-full border border-[#1e2024]/15 bg-white px-5 py-3 text-sm font-bold text-[#1e2024] transition hover:border-[#e42b52] hover:text-[#e42b52]">
+                    <Film size={16} /> Make a video
+                  </Link>
                   <Link to="/products" className="group inline-flex items-center gap-2 text-sm font-bold text-[#1e2024] underline underline-offset-4">
                     Explore the catalogue <ArrowUpRight size={16} className="transition group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
                   </Link>
@@ -78,8 +82,8 @@ export default function HomePage() {
                 </div>
               </div>
 
-              <div className="relative mx-auto w-full max-w-[560px] animate-fade-up pb-24 [animation-delay:120ms] sm:pb-16 lg:max-w-none lg:pb-12 lg:pl-10">
-                <div className="relative ml-auto aspect-[0.8] w-[82%] overflow-hidden rounded-[2rem] bg-gradient-to-br from-[#e42b52] via-[#ff6a4d] to-[#ffaf70] sm:w-[76%]">
+              <div data-scene className="relative mx-auto w-full max-w-[560px] animate-fade-up pb-24 [animation-delay:120ms] sm:pb-16 lg:max-w-none lg:pb-12 lg:pl-10">
+                <div data-depth="10" className="relative ml-auto aspect-[0.8] w-[82%] overflow-hidden rounded-[2rem] bg-gradient-to-br from-[#e42b52] via-[#ff6a4d] to-[#ffaf70] sm:w-[76%]">
                   <img src={heroMain} alt="Wedding invitation suite designed by Shrishti Creation Point" className="absolute inset-x-[9%] top-[30%] w-[82%] rounded-2xl shadow-[0_24px_44px_rgba(30,32,36,0.35)]" />
                   <button
                     type="button"
@@ -91,7 +95,7 @@ export default function HomePage() {
                   </button>
                 </div>
 
-                <div className="absolute left-0 top-[26%] z-10 space-y-3">
+                <div data-depth="30" className="absolute left-0 top-[26%] z-10 space-y-3">
                   <div className="flex items-center gap-3 rounded-full bg-white py-2.5 pl-3 pr-6 text-sm shadow-[0_14px_34px_rgba(42,31,24,0.12)]">
                     <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#e42b52] text-white"><CheckCircle2 size={15} /></span>
                     Pick a template
@@ -102,7 +106,7 @@ export default function HomePage() {
                   </div>
                 </div>
 
-                <div className="absolute right-0 top-[2%] z-10 w-[40%] rounded-[1.5rem] border border-white/60 bg-white/55 p-4 backdrop-blur-md sm:p-5">
+                <div data-depth="38" className="absolute right-0 top-[2%] z-10 w-[40%] rounded-[1.5rem] border border-white/60 bg-white/55 p-4 backdrop-blur-md sm:p-5">
                   <p className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#62646b]">— Ready to edit</p>
                   <p className="mt-2 font-display text-4xl font-semibold tracking-[-0.04em] sm:text-5xl">{database.templates.length}</p>
                   <p className="mt-1 text-xs leading-5 text-[#4f5157] sm:text-sm">editable templates, free to customise</p>
@@ -110,6 +114,7 @@ export default function HomePage() {
 
                 <Link
                   to={featured[0] ? `/products/${featured[0].id}` : '/products'}
+                  data-depth="22"
                   className="absolute bottom-0 right-0 z-10 flex w-[88%] items-center gap-4 rounded-[1.5rem] border border-white/60 bg-white/60 p-3 backdrop-blur-md transition hover:bg-white/80 sm:w-[78%] sm:p-4"
                 >
                   {featured[0] ? <img src={featured[0].image} alt={featured[0].name} className="h-20 w-20 shrink-0 rounded-2xl object-cover sm:h-24 sm:w-24" /> : null}
@@ -124,6 +129,8 @@ export default function HomePage() {
           </div>
         </Container>
       </Section>
+
+      <StudioHub />
 
       <section className="overflow-hidden border-y border-[#ebe5de] bg-[#f5f1eb] py-5" aria-label="What we print">
         <div className="marquee gap-10 text-sm font-semibold text-[#3c3e43]">

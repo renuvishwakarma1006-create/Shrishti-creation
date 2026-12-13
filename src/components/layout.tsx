@@ -1,4 +1,5 @@
 import { useAuth } from '@/lib/auth';
+import { useDepthMotion } from '@/components/Motion3D';
 import { useEffect, useState, type ReactNode } from 'react';
 import { ArrowUpRight, Film, Home, Images, Info, Instagram, Layers, Mail, MapPin, Menu, MessageCircle, PenTool, Phone, Sparkles, UserRound, X } from 'lucide-react';
 import { Link, useRouter } from '@/lib/router';
@@ -239,9 +240,10 @@ function WhatsAppFab({ settings }: { settings: WebsiteSettings }) {
 export function Layout({ children }: { children: ReactNode }) {
   const { database } = useCatalog();
   const settings = database.settings;
+  useDepthMotion();
 
   return (
-    <div className="min-h-screen overflow-x-hidden bg-[#fbfaf8] text-[#1e2024]">
+    <div className="site-3d min-h-screen overflow-x-hidden bg-[#fbfaf8] text-[#1e2024]">
       <div className="bg-[#1e2024] px-6 py-2.5 text-center text-[11px] font-semibold tracking-wide text-white sm:text-xs">
         <span className="text-[#ffac70]">Open for creative briefs</span>
         <span className="mx-2 text-white/30">•</span>

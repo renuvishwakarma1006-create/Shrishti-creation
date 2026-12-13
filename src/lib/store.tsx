@@ -8,6 +8,7 @@ import {
   useState,
   type ReactNode,
 } from 'react';
+import { blankTemplateById } from '@/data/blankTemplates';
 import { catalogService } from '@/lib/catalogService';
 import type { EnquiryAck, ProjectFields, SaveDesignInput, SaveDesignResult } from '@/lib/catalogService';
 import type {
@@ -223,7 +224,7 @@ export function findCategory(database: Database, categoryId: string): Category |
 }
 
 export function findTemplate(database: Database, templateId: string): DesignTemplate | undefined {
-  return database.templates.find((template) => template.id === templateId);
+  return database.templates.find((template) => template.id === templateId) ?? blankTemplateById(templateId);
 }
 
 export function templatesForProduct(database: Database, productId: string): DesignTemplate[] {

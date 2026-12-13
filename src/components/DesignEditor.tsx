@@ -483,9 +483,12 @@ export default function DesignEditor({ template, product, onClose, onContinue }:
     const canvas = canvasRef.current;
     if (!canvas) return;
     const look = { heading: { label: 'Add a heading', size: 56, weight: '800' }, subheading: { label: 'Your text here', size: 32, weight: '600' }, body: { label: 'Add a little body text', size: 20, weight: 'normal' } }[preset];
-    const text = new FabricText(look.label, {
-      left: template.canvasWidth / 2 - 120,
-      top: template.canvasHeight / 2 - 20,
+    const boxWidth = Math.round(template.canvasWidth * 0.8);
+    const text = new Textbox(look.label, {
+      width: boxWidth,
+      textAlign: 'center',
+      left: (template.canvasWidth - boxWidth) / 2,
+      top: template.canvasHeight / 2 - 30,
       fontFamily: fonts[0],
       fontSize: look.size,
       fontWeight: look.weight,

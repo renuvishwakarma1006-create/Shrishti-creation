@@ -185,3 +185,12 @@ img, video, canvas { max-width: 100%; }
 
 .design-style-card { display: block; width: 100%; border: 1px solid rgba(30,32,36,.1); border-radius: 12px; background: #faf8f5; padding: 12px 14px; text-align: left; font-size: 15px; transition: .2s ease; }
 .design-style-card:hover { border-color: #e42b52; transform: translateY(-1px); box-shadow: 0 8px 18px rgba(30,32,36,.08); }
+
+/* Exceptional but readable headline depth: layered shadows only, no extra layout or motion. */
+.site-3d h1, .site-3d h2 { text-shadow: 0 1px 0 rgba(30,32,36,.10), 0 2px 0 rgba(30,32,36,.08), 0 3px 0 rgba(30,32,36,.06), 0 10px 18px rgba(30,32,36,.14); }
+.site-3d h1 .text-\[\#e42b52\], .site-3d h1 em, .site-3d h2 em { text-shadow: 0 1px 0 #c3203f, 0 2px 0 #aa1c38, 0 3px 0 #921830, 0 12px 20px rgba(228,43,82,.38); }
+.site-3d .bg-\[\#1e2024\] h2, .site-3d .bg-\[\#1e2024\] h1 { text-shadow: 0 1px 0 rgba(255,175,112,.25), 0 2px 0 rgba(255,175,112,.16), 0 12px 24px rgba(0,0,0,.45); }
+.site-3d .bg-\[\#1e2024\] h2 em { text-shadow: 0 1px 0 #c97d3e, 0 2px 0 #a8642f, 0 3px 0 #8c5226, 0 12px 22px rgba(0,0,0,.5); }
+[data-depth] { transition: translate .25s ease-out; will-change: translate; }
+[data-tilt], .card-3d { transition: transform .22s ease-out, box-shadow .35s ease, border-color .2s ease, background-color .2s ease; transform-style: preserve-3d; }
+@media (prefers-reduced-motion: reduce), (hover: none) { .site-3d h1, .site-3d h2 { text-shadow: 0 2px 0 rgba(30,32,36,.08); } [data-depth] { translate: none !important; } }

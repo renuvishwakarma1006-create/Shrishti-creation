@@ -59,3 +59,8 @@ Redesigned to the owner's reference: dark glass layout, media bin with thumbnail
 - Homepage: removed the "How printing works" section (both illustrative photos). The photo files and credits data remain unused in the repo.
 - Design studio: Border, Badge, Ribbon, Divider and Speech shapes, rotate slider, keyboard shortcuts panel.
 - Video studio: entrance transitions (fade, slide, zoom, wipe), per-clip volume, quick captions (one per line), Instagram 4:5 format.
+
+### Landing page "Create" hub + depth motion (dev branch)
+- Landing page now has a Create hub right under the hero: tabs for Design studio (8 blank canvases: invitation, poster A4, flyer A5, visiting card, banner, Instagram post, story, YouTube thumbnail; plus templates) and Video studio (4 formats, 8 template shortcuts, 19 templates in total). Blank canvases are generated in code (`src/data/blankTemplates.ts`); a saved blank design records the blank id as its template. NOT yet tested against the live save function: do that before go-live.
+- Depth motion: cards tilt toward the pointer and hero layers drift with it (one delegated listener, off for touch and reduced-motion). Headlines have layered-shadow depth only, with no extra layout cost.
+- Hero buttons: Start Designing scrolls to the hub; Make a video opens the video studio.
