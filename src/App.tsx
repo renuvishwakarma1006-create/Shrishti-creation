@@ -1,6 +1,6 @@
 import { Suspense, lazy } from 'react';
 import { CatalogProvider, findCategory, findProduct, findTemplate, useCatalog } from '@/lib/store';
-import { PUBLISH_LOCAL_SEO, SITE_URL, useSeo, type SeoInput } from '@/lib/seo';
+import { BUSINESS_ADDRESS, PUBLISH_LOCAL_SEO, SITE_URL, useSeo, type SeoInput } from '@/lib/seo';
 import { RouterProvider, useRouter } from '@/lib/router';
 import { Layout } from '@/components/layout';
 import { Container, Spinner } from '@/components/ui';
@@ -101,8 +101,8 @@ const STATIC_SEO: Record<string, { title: string; description: string }> = {
   categories: { title: 'Product Categories', description: 'Explore every design and printing category: invitations, business stationery, marketing material, packaging, books and custom work.' },
   templates: { title: 'Design Templates', description: 'Pick a ready-made template and customise names, dates, text, logo and photos in our online design editor.' },
   portfolio: { title: 'Portfolio', description: 'Selected design and printing projects by Shrishti Creation Point.' },
-  about: { title: 'About the Studio', description: 'Shrishti Creation Point is a graphic design and printing studio run by Manoj Vishwakarma.' },
-  contact: { title: 'Contact', description: 'Call, WhatsApp or visit Shrishti Creation Point for design and printing enquiries.' },
+  about: { title: 'About the Studio', description: 'Shrishti Creation Point is a graphic design and printing studio run by Manoj Vishwakarma in Shri Nagar Colony, Shujalpur Mandi, Madhya Pradesh 465333.' },
+  contact: { title: 'Contact', description: 'Call, WhatsApp or visit Shrishti Creation Point, Shri Nagar Colony, Shujalpur Mandi, Madhya Pradesh 465333, for design and printing enquiries.' },
   faq: { title: 'Frequently Asked Questions', description: 'Answers about designing online, proofs, printing, quotations and delivery.' },
   privacy: { title: 'Privacy Policy', description: 'How Shrishti Creation Point handles the information you share through this website.' },
   terms: { title: 'Terms & Conditions', description: 'Terms for using the Shrishti Creation Point website and ordering design and printing work.' },
@@ -110,7 +110,7 @@ const STATIC_SEO: Record<string, { title: string; description: string }> = {
 
 const HOME_SEO: SeoInput = {
   title: 'Graphic Design & Printing Studio',
-  description: 'Create, customise and print: wedding invitations, visiting cards, posters, banners, brochures and packaging from Shrishti Creation Point.',
+  description: 'Graphic design and printing studio in Shujalpur Mandi, Madhya Pradesh: wedding invitations, visiting cards, posters, banners, brochures and packaging.',
   path: '/',
 };
 
@@ -134,7 +134,8 @@ function RouteSeo() {
             telephone: settings.phone,
             email: settings.email,
             image: `${SITE_URL}/logo.png`,
-            address: { '@type': 'PostalAddress', streetAddress: settings.addressLine1, addressLocality: settings.addressLine2, addressCountry: 'IN' },
+            address: { '@type': 'PostalAddress', ...BUSINESS_ADDRESS },
+            openingHours: 'Mo-Sa 10:00-19:00',
             sameAs: settings.instagramUrl ? [settings.instagramUrl] : [],
           }
         : {

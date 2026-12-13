@@ -8,10 +8,19 @@ import { useEffect } from 'react';
 
 export const SITE_URL: string = (import.meta.env.VITE_SITE_URL as string | undefined)?.replace(/\/+$/, '') || 'https://shrishti-creation.vercel.app';
 /**
- * LOCAL SEO SWITCH. While false, no search metadata (descriptions, structured data) mentions the town,
- * address or phone. Set to true only after the owner confirms the correct business location.
+ * LOCAL SEO SWITCH. When false, no search metadata (descriptions, structured data) mentions the town,
+ * address or phone. Turned on after the owner confirmed the address below (2026-12-13).
  */
-export const PUBLISH_LOCAL_SEO = false;
+export const PUBLISH_LOCAL_SEO = true;
+
+/** Owner-confirmed business address, used for structured data and local descriptions. */
+export const BUSINESS_ADDRESS = {
+  streetAddress: 'Shri Nagar Colony',
+  addressLocality: 'Shujalpur Mandi',
+  addressRegion: 'Madhya Pradesh',
+  postalCode: '465333',
+  addressCountry: 'IN',
+} as const;
 const SITE_NAME = 'Shrishti Creation Point';
 const DEFAULT_IMAGE = '/logo.png';
 

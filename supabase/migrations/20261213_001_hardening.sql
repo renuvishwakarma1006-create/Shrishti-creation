@@ -18,7 +18,7 @@ insert into public.website_settings
   (id, studio_name, tagline, whatsapp_number, phone, email, address_line1, address_line2, opening_hours, instagram_handle, instagram_url)
 values
   ('default', 'Shrishti Creation Point', 'Your Ideas. Your Designs. Our Creativity.', '918435307499', '8435307499',
-   'ShrishtiCreation99@gmail.com', 'Shri Nagar Colony', 'Shujalpur mandi, Madhya Pradesh',
+   'ShrishtiCreation99@gmail.com', 'Shri Nagar Colony', 'Shujalpur mandi, Madhya Pradesh 465333',
    'Monday to Saturday, 10:00 am - 7:00 pm', '@shrishti_creation_sjp', 'https://www.instagram.com/shrishti_creation_sjp')
 on conflict (id) do nothing;
 

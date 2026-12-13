@@ -13,7 +13,7 @@ export const defaultSettings: WebsiteSettings = {
   phone: '8435307499',
   email: 'ShrishtiCreation99@gmail.com',
   addressLine1: 'Shri Nagar Colony',
-  addressLine2: 'Shujalpur mandi, Madhya Pradesh',
+  addressLine2: 'Shujalpur mandi, Madhya Pradesh 465333',
   openingHours: 'Monday to Saturday, 10:00 am — 7:00 pm',
   instagramHandle: '@shrishti_creation_sjp',
   instagramUrl: 'https://www.instagram.com/shrishti_creation_sjp',

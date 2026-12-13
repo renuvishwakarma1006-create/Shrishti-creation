@@ -19,7 +19,7 @@ Last updated: 2026-12-13 · Work branch: `claude/nifty-newton-ven6wg` (= `founda
 | 7 | Frontend uses `submit-enquiry`, falls back to direct insert only if the function is unreachable; refusals (400/429/403) are shown, never bypassed; hidden honeypot field | ✅ tested with mocked Supabase (25/25) · ⏳ real function not yet exercised against live |
 | 8 | Migration 002 (enquiry insert policy becomes studio-only) + rollback | ✅ tested on scratch Postgres · ⏳ **not applied**; apply ONLY after #6 deployed AND #7 live |
 | 9 | Catalogue: `?q=` shareable search, multi-word search incl. category name, "Show more" paging (24), visible breadcrumbs + BreadcrumbList JSON-LD | ✅ browser-tested (sample mode, 182 products) |
-| 10 | Local SEO gate `PUBLISH_LOCAL_SEO=false`: no town/address/phone in titles, descriptions or JSON-LD until the owner confirms location | ✅ browser-verified on 5 pages |
+| 10 | Local SEO: owner confirmed address (Shri Nagar Colony, Shujalpur Mandi, Madhya Pradesh 465333) → `PUBLISH_LOCAL_SEO=true`; LocalBusiness JSON-LD with that address, local home/about/contact descriptions; PIN added to default settings + migration 001 seed | ✅ browser-verified (10 pages unique; JSON-LD present) · ⏳ not live |
 
 ## Verified environments
 - Vercel project `shrishti-creation` (prj_CwAg3tNuOGOf5tFwZdMVxXoOflEZ): production = `f21524b`; preview of this branch is READY (deployment protection requires Vercel login to open previews).
