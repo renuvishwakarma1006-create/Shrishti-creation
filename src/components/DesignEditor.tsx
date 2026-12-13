@@ -38,6 +38,8 @@ import {
   Frame,
   Settings2,
   Shapes,
+  LayoutTemplate,
+  Sparkles,
   Type,
   ImagePlus,
   Italic,
@@ -71,6 +73,10 @@ import {
   Textbox,
   type FabricObject,
 } from 'fabric';
+import { GRAPHICS, graphicDataUrl } from '@/data/graphics';
+import { DESIGN_LIBRARY, LIBRARY_CATEGORIES, type LibraryCategory } from '@/data/designLibrary';
+import { TemplateThumb } from '@/components/TemplateThumb';
+import { useRouter } from '@/lib/router';
 import { createShareToken, randomId, useCatalog } from '@/lib/store';
 import type { DesignProject, DesignTemplate, Product, TemplateElement, TemplateElementKind } from '@/lib/types';
 
@@ -133,6 +139,15 @@ function slugify(value: string): string {
 
 /** Renders one template element to a Fabric object. Remote image sources become placeholder frames. */
 async function elementToObject(element: TemplateElement): Promise<FabricObject | null> {
+  const obj = await elementToObjectBase(element);
+  if (obj) {
+    if (element.opacity !== undefined) obj.set({ opacity: element.opacity });
+    if (element.angle) obj.set({ angle: element.angle });
+  }
+  return obj;
+}
+
+async function elementToObjectBase(element: TemplateElement): Promise<FabricObject | null> {
   const data: EditorObjectData = {
     id: element.id,
     label: element.label,
@@ -163,6 +178,17 @@ async function elementToObject(element: TemplateElement): Promise<FabricObject |
     return new FabricText(element.text ?? '', shared);
   }
 
+  if (element.graphic) {
+    try {
+      const image = await FabricImage.fromURL(graphicDataUrl(element.graphic, element.fill ?? '#1e2024'));
+      image.set({ left: element.left, top: element.top, originX: 'left', originY: 'top', data: { ...data, graphic: element.graphic } as never });
+      image.scaleToWidth(element.width ?? 100);
+      return image;
+    } catch {
+      return null;
+    }
+  }
+
   if (element.kind === 'shape') {
     if (element.radius) {
       return new FabricCircle({
@@ -177,14 +203,18 @@ async function elementToObject(element: TemplateElement): Promise<FabricObject |
         data,
       });
     }
+    const rectWidth = element.width ?? 10;
+    const rectHeight = element.height ?? 10;
     return new Rect({
       left: element.left,
       top: element.top,
-      width: element.width ?? 10,
-      height: element.height ?? 10,
+      width: rectWidth,
+      height: rectHeight,
       rx: element.rx ?? 0,
       ry: element.rx ?? 0,
-      fill: element.fill ?? '#1e2024',
+      fill: element.fillTo
+        ? new Gradient({ type: 'linear', gradientUnits: 'pixels', coords: { x1: 0, y1: 0, x2: rectWidth, y2: rectHeight }, colorStops: [{ offset: 0, color: element.fill ?? '#fff' }, { offset: 1, color: element.fillTo }] })
+        : element.fill ?? '#1e2024',
       stroke: element.stroke,
       strokeWidth: element.strokeWidth ?? 0,
       originX: 'left',
@@ -261,7 +291,9 @@ export default function DesignEditor({ template, product, onClose, onContinue }:
   const [selection, setSelection] = useState<string>(''); // read-only mirror of the selected element
   const [, setTick] = useState(0); // re-renders the layers list after canvas changes
   const [showKeys, setShowKeys] = useState(false);
-  const [leftTab, setLeftTab] = useState<'elements' | 'text' | 'uploads' | 'layers' | 'page'>('elements');
+  const [leftTab, setLeftTab] = useState<'templates' | 'elements' | 'graphics' | 'text' | 'uploads' | 'layers' | 'page'>('elements');
+  const [libCategory, setLibCategory] = useState<LibraryCategory | 'All'>('All');
+  const { navigate } = useRouter();
   const [saving, setSaving] = useState(false);
   const savingRef = useRef(false); // guards against duplicate submissions from repeated clicks
 
@@ -472,6 +504,14 @@ export default function DesignEditor({ template, product, onClose, onContinue }:
   const updateActive = (property: string, value: unknown) => {
     const canvas = canvasRef.current;
     if (!canvas || !active || !isEditable(active)) return;
+    const graphicId = (active as unknown as { data?: { graphic?: string } }).data?.graphic;
+    if (property === 'fill' && graphicId && typeof value === 'string' && active instanceof FabricImage) {
+      void active.setSrc(graphicDataUrl(graphicId, value)).then(() => {
+        canvas.requestRenderAll();
+        recordHistory();
+      });
+      return;
+    }
     active.set(property as keyof FabricObject, value as never);
     active.setCoords();
     canvas.requestRenderAll();
@@ -725,6 +765,41 @@ export default function DesignEditor({ template, product, onClose, onContinue }:
     recordHistory();
   };
 
+  const addGraphic = async (id: string) => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const size = Math.round(Math.min(template.canvasWidth, template.canvasHeight) * 0.38);
+    const image = await FabricImage.fromURL(graphicDataUrl(id, '#e42b52'));
+    image.set({ left: (template.canvasWidth - size) / 2, top: (template.canvasHeight - size) / 2, originX: 'left', originY: 'top', data: { id: `custom-${randomId()}`, label: 'Graphic', kind: 'shape', editable: true, graphic: id } as never });
+    image.scaleToWidth(size);
+    canvas.add(image);
+    canvas.setActiveObject(image);
+    canvas.requestRenderAll();
+    recordHistory();
+  };
+
+  const applyLibraryTemplate = async (target: DesignTemplate) => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    if (target.canvasWidth !== template.canvasWidth || target.canvasHeight !== template.canvasHeight) {
+      navigate(`/editor/${target.id}`);
+      return;
+    }
+    const objects = await Promise.all(target.elements.map((element) => elementToObject(element)));
+    canvas.discardActiveObject();
+    canvas.getObjects().slice().forEach((object) => canvas.remove(object));
+    canvas.backgroundColor = target.backgroundColor;
+    objects.filter((o): o is FabricObject => Boolean(o)).forEach((object) => {
+      if (!isEditable(object)) {
+        object.selectable = false;
+        object.evented = false;
+      }
+      canvas.add(object);
+    });
+    canvas.requestRenderAll();
+    recordHistory();
+  };
+
   const setPageColour = (colour: string) => {
     const canvas = canvasRef.current;
     if (!canvas) return;
@@ -968,11 +1043,22 @@ export default function DesignEditor({ template, product, onClose, onContinue }:
         {/* -------------------------------------------------- tools */}
         <aside className="editor-tools" data-testid="design-tools">
           <nav className="design-rail" aria-label="Design tools">
-            {([['elements', 'Elements', Shapes], ['text', 'Text', Type], ['uploads', 'Uploads', ImagePlus], ['layers', 'Layers', Layers3], ['page', 'Page', Settings2]] as const).map(([id, label, Icon]) => (
+            {([['templates', 'Designs', LayoutTemplate], ['elements', 'Shapes', Shapes], ['graphics', 'Graphics', Sparkles], ['text', 'Text', Type], ['uploads', 'Uploads', ImagePlus], ['layers', 'Layers', Layers3], ['page', 'Page', Settings2]] as const).map(([id, label, Icon]) => (
               <button key={id} type="button" onClick={() => setLeftTab(id)} className={`design-rail-button ${leftTab === id ? 'is-active' : ''}`} aria-pressed={leftTab === id}><Icon size={18} /><span>{label}</span></button>
             ))}
           </nav>
           <div className="design-panel">
+          {leftTab === 'templates' ? (<><div className="editor-panel-heading"><span>Ready-made designs</span></div>
+            <div className="mb-2 flex flex-wrap gap-1">{(['All', ...LIBRARY_CATEGORIES] as const).map((c) => <button key={c} type="button" onClick={() => setLibCategory(c)} className={`rounded-full px-2.5 py-1 text-[10px] font-bold ${libCategory === c ? 'bg-[#e42b52] text-white' : 'bg-[#1e2024]/5 text-[#1e2024]/70'}`}>{c}</button>)}</div>
+            <div className="grid grid-cols-2 gap-2" data-testid="design-library">{DESIGN_LIBRARY.filter((t) => libCategory === 'All' || t.category === libCategory).map((t) => (
+              <button key={t.id} type="button" onClick={() => void applyLibraryTemplate(t)} className="flex min-w-0 shrink-0 flex-col items-center gap-1 overflow-hidden rounded-lg border border-[#1e2024]/10 bg-white p-1.5 text-center transition hover:border-[#e42b52] hover:shadow-md" title={`${t.name} (${t.canvasWidth}×${t.canvasHeight})`}>
+                <TemplateThumb template={t} width={80} /><span className="w-full truncate text-[10px] font-semibold text-[#1e2024]/75">{t.name}</span>
+              </button>))}</div>
+            <p className="mt-3 text-[10px] leading-4 text-[#1e2024]/45">Same size as your page: replaces it here (Undo brings it back). Other size: opens in a new canvas. Everything is editable — nothing to upload.</p></>) : null}
+          {leftTab === 'graphics' ? (<><div className="editor-panel-heading"><span>Graphics</span></div>
+            <div className="grid grid-cols-4 gap-1.5" data-testid="graphics-grid">{GRAPHICS.map((g) => (
+              <button key={g.id} type="button" onClick={() => void addGraphic(g.id)} title={g.label} aria-label={`Add ${g.label}`} className="flex aspect-square shrink-0 items-center justify-center rounded-lg border border-[#1e2024]/10 bg-white p-1.5 transition hover:border-[#e42b52]"><img src={graphicDataUrl(g.id, '#e42b52')} alt="" className="h-full w-full" /></button>))}</div>
+            <p className="mt-3 text-[10px] leading-4 text-[#1e2024]/45">Click to add, then recolour from the properties panel.</p></>) : null}
           {leftTab === 'elements' ? (<><div className="editor-panel-heading"><span>Shapes</span></div><div className="editor-tool-grid">
             <button type="button" onClick={() => addShape('circle')} className="editor-tool-button"><span className="editor-tool-icon"><Circle size={17} /></span><span>Circle</span></button>
             <button type="button" onClick={() => addShape('square')} className="editor-tool-button"><span className="editor-tool-icon"><Square size={17} /></span><span>Square</span></button>
