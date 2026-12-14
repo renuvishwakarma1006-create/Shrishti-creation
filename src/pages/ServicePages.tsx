@@ -1,39 +1,15 @@
 import { useMemo, useRef, useState, type FormEvent } from 'react';
-import { ArrowRight, ArrowUpRight, Check, MessageCircle, Sparkles } from 'lucide-react';
+import { ArrowUpRight, Check, MessageCircle, Sparkles } from 'lucide-react';
 import { Link, useRouter } from '@/lib/router';
 import { randomId, useCatalog } from '@/lib/store';
 import { formatPrice, useServices } from '@/lib/services';
-import { useAuth } from '@/lib/auth';
-import { AccountWall } from '@/components/AccountWall';
 import { whatsappLink } from '@/lib/whatsapp';
-import { CanvaCallError, quickDesign } from '@/lib/canva';
 import { ReviewsPanel } from '@/components/Reviews';
 import type { Service, ServiceCategory } from '@/data/services';
 import type { Enquiry } from '@/lib/types';
-import { Button, Badge, Breadcrumbs, Container, EmptyState, Eyebrow, Field, LinkButton, Section, Select, StateMessage, TextArea, TextInput } from '@/components/ui';
+import { Badge, Breadcrumbs, Container, EmptyState, Eyebrow, Field, LinkButton, Section, Select, StateMessage, TextArea, TextInput } from '@/components/ui';
 
 /** Public service catalogue: categories, category pages, service detail, and the quote / order request form. */
-
-/** One click: opens a new Canva design sized for this service (asks to connect Canva once, then returns straight to the editor). */
-export function DesignInCanvaButton({ service, label, title }: { service: Service; label?: string; title?: string }) {
-  const { user } = useAuth();
-  const { navigate } = useRouter();
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
-  if (!service.canva) return null;
-  const go = async () => {
-    if (!user) { navigate(`/signup?next=${encodeURIComponent(window.location.pathname + window.location.search)}`); return; }
-    setBusy(true); setError('');
-    try { await quickDesign({ serviceId: service.id, title: title ?? service.title, spec: service.canva! }); }
-    catch (e) { setError(e instanceof CanvaCallError ? e.message : 'Something went wrong. Please try again.'); setBusy(false); }
-  };
-  return (
-    <div className="sm:contents">
-      <Button variant="dark" onClick={() => void go()} disabled={busy} className="justify-center" data-testid="design-in-canva">{busy ? 'Opening Canva…' : (label ?? 'Design it in Canva')} <ArrowRight size={15} /></Button>
-      {error ? <p className="w-full text-xs font-bold text-[#c0392b]" role="alert">{error}</p> : null}
-    </div>
-  );
-}
 
 function ServiceTile({ service, category }: { service: Service; category?: ServiceCategory }) {
   const accent = category?.accent ?? '#1e2024';
@@ -156,15 +132,8 @@ export function ServiceDetailPage({ categoryId, serviceId }: { categoryId: strin
               <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
                 <LinkButton variant="coral" href={`/quote?service=${service.id}&intent=order`} className="justify-center"><Sparkles size={15} /> Order this service</LinkButton>
                 <LinkButton variant="outline" href={`/quote?service=${service.id}`} className="justify-center">Send an enquiry</LinkButton>
-                <DesignInCanvaButton service={service} />
                 <LinkButton variant="outline" href={whatsappLink(database.settings, `Hello ${database.settings.studioName}, I am interested in: ${service.title}`)} external className="justify-center"><MessageCircle size={15} /> WhatsApp</LinkButton>
               </div>
-              {service.canva ? (
-                <div className="mt-6 rounded-2xl border border-[#ebe5de] p-5 text-sm leading-6 text-[#686a70]">
-                  <p className="detail-label">Prefer to design it yourself?</p>
-                  <p className="mt-2">Tap the button: your first time you approve Canva once, and a new design sized for this service opens straight away. Finish it there, then send us the link for printing or polishing. Editing happens in Canva, not on this website.</p>
-                </div>
-              ) : null}
             </div>
           </div>
           <div className="mt-12"><ReviewsPanel target="service" targetId={service.id} label={service.title} /></div>
@@ -184,7 +153,6 @@ export function ServiceDetailPage({ categoryId, serviceId }: { categoryId: strin
 export function QuotePage() {
   const { categories, services } = useServices();
   const { database, submitEnquiry } = useCatalog();
-  const account = useAuth();
   const { query: params } = useRouter();
   const productParam = params.get('product');
   const isOrder = params.get('intent') === 'order';
@@ -203,8 +171,8 @@ export function QuotePage() {
   const service = services.find((s) => s.id === serviceId);
   const product = productParam ? database.products.find((p) => p.id === productParam) : undefined;
   const subject = product?.name ?? service?.title ?? 'Custom design';
-  const shownName = name || account.displayName;
-  const shownPhone = phone || account.phone;
+  const shownName = name;
+  const shownPhone = phone;
 
   const onSubmit = async (event: FormEvent) => {
     event.preventDefault();
@@ -224,9 +192,6 @@ export function QuotePage() {
     finally { busyRef.current = false; setBusy(false); }
   };
 
-  if (account.available && account.ready && !account.user) {
-    return <AccountWall reason={isOrder ? 'To place an order, please sign up first.' : 'To request a quote, please sign up first.'} next={`/quote${window.location.search}`} />;
-  }
   if (done) {
     return (
       <Container className="py-20 text-center">

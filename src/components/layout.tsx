@@ -1,10 +1,8 @@
-import { useAuth } from '@/lib/auth';
 import { useLang } from '@/lib/i18n';
 import { LANGUAGES, type Lang } from '@/data/translations';
-import { ReviewNudge } from '@/components/Reviews';
 import { useDepthMotion } from '@/components/Motion3D';
 import { useEffect, useState, type ReactNode } from 'react';
-import { ArrowUpRight, Briefcase, Globe, Home, Images, Info, Instagram, Layers, Mail, MapPin, Menu, MessageCircle, Phone, Sparkles, UserRound, X } from 'lucide-react';
+import { ArrowUpRight, Briefcase, Globe, Home, Images, Info, Instagram, Layers, Mail, MapPin, Menu, MessageCircle, Phone, Sparkles, X } from 'lucide-react';
 import { Link, useRouter } from '@/lib/router';
 import { useCatalog } from '@/lib/store';
 import { navigation } from '@/data/site';
@@ -19,7 +17,6 @@ const navIcons: Record<string, typeof Home> = {
   '/services': Layers,
   '/business': Briefcase,
   '/pricing': Sparkles,
-  '/account': UserRound,
   '/portfolio': Images,
   '/about': Info,
   '/contact': Phone,
@@ -41,7 +38,6 @@ export function LanguageSwitcher({ className = '' }: { className?: string }) {
 function Header() {
   const { t } = useLang();
   const { database } = useCatalog();
-  const auth = useAuth();
   const settings = database.settings;
   const [open, setOpen] = useState(false);
   const { path } = useRouter();
@@ -85,16 +81,6 @@ function Header() {
           >
             <MessageCircle size={19} />
           </a>
-          {auth.available ? (
-            auth.user ? (
-              <Link to="/account" className="flex items-center gap-2 rounded-full border border-[#e4ddd4] bg-white py-1.5 pl-1.5 pr-4 text-xs font-bold text-[#1e2024] transition hover:border-[#e42b52]">
-                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#1e2024] text-white"><UserRound size={15} /></span>
-                {auth.displayName.split(' ')[0] || 'Account'}
-              </Link>
-            ) : (
-              <Link to="/login" className="text-xs font-bold text-[#1e2024] transition hover:text-[#e42b52]">{t('cta.login')}</Link>
-            )
-          ) : null}
           <Link to="/admin" className="hidden rounded-full border border-[#e4ddd4] px-3 py-1.5 text-[11px] font-bold text-[#5d616a] transition hover:border-[#e42b52] hover:text-[#e42b52] xl:inline-block" data-testid="owner-login-link">Owner login</Link>
         </div>
 
@@ -139,16 +125,6 @@ function Header() {
             <a href={whatsappLink(settings, 'Hello Shrishti Creation Point, I would like to start a design project.')} target="_blank" rel="noreferrer" className="button-dark justify-center">
               <MessageCircle size={15} /> Chat on WhatsApp
             </a>
-            {auth.available ? (
-              auth.user ? (
-                <Link to="/account" className="button-outline justify-center"><UserRound size={15} /> My account</Link>
-              ) : (
-                <div className="grid grid-cols-2 gap-3">
-                  <Link to="/login" className="button-outline justify-center">Log in</Link>
-                  <Link to="/signup" className="button-dark justify-center">Sign up</Link>
-                </div>
-              )
-            ) : null}
             <Link to="/admin" className="text-center text-xs font-bold text-[#5d616a]">Owner login</Link>
           </div>
         </div>
@@ -276,7 +252,6 @@ export function Layout({ children }: { children: ReactNode }) {
       <main>{children}</main>
       <Footer />
       <WhatsAppFab settings={settings} />
-      <ReviewNudge />
     </div>
   );
 }

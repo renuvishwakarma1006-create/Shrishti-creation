@@ -28,7 +28,6 @@ export const navigation = [
   { label: 'About Us', to: '/about', key: 'nav.about' },
   { label: 'Pricing', to: '/pricing', key: 'nav.pricing' },
   { label: 'Contact', to: '/contact', key: 'nav.contact' },
-  { label: 'My Account', to: '/account', key: 'nav.account' },
 ];
 
 export const portfolioItems: PortfolioItem[] = [
@@ -139,7 +138,7 @@ export const faqs = [
   {
     question: 'Can I design it myself in Canva?',
     answer:
-      'Yes. Connect your Canva account from your dashboard, start a design sized for your service, finish it in Canva, then send us the link. Editing happens in Canva; we handle review, polishing and printing.',
+      'Yes. Make your design in Canva (or any tool), then paste its share link in an enquiry. Editing happens in Canva; we handle review, polishing and printing.',
   },
   {
     question: 'How do I receive a quotation?',

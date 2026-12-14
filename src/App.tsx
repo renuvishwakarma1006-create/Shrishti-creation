@@ -35,13 +35,8 @@ const TermsPage = lazy(() => import('@/pages/InfoPages').then((m) => ({ default:
 const EnquiryPage = lazy(() => import('@/pages/EnquiryPage'));
 const PreviewPage = lazy(() => import('@/pages/PreviewPage'));
 const AdminPage = lazy(() => import('@/pages/AdminPage'));
-const LoginPage = lazy(() => import('@/pages/AuthPages').then((m) => ({ default: m.LoginPage })));
-const SignupPage = lazy(() => import('@/pages/AuthPages').then((m) => ({ default: m.SignupPage })));
 const ForgotPasswordPage = lazy(() => import('@/pages/AuthPages').then((m) => ({ default: m.ForgotPasswordPage })));
 const ResetPasswordPage = lazy(() => import('@/pages/AuthPages').then((m) => ({ default: m.ResetPasswordPage })));
-const CanvaCallbackPage = lazy(() => import('@/components/CustomerDashboard').then((m) => ({ default: m.CanvaCallbackPage })));
-const CanvaDonePage = lazy(() => import('@/components/CustomerDashboard').then((m) => ({ default: m.CanvaDonePage })));
-const AccountPage = lazy(() => import('@/pages/AuthPages').then((m) => ({ default: m.AccountPage })));
 
 /**
  * Route table. Every marketing page renders inside the shared `<Layout>`; the design editor,
@@ -114,18 +109,10 @@ function renderPage(root: string | undefined, child: string | undefined, third?:
       return <PrivacyPage />;
     case 'terms':
       return <TermsPage />;
-    case 'login':
-      return <LoginPage />;
-    case 'signup':
-      return <SignupPage />;
     case 'forgot-password':
       return <ForgotPasswordPage />;
     case 'reset-password':
       return <ResetPasswordPage />;
-    case 'account':
-      return <AccountPage />;
-    case 'canva':
-      return child === 'callback' ? <CanvaCallbackPage /> : child === 'done' ? <CanvaDonePage /> : <NotFound />;
     default:
       return <NotFound />;
   }
@@ -253,8 +240,8 @@ function RouteSeo() {
           ],
         }
       : { title: 'Business type not found', description: 'This business page is not available.', noindex: true };
-  } else if (root === 'login' || root === 'signup' || root === 'forgot-password' || root === 'reset-password' || root === 'account' || root === 'canva') {
-    seo = { title: root === 'login' ? 'Log in' : root === 'signup' ? 'Create an account' : 'Your account', description: 'Customer account for Shrishti Creation Point.', noindex: true };
+  } else if (root === 'forgot-password' || root === 'reset-password') {
+    seo = { title: 'Reset password', description: 'Studio owner password reset.', noindex: true };
   } else if (root === 'preview' || root === 'enquiry' || root === 'admin') {
     seo = { title: root === 'admin' ? 'Studio' : 'Your design', description: 'Private design page.', noindex: true };
   } else if (root && STATIC_SEO[root] && !child) {

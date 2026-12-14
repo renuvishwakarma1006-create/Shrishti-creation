@@ -1,0 +1,63 @@
+// Owner-only sign-in: customers have no login; the owner signs in on /admin. Usage: node e2e_owner_only_mocked.mjs <dist-built-with-mock-env>
+import { createRequire } from 'node:module';
+import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path';
+const { chromium } = createRequire('/opt/node-tools/node_modules/')('playwright');
+const DIST = process.argv[2]; const PORT = 4593;
+const mime = { '.html':'text/html','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.png':'image/png','.json':'application/json' };
+const srv = http.createServer((q, r) => { let f = path.join(DIST, q.url.split('?')[0]); if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) f = path.join(DIST, 'index.html'); r.writeHead(200, { 'content-type': mime[path.extname(f)] || 'text/html' }); r.end(fs.readFileSync(f)); }).listen(PORT);
+const BASE = `http://localhost:${PORT}`;
+const cors = { 'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'*' };
+let pass = 0, fail = 0; const ok = (n, c) => { (c ? pass++ : fail++); console.log((c ? 'PASS ' : 'FAIL ') + n); };
+const browser = await chromium.launch();
+async function newPage(w = 1440, h = 900) {
+  const ctx = await browser.newContext({ viewport: { width: w, height: h } }); const page = await ctx.newPage();
+  const seen = []; page.seen = seen;
+  page.on('pageerror', (e) => console.log('  pageerror', e.message));
+  await page.route('https://mock.supabase.co/**', async (route) => {
+    const req = route.request(); const url = new URL(req.url()); const p = url.pathname;
+    seen.push(p);
+    if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
+    const reply = (status, body) => route.fulfill({ status, headers: { ...cors, 'content-type': 'application/json' }, body: JSON.stringify(body) });
+    if (p === '/auth/v1/recover') return reply(200, {});
+    if (p === '/auth/v1/token') return reply(400, { code: 400, error_code: 'invalid_credentials', msg: 'Invalid login credentials' });
+    if (p.startsWith('/rest/v1/')) return reply(200, []);
+    return reply(200, {});
+  });
+  return page;
+}
+const done = (page) => page.context().close();
+
+{ const page = await newPage(); await page.goto(BASE + '/'); await page.waitForSelector('[data-testid="landing-hero"]');
+  const body = await page.locator('body').innerText();
+  ok('header has no Log in / Sign up for customers', !/log in|sign up|my account/i.test(await page.locator('header').innerText()));
+  ok('header keeps a small Owner login link', (await page.locator('header a[href="/admin"]').count()) >= 1);
+  ok('footer has Owner login', /owner login/i.test(await page.locator('footer').innerText()));
+  ok('no Google sign-in button anywhere on home', (await page.locator('[data-testid="google-signin"]').count()) === 0 && !/continue with google/i.test(body));
+  await done(page); }
+{ const page = await newPage(390, 800); await page.goto(BASE + '/'); await page.waitForSelector('header');
+  await page.getByRole('button', { name: /menu/i }).first().click().catch(() => {}); await page.waitForTimeout(300);
+  ok('mobile menu has no customer login/sign-up links', (await page.locator('a[href="/login"], a[href="/signup"], a[href="/account"]').count()) === 0);
+  await done(page); }
+for (const gone of ['/login', '/signup', '/account', '/canva/done', '/canva/callback']) {
+  const page = await newPage(); await page.goto(BASE + gone); await page.waitForSelector('text=Page not found');
+  ok(`${gone} no longer exists`, true); await done(page);
+}
+{ const page = await newPage(); await page.goto(BASE + '/quote'); await page.waitForSelector('form[aria-label="Request a quote"]');
+  ok('quote form opens with no login or wall', (await page.locator('[data-testid="account-wall"]').count()) === 0);
+  await done(page); }
+{ const page = await newPage(); await page.goto(BASE + '/services/business-printing/visiting-cards'); await page.waitForSelector('a[href^="/quote?service="]');
+  ok('service page has no Design-in-Canva login button', (await page.locator('[data-testid="design-in-canva"]').count()) === 0);
+  await done(page); }
+{ const page = await newPage(); await page.goto(BASE + '/admin'); await page.waitForSelector('[data-testid="admin-login-form"]');
+  ok('admin shows the owner login form', /owner login/i.test(await page.locator('h1').innerText()));
+  ok('admin form no longer links to a customer login', (await page.locator('a[href="/login"]').count()) === 0);
+  await page.fill('input[name="email"]', 'owner@example.com'); await page.fill('input[name="password"]', 'wrong-password1');
+  await page.getByRole('button', { name: 'Sign in' }).click(); await page.waitForSelector('[role="alert"]');
+  ok('wrong owner password shows a friendly error', /incorrect|invalid|password/i.test(await page.locator('[role="alert"]').first().innerText()));
+  await page.getByRole('link', { name: /forgot password/i }).click(); await page.waitForSelector('input[type="email"]');
+  ok('forgot-password page is reachable from the owner login', /\/forgot-password/.test(page.url()));
+  await page.fill('input[type="email"]', 'owner@example.com'); await page.getByRole('button', { name: /send reset link/i }).click();
+  await page.waitForSelector('text=reset link is on its way');
+  ok('reset email request is sent to Supabase', page.seen.includes('/auth/v1/recover'));
+  await done(page); }
+console.log(`--- PASS: ${pass}  FAIL: ${fail}`); await browser.close(); srv.close(); process.exit(fail ? 1 : 0);

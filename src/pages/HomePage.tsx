@@ -227,18 +227,18 @@ export default function HomePage() {
       <Section className="bg-[#1e2024] py-14 text-white lg:py-20">
         <Container className="grid gap-10 lg:grid-cols-[1fr_1fr] lg:items-center">
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#ffaf70]">Canva-powered</p>
-            <h2 className="mt-3 font-display text-3xl font-semibold leading-tight tracking-[-0.03em] sm:text-4xl">Like to design it yourself? Do it in Canva.</h2>
+            <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#ffaf70]">Your own design</p>
+            <h2 className="mt-3 font-display text-3xl font-semibold leading-tight tracking-[-0.03em] sm:text-4xl">Already have a design? Send it to us.</h2>
             <p className="mt-4 max-w-lg text-sm leading-7 text-white/65">
-              Connect your Canva account from your Shrishti dashboard, start a design sized for the service you picked, finish it in Canva, then send us the link for printing or polishing. Editing happens in Canva itself.
+              Made something in Canva or anywhere else? Paste its share link in an enquiry and we will check it, polish it and print it. Or just tell us your idea and we will design it for you.
             </p>
             <div className="mt-7 flex flex-wrap gap-3">
-              <LinkButton variant="coral" href="/account">Open dashboard</LinkButton>
+              <LinkButton variant="coral" href="/quote">Send an enquiry</LinkButton>
               <LinkButton variant="outline" href="/services" className="!border-white/30 !text-white">Choose a service</LinkButton>
             </div>
           </div>
           <ol className="grid gap-3 sm:grid-cols-2">
-            {[[Palette, 'Pick a service'], [Wand2, 'Connect Canva'], [Sparkles, 'Design in Canva'], [Printer, 'Send us the link']].map(([Icon, label], i) => {
+            {[[Palette, 'Pick a service'], [Wand2, 'Send your idea or link'], [Sparkles, 'Approve the quotation'], [Printer, 'We design and print']].map(([Icon, label], i) => {
               const I = Icon as typeof Palette;
               return <li key={String(label)} className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.05] p-4 text-sm font-semibold"><span className="flex h-9 w-9 items-center justify-center rounded-full bg-white/10"><I size={16} /></span><span><span className="block text-[10px] text-white/40">Step {i + 1}</span>{String(label)}</span></li>;
             })}

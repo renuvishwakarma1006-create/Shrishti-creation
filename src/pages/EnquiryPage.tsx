@@ -1,8 +1,7 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useRef, useState, type FormEvent } from 'react';
 import { ArrowLeft, Check, Eye, MessageCircle, Printer, Send, ShieldCheck } from 'lucide-react';
 import { Link, useRouter } from '@/lib/router';
 import { findProduct, findTemplate, randomId, useCatalog } from '@/lib/store';
-import { useAuth } from '@/lib/auth';
 import { useSharedProject } from '@/lib/useSharedProject';
 import { usePreviewSrc } from '@/lib/usePreviewSrc';
 import { SharedProjectStatus } from '@/components/SharedProjectStatus';
@@ -49,13 +48,6 @@ function EnquiryForm({ project }: { project: DesignProject }) {
 
   const [customerName, setCustomerName] = useState(project.customerName);
   const [phone, setPhone] = useState('');
-  const account = useAuth();
-  // A signed-in customer's saved name and phone fill the empty fields once; anything already typed is kept.
-  useEffect(() => {
-    if (!account.user) return;
-    setCustomerName((current) => current || account.displayName);
-    setPhone((current) => current || account.phone);
-  }, [account.user, account.displayName, account.phone]);
   // Hidden anti-spam field: people never see or fill it, bots usually do (checked by submit-enquiry).
   const [website, setWebsite] = useState('');
   const [notes, setNotes] = useState(project.notes);

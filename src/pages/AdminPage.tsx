@@ -289,7 +289,7 @@ function AdminGate({
               {busy ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" /> : <LogIn size={16} />}
               Sign in
             </Button>
-            <p className="text-center text-xs text-[#686a70]">Customer? <a href="/login" className="font-bold text-[#e42b52]">Log in here</a></p>
+            <p className="text-center text-xs"><Link to="/forgot-password" className="font-bold text-[#e42b52]">Forgot password?</Link></p>
           </form>
         ) : (
           <div className="mt-7 space-y-5">
