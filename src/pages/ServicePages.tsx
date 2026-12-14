@@ -5,6 +5,7 @@ import { randomId, useCatalog } from '@/lib/store';
 import { formatPrice, useServices } from '@/lib/services';
 import { useAuth } from '@/lib/auth';
 import { whatsappLink } from '@/lib/whatsapp';
+import { ReviewsPanel } from '@/components/Reviews';
 import type { Service, ServiceCategory } from '@/data/services';
 import type { Enquiry } from '@/lib/types';
 import { Badge, Breadcrumbs, Container, EmptyState, Eyebrow, Field, LinkButton, Section, Select, StateMessage, TextArea, TextInput } from '@/components/ui';
@@ -143,6 +144,7 @@ export function ServiceDetailPage({ categoryId, serviceId }: { categoryId: strin
               ) : null}
             </div>
           </div>
+          <div className="mt-12"><ReviewsPanel target="service" targetId={service.id} label={service.title} /></div>
         </Container>
       </Section>
       {related.length ? (

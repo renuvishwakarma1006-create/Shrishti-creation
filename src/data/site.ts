@@ -21,13 +21,14 @@ export const defaultSettings: WebsiteSettings = {
 };
 
 export const navigation = [
-  { label: 'Home', to: '/' },
-  { label: 'Services', to: '/services' },
-  { label: 'Our Work', to: '/portfolio' },
-  { label: 'About Us', to: '/about' },
-  { label: 'Pricing', to: '/pricing' },
-  { label: 'Contact', to: '/contact' },
-  { label: 'My Account', to: '/account' },
+  { label: 'Home', to: '/', key: 'nav.home' },
+  { label: 'Services', to: '/services', key: 'nav.services' },
+  { label: 'Business Solutions', to: '/business', key: 'nav.business' },
+  { label: 'Our Work', to: '/portfolio', key: 'nav.work' },
+  { label: 'About Us', to: '/about', key: 'nav.about' },
+  { label: 'Pricing', to: '/pricing', key: 'nav.pricing' },
+  { label: 'Contact', to: '/contact', key: 'nav.contact' },
+  { label: 'My Account', to: '/account', key: 'nav.account' },
 ];
 
 export const portfolioItems: PortfolioItem[] = [

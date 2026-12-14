@@ -284,3 +284,8 @@ Applied on the live project after the owner's explicit approval:
 
 Still NOT done / not approved: payments (Razorpay), WhatsApp or email sending, notification templates (all disabled), Canva developer app and secrets, leaked-password protection, backup confirmation.
 Owner actions: add secrets in Supabase (Edge Functions, Secrets); set real prices in Admin, Services.
+
+### Update 14 Dec 2026
+- Migration 005 applied live after owner approval (tables `reviews`, `design_templates`, view `review_summary`, 7 policies, moderation trigger). Existing data unchanged (5 enquiries, 88 services, 7 categories). Two follow-up revokes: extra anon table privileges on `design_templates`, and API execute on the trigger function `log_order_status()` (trigger confirmed still logging).
+- Site upgrade merged to `main`: languages (English, Hindi, Marathi, Gujarati), entry login gate, 3D home, business solutions, reviews and ratings, admin reviews/templates, new typography (Instrument Sans with Devanagari and Gujarati fallbacks).
+- Still owner actions: secret LINK_ENQUIRIES_TO_USER=true, prices, Canva app and secrets, leaked-password protection, backup check. Still off: payments, WhatsApp/email sending.

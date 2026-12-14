@@ -4,6 +4,10 @@ import { useServices } from '@/lib/services';
 import { BUSINESS_ADDRESS, PUBLISH_LOCAL_SEO, SITE_URL, useSeo, type SeoInput } from '@/lib/seo';
 import { RouterProvider, useRouter } from '@/lib/router';
 import { AuthProvider } from '@/lib/auth';
+import { LangProvider } from '@/lib/i18n';
+import { EntryGate } from '@/components/EntryGate';
+import { findBusiness } from '@/data/businesses';
+import { faqs } from '@/data/site';
 import { Layout } from '@/components/layout';
 import { Container, Spinner } from '@/components/ui';
 
@@ -20,6 +24,9 @@ const ServiceCategoryPage = lazy(() => import('@/pages/ServicePages').then((m) =
 const ServiceDetailPage = lazy(() => import('@/pages/ServicePages').then((m) => ({ default: m.ServiceDetailPage })));
 const PricingPage = lazy(() => import('@/pages/ServicePages').then((m) => ({ default: m.PricingPage })));
 const QuotePage = lazy(() => import('@/pages/ServicePages').then((m) => ({ default: m.QuotePage })));
+const BusinessIndexPage = lazy(() => import('@/pages/BusinessPages').then((m) => ({ default: m.BusinessIndexPage })));
+const BusinessDetailPage = lazy(() => import('@/pages/BusinessPages').then((m) => ({ default: m.BusinessDetailPage })));
+const ReviewsPage = lazy(() => import('@/pages/ReviewsPage'));
 const PortfolioPage = lazy(() => import('@/pages/InfoPages').then((m) => ({ default: m.PortfolioPage })));
 const AboutPage = lazy(() => import('@/pages/InfoPages').then((m) => ({ default: m.AboutPage })));
 const ContactPage = lazy(() => import('@/pages/InfoPages').then((m) => ({ default: m.ContactPage })));
@@ -79,6 +86,10 @@ function renderPage(root: string | undefined, child: string | undefined, third?:
       return <CategoriesPage />;
     case 'services':
       return !child ? <ServicesPage /> : third ? <ServiceDetailPage categoryId={child} serviceId={third} /> : <ServiceCategoryPage categoryId={child} />;
+    case 'business':
+      return child ? <BusinessDetailPage id={child} /> : <BusinessIndexPage />;
+    case 'reviews':
+      return <ReviewsPage />;
     case 'quote':
       return <QuotePage />;
     case 'pricing':
@@ -125,6 +136,8 @@ const STATIC_SEO: Record<string, { title: string; description: string }> = {
   products: { title: 'Printing & Design Products', description: 'Browse wedding cards, visiting cards, posters, flex banners, brochures, packaging and more — designed and printed at Shrishti Creation Point.' },
   categories: { title: 'Product Categories', description: 'Explore every design and printing category: invitations, business stationery, marketing material, packaging, books and custom work.' },
   services: { title: 'Design & Printing Services', description: 'Wedding and festival designs, business printing, flex advertising, social media, branding and video design from Shrishti Creation Point. Request a quotation.' },
+  business: { title: 'Business Solutions: Graphics for Every Business', description: 'Restaurant, clothing, jewellery, salon, clinic, school, real estate and more: see every graphic your kind of business needs and order it from Shrishti Creation Point.' },
+  reviews: { title: 'Customer Reviews & Ratings', description: 'Read and write reviews of Shrishti Creation Point, a graphic design and printing studio in Shujalpur Mandi.' },
   pricing: { title: 'Pricing & Quotations', description: 'How pricing works at Shrishti Creation Point: send an enquiry, receive a written quotation, approve it, then your order is confirmed.' },
   quote: { title: 'Enquiry & Quotation Request', description: 'Tell us what you need and receive a personal quotation for design and printing work.' },
   portfolio: { title: 'Portfolio', description: 'Selected design and printing projects by Shrishti Creation Point.' },
@@ -227,12 +240,25 @@ function RouteSeo() {
     } else {
       seo = { title: 'Service not found', description: 'This service is not available.', noindex: true };
     }
+  } else if (root === 'business' && child) {
+    const biz = findBusiness(child);
+    seo = biz
+      ? {
+          title: `${biz.name} Graphics and Design`,
+          description: `${biz.description} ${biz.graphics.slice(0, 5).map((x) => x.title).join(', ')}.`.slice(0, 160),
+          path,
+          jsonLd: [
+            { '@context': 'https://schema.org', '@type': 'ItemList', name: `Graphics for ${biz.name}`, itemListElement: biz.graphics.map((x, i) => ({ '@type': 'ListItem', position: i + 1, name: x.title, url: `${SITE_URL}/services` })) },
+            { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [{ name: 'Home', url: `${SITE_URL}/` }, { name: 'Business Solutions', url: `${SITE_URL}/business` }, { name: biz.name, url: `${SITE_URL}${path}` }].map((item, index) => ({ '@type': 'ListItem', position: index + 1, name: item.name, item: item.url })) },
+          ],
+        }
+      : { title: 'Business type not found', description: 'This business page is not available.', noindex: true };
   } else if (root === 'login' || root === 'signup' || root === 'forgot-password' || root === 'reset-password' || root === 'account' || root === 'canva') {
     seo = { title: root === 'login' ? 'Log in' : root === 'signup' ? 'Create an account' : 'Your account', description: 'Customer account for Shrishti Creation Point.', noindex: true };
   } else if (root === 'preview' || root === 'enquiry' || root === 'admin') {
     seo = { title: root === 'admin' ? 'Studio' : 'Your design', description: 'Private design page.', noindex: true };
   } else if (root && STATIC_SEO[root] && !child) {
-    seo = { ...STATIC_SEO[root], path };
+    seo = { ...STATIC_SEO[root], path, ...(root === 'faq' ? { jsonLd: { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faqs.map((f) => ({ '@type': 'Question', name: f.question, acceptedAnswer: { '@type': 'Answer', text: f.answer } })) } } : {}) };
   } else {
     seo = { title: 'Page not found', description: 'We could not find that page.', noindex: true };
   }
@@ -269,12 +295,15 @@ function NotFound() {
 function App() {
   return (
     <RouterProvider>
-      <AuthProvider>
-        <CatalogProvider>
-          <RouteSeo />
-          <Routes />
-        </CatalogProvider>
-      </AuthProvider>
+      <LangProvider>
+        <AuthProvider>
+          <CatalogProvider>
+            <RouteSeo />
+            <Routes />
+            <EntryGate />
+          </CatalogProvider>
+        </AuthProvider>
+      </LangProvider>
     </RouterProvider>
   );
 }

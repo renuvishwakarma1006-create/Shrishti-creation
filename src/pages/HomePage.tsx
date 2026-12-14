@@ -1,10 +1,14 @@
-import { ArrowRight, ArrowUpRight, MessageCircle, Palette, Printer, Sparkles, Wand2 } from 'lucide-react';
+import { ArrowRight, ArrowUpRight, FileCheck2, Languages, MessageCircle, Palette, Printer, Sparkles, UserCheck, Wand2, Zap } from 'lucide-react';
 import { Link } from '@/lib/router';
 import { useCatalog } from '@/lib/store';
 import { useServices, formatPrice } from '@/lib/services';
 import { faqs } from '@/data/site';
 import { Container, Eyebrow, LinkButton, Reveal, Section } from '@/components/ui';
 import { whatsappLink } from '@/lib/whatsapp';
+import { useLang } from '@/lib/i18n';
+import { mockupDataUri } from '@/lib/mockups';
+import { BUSINESS_TYPES } from '@/data/businesses';
+import { ReviewsPanel } from '@/components/Reviews';
 
 const SHOWCASES = [
   { categoryId: 'wedding-invitations', count: 8, eyebrow: 'Indian weddings & celebrations', title: 'Invitations for every tradition.', text: 'Hindu, Muslim, Christian and Sikh wedding cards, plus haldi, mehndi, reception, birthday and function invitations.' },
@@ -12,6 +16,18 @@ const SHOWCASES = [
   { categoryId: 'branding', count: 7, eyebrow: 'Business & branding', title: 'A look your customers remember.', text: 'Logo, identity, colour palette, typography and brand guideline documents.' },
   { categoryId: 'business-printing', count: 10, eyebrow: 'Printing & promotional', title: 'Print-ready, start to finish.', text: 'Visiting cards, letterheads, billbooks, brochures and flex banners prepared for the press.' },
 ];
+
+const WHY = [
+  { icon: UserCheck, title: 'A person reads every brief', text: 'No copy-and-paste designs. You speak to the proprietor, Manoj Vishwakarma, who designs and checks the work himself.' },
+  { icon: FileCheck2, title: 'Proof before print', text: 'You approve a digital proof first. Nothing goes to the press until you say yes.' },
+  { icon: Palette, title: 'Made for Indian occasions', text: 'Hindu, Muslim, Christian and Sikh weddings, haldi, mehndi, festivals and local shop offers, designed with the right motifs and wording.' },
+  { icon: Printer, title: 'Design and print under one roof', text: 'The studio that designs your card also prepares it for the press, so colours and sizes come out as planned.' },
+  { icon: Zap, title: 'Quotation first, no surprises', text: 'Tell us what you need and receive a written quotation before any work or payment.' },
+  { icon: Languages, title: 'In your language, on your phone', text: 'Browse in English, Hindi, Marathi or Gujarati, and talk to us on WhatsApp whenever it suits you.' },
+];
+
+const RECOMMENDED = ['hindu-wedding-invitations', 'visiting-cards', 'instagram-posts', 'flex-banners', 'logo-design', 'menu-cards', 'diwali-designs', 'wedding-invitation-videos'];
+const PALETTE_BY_CATEGORY: Record<string, string> = { 'wedding-invitations': 'ruby', 'festival-designs': 'coral', 'business-printing': 'navy', 'flex-advertising': 'teal', 'social-media': 'coral', branding: 'plum', 'video-presentation': 'plum' };
 
 const STEPS = [
   { n: '01', title: 'Choose a service', text: 'Browse invitations, cards, posters, banners, logos and video designs.' },
@@ -22,30 +38,102 @@ const STEPS = [
 
 export default function HomePage() {
   const { database } = useCatalog();
+  const { t } = useLang();
   const { categories, services } = useServices();
   const settings = database.settings;
   const portfolio = database.portfolio.filter((p) => p.status === 'active').sort((a, b) => a.sortOrder - b.sortOrder).slice(0, 3);
-  const FEATURED = ['hindu-wedding-invitations', 'visiting-cards', 'instagram-posts', 'flex-banners', 'logo-design', 'diwali-designs'];
-  const featured = FEATURED.map((id) => services.find((x) => x.id === id)).filter((x): x is NonNullable<typeof x> => Boolean(x));
 
   return (
     <>
       <Section className="pb-10 pt-6 sm:pt-8 lg:pb-14">
         <Container>
           <div className="relative overflow-hidden rounded-[2rem] bg-gradient-to-b from-[#ebe5de] via-[#f5f1eb] to-[#fbfaf8] px-6 py-12 sm:px-10 sm:py-16 lg:rounded-[2.5rem] lg:px-16 lg:py-20">
-            <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-[#e42b52]">Creative design and printing · Shujalpur</p>
-            <h1 className="mt-6 max-w-4xl font-display text-[clamp(2.7rem,5.8vw,5.2rem)] font-semibold leading-[0.98] tracking-[-0.04em] text-[#1e2024]">
-              Designs for the celebrations<br />and the businesses <span className="text-[#e42b52]">that matter.</span>
-            </h1>
-            <p className="mt-6 max-w-xl text-base leading-7 text-[#4f5157] sm:text-lg">
-              Indian wedding and festival designs, business printing, flex advertising, social media, branding and video, designed around your brief and printed with care.
-            </p>
-            <div className="mt-9 flex flex-col gap-3 sm:flex-row">
-              <LinkButton variant="coral" href="/services" className="justify-center"><Sparkles size={15} /> Start Your Design</LinkButton>
-              <LinkButton variant="dark" href="/portfolio" className="justify-center">See our work <ArrowRight size={15} /></LinkButton>
-              <LinkButton variant="outline" href={whatsappLink(settings, 'Hello Shrishti Creation Point, I would like to discuss a design project.')} external className="justify-center"><MessageCircle size={15} /> WhatsApp us</LinkButton>
+            <div className="grid items-center gap-10 lg:grid-cols-[1.05fr_0.95fr]">
+              <div>
+                <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-[#e42b52]">{t('home.eyebrow')}</p>
+                <h1 className="mt-6 max-w-3xl font-display text-[clamp(2.5rem,5.2vw,4.8rem)] font-semibold leading-[1] tracking-[-0.04em] text-[#1e2024]">
+                  {t('home.title1')}<br />{t('home.title2')} <span className="text-[#e42b52]">{t('home.title3')}</span>
+                </h1>
+                <p className="mt-5 text-sm font-bold italic text-[#8a1538]">{settings.tagline}</p>
+                <p className="mt-4 max-w-xl text-base leading-7 text-[#4f5157] sm:text-lg">{t('home.lead')}</p>
+                <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+                  <LinkButton variant="coral" href="/services" className="justify-center"><Sparkles size={15} /> {t('cta.start')}</LinkButton>
+                  <LinkButton variant="dark" href="/portfolio" className="justify-center">{t('cta.work')} <ArrowRight size={15} /></LinkButton>
+                  <LinkButton variant="outline" href={whatsappLink(settings, 'Hello Shrishti Creation Point, I would like to discuss a design project.')} external className="justify-center"><MessageCircle size={15} /> {t('cta.whatsapp')}</LinkButton>
+                </div>
+              </div>
+              <div className="hero-stage" data-scene aria-hidden="true">
+                <div className="hero-stack" data-testid="hero-3d">
+                  <div className="hero-card c1" data-depth="16"><img src={mockupDataUri('hero wedding invitation', { kind: 'invite', palette: 'ruby', title: 'Wedding invitation', width: 520, height: 700 })} alt="" /></div>
+                  <div className="hero-card c2" data-depth="26"><img src={mockupDataUri('hero business card', { kind: 'card', palette: 'navy', title: 'Visiting card', width: 480, height: 320 })} alt="" /></div>
+                  <div className="hero-card c3" data-depth="34"><img src={mockupDataUri('hero banner', { kind: 'banner', palette: 'coral', title: 'Shop banner', width: 640, height: 420 })} alt="" /></div>
+                  <div className="hero-card c4" data-depth="22"><img src={mockupDataUri('hero social post', { kind: 'social', palette: 'plum', title: 'Instagram post', width: 400, height: 400 })} alt="" /></div>
+                  <span className="hero-badge" data-depth="40">Design · Print · Create</span>
+                </div>
+              </div>
             </div>
           </div>
+        </Container>
+      </Section>
+
+      <Section className="py-12 lg:py-16" id="why-shrishti">
+        <Container>
+          <Eyebrow>{t('home.why.eyebrow')}</Eyebrow>
+          <h2 className="max-w-3xl font-display text-3xl font-semibold leading-tight tracking-[-0.03em] sm:text-4xl">{t('home.why.title')}</h2>
+          <p className="mt-4 max-w-3xl text-sm leading-7 text-[#686a70] sm:text-base">{t('home.why.text')}</p>
+          <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            {WHY.map((w, i) => (
+              <Reveal key={w.title} delay={i * 30}>
+                <div className="card-3d h-full rounded-[1.25rem] border border-[#ebe5de] bg-white p-6">
+                  <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#fff0e6] text-[#e42b52]"><w.icon size={20} /></span>
+                  <h3 className="mt-4 font-display text-lg font-semibold tracking-[-0.02em]">{w.title}</h3>
+                  <p className="mt-2 text-sm leading-6 text-[#777981]">{w.text}</p>
+                </div>
+              </Reveal>
+            ))}
+          </div>
+        </Container>
+      </Section>
+
+      <Section className="bg-[#f5f1eb] py-12 lg:py-16" id="recommended">
+        <Container>
+          <Eyebrow>{t('home.rec.eyebrow')}</Eyebrow>
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <h2 className="max-w-2xl font-display text-3xl font-semibold leading-tight tracking-[-0.03em] sm:text-4xl">{t('home.rec.title')}</h2>
+            <Link to="/services" className="text-xs font-bold text-[#e42b52]">{t('cta.viewAll')}</Link>
+          </div>
+          <div className="mt-8 grid grid-cols-2 gap-4 lg:grid-cols-4" data-testid="recommended">
+            {RECOMMENDED.map((id) => services.find((x) => x.id === id)).filter((x): x is NonNullable<typeof x> => Boolean(x)).map((s) => (
+              <Link key={s.id} to={`/services/${s.categoryId}/${s.id}`} className="card-3d group overflow-hidden rounded-[1.25rem] border border-[#ebe5de] bg-white">
+                <img src={s.image || mockupDataUri(`${s.categoryId}:${s.title}`, { palette: PALETTE_BY_CATEGORY[s.categoryId] ?? 'coral', title: s.title, width: 520, height: 400 })} alt={s.title} loading="lazy" className="aspect-[1.3] w-full object-cover" />
+                <span className="block p-4">
+                  <span className="block font-display text-base font-semibold leading-snug tracking-[-0.02em]">{s.title}</span>
+                  <span className="mt-1 block text-xs font-bold text-[#e42b52]">{formatPrice(s)}</span>
+                </span>
+              </Link>
+            ))}
+          </div>
+          <p className="mt-4 text-[11px] text-[#99999e]">Pictures are sample illustrations, not finished client work.</p>
+        </Container>
+      </Section>
+
+      <Section className="py-12 lg:py-16" id="business-solutions">
+        <Container>
+          <Eyebrow>{t('home.biz.eyebrow')}</Eyebrow>
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div><h2 className="max-w-2xl font-display text-3xl font-semibold leading-tight tracking-[-0.03em] sm:text-4xl">{t('home.biz.title')}</h2><p className="mt-3 max-w-xl text-sm leading-6 text-[#686a70]">{t('home.biz.text')}</p></div>
+            <Link to="/business" className="text-xs font-bold text-[#e42b52]">{t('cta.viewAll')}</Link>
+          </div>
+          <ul className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+            {BUSINESS_TYPES.slice(0, 10).map((b) => (
+              <li key={b.id}>
+                <Link to={`/business/${b.id}`} className="card-3d flex h-full flex-col overflow-hidden rounded-2xl border border-[#ebe5de] bg-white">
+                  <img src={mockupDataUri(b.name, { kind: b.graphics[0].kind, palette: b.palette, title: b.name, width: 360, height: 240 })} alt="" loading="lazy" className="aspect-[1.5] w-full object-cover" />
+                  <span className="p-3 text-xs font-bold leading-snug">{b.name}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
         </Container>
       </Section>
 
@@ -118,21 +206,6 @@ export default function HomePage() {
         </Container>
       </Section>
 
-      <Section className="py-14 lg:py-20">
-        <Container>
-          <Eyebrow>Popular services</Eyebrow>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {featured.map((s) => (
-              <Link key={s.id} to={`/services/${s.categoryId}/${s.id}`} className="group rounded-[1.25rem] border border-[#ebe5de] bg-white p-6 transition hover:border-[#e42b52]/40">
-                <h3 className="font-display text-lg font-semibold tracking-[-0.02em]">{s.title}</h3>
-                <p className="mt-2 line-clamp-2 text-sm leading-6 text-[#777981]">{s.description}</p>
-                <p className="mt-4 text-xs font-bold text-[#e42b52]">{formatPrice(s)}</p>
-              </Link>
-            ))}
-          </div>
-        </Container>
-      </Section>
-
       <Section className="bg-[#f5f1eb] py-14 lg:py-20">
         <Container>
           <Eyebrow>How it works</Eyebrow>
@@ -168,6 +241,13 @@ export default function HomePage() {
         </Section>
       ) : null}
 
+      <Section className="py-14 lg:py-20" id="reviews">
+        <Container className="max-w-4xl">
+          <Eyebrow>{t('home.reviews.title')}</Eyebrow>
+          <ReviewsPanel target="studio" targetId="studio" label="Shrishti Creation Point" compact />
+        </Container>
+      </Section>
+
       <Section className="bg-[#f5f1eb] py-14 lg:py-20">
         <Container className="max-w-3xl">
           <Eyebrow>Questions</Eyebrow>
@@ -186,8 +266,8 @@ export default function HomePage() {
         <Container className="text-center">
           <h2 className="font-display text-3xl font-semibold tracking-[-0.03em] sm:text-4xl">Ready to start your design?</h2>
           <div className="mt-6 flex flex-col items-center justify-center gap-3 sm:flex-row">
-            <LinkButton variant="coral" href="/services">Start Your Design</LinkButton>
-            <LinkButton variant="outline" href="/quote">Send an enquiry</LinkButton>
+            <LinkButton variant="coral" href="/services">{t('cta.start')}</LinkButton>
+            <LinkButton variant="outline" href="/quote">{t('cta.enquiry')}</LinkButton>
             <LinkButton variant="outline" href={whatsappLink(settings, 'Hello Shrishti Creation Point, I would like to start a design project.')} external>Chat on WhatsApp</LinkButton>
           </div>
         </Container>

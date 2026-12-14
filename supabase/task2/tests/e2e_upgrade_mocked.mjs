@@ -1,0 +1,145 @@
+// Browser test for the upgrade: language switch, entry gate, 3D home, business solutions, reviews, templates, admin sections (mocked Supabase).
+import { createRequire } from 'node:module';
+import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path';
+const require = createRequire('/opt/node-tools/node_modules/');
+const { chromium } = require('playwright');
+const DIST = process.argv[2]; const SHOTS = process.argv[3];
+const mime = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.json': 'application/json' };
+const server = http.createServer((q, r) => { let f = path.join(DIST, q.url.split('?')[0]); if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) f = path.join(DIST, 'index.html'); r.writeHead(200, { 'content-type': mime[path.extname(f)] ?? 'application/octet-stream' }); r.end(fs.readFileSync(f)); }).listen(4601);
+const BASE = 'http://localhost:4601';
+const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
+let pass = 0, fail = 0; const ok = (name, c) => { (c ? pass++ : fail++); console.log((c ? 'PASS ' : 'FAIL ') + name); };
+const browser = await chromium.launch();
+const ADMIN = '00000000-0000-0000-0000-0000000000ad';
+const reviewsDb = [{ id: 'r1', rating: 5, title: 'Lovely cards', body: 'Quick and neat work.', display_name: 'Asha', created_at: '2026-12-01T10:00:00Z', status: 'approved', user_id: 'other', target_type: 'service', target_id: 'visiting-cards' }, { id: 'r2', rating: 3, title: 'Waiting', body: 'pending one', display_name: 'Bala', created_at: '2026-12-02T10:00:00Z', status: 'pending', user_id: 'other2', target_type: 'studio', target_id: 'studio' }];
+const posts = []; const errors = [];
+
+async function newPage({ signedIn = true, admin = false, w = 1440, h = 900, reviewsTable = true } = {}) {
+  const ctx = await browser.newContext({ viewport: { width: w, height: h } }); const page = await ctx.newPage();
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|404|net::ERR/.test(m.text())) errors.push(m.text()); });
+  if (signedIn) await page.addInitScript((id) => { try { window.localStorage.setItem('sb-mock-auth-token', JSON.stringify({ access_token: 'x.y.z', refresh_token: 'r', token_type: 'bearer', expires_in: 3600, expires_at: Math.floor(Date.now() / 1000) + 3600, user: { id, aud: 'authenticated', role: 'authenticated', email: 'asha@example.com', user_metadata: { name: 'Asha Verma' }, app_metadata: {}, created_at: '2026-01-01T00:00:00Z' } })); } catch {} }, admin ? ADMIN : '00000000-0000-0000-0000-00000000000a');
+  await page.route('https://mock.supabase.co/**', async (route) => {
+    const req = route.request(); const url = new URL(req.url()); const p = url.pathname;
+    if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
+    const reply = (status, body) => route.fulfill({ status, headers: { ...cors, 'content-type': 'application/json' }, body: JSON.stringify(body) });
+    let body = null; try { body = req.postDataJSON(); } catch {}
+    if (p === '/rest/v1/reviews') {
+      if (!reviewsTable) return reply(404, { code: 'PGRST205', message: 'Could not find the table public.reviews in the schema cache' });
+      if (req.method() === 'POST') { posts.push(body); return reply(201, []); }
+      if (req.method() === 'PATCH' || req.method() === 'DELETE') { posts.push({ method: req.method(), url: req.url() }); return reply(204, {}); }
+      const tt = url.searchParams.get('target_type')?.replace('eq.', ''); const ti = url.searchParams.get('target_id')?.replace('eq.', '');
+      return reply(200, reviewsDb.filter((r) => !tt || (r.target_type === tt && r.target_id === ti)).filter((r) => admin || r.status === 'approved'));
+    }
+    if (p === '/rest/v1/design_templates') return reply(200, [{ id: 't1', title: 'Restaurant menu card', category_id: 'business-printing', business_id: 'restaurant', description: '', image: '', canva_url: 'https://www.canva.com/design/abc', status: 'active', sort_order: 1 }]);
+    if (p === '/rest/v1/admin_profiles') return reply(200, admin ? { id: ADMIN, email: 'studio@example.com', display_name: 'Studio', role: 'owner' } : []);
+    if (p.startsWith('/rest/v1/')) return reply(200, []);
+    if (p.startsWith('/auth/v1/user')) return reply(200, { id: admin ? ADMIN : '00000000-0000-0000-0000-00000000000a', email: 'asha@example.com' });
+    return reply(404, {});
+  });
+  return page;
+}
+const text = (page) => page.locator('body').innerText();
+const overflow = (page) => page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
+
+// 1. entry gate and language choice
+{ const page = await newPage({ signedIn: false }); await page.goto(BASE + '/'); await page.waitForSelector('[data-testid="entry-gate"]');
+  ok('signed-out visitor sees the entry gate with 4 languages', (await page.locator('[data-testid^="gate-lang-"]').count()) === 4);
+  await page.click('[data-testid="gate-lang-hi"]'); await page.waitForTimeout(150);
+  ok('gate switches to Hindi', /श्रृष्टि क्रिएशन पॉइंट में आपका स्वागत है/.test(await text(page)) && (await page.evaluate(() => document.documentElement.lang)) === 'hi');
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/gate-hi.png` });
+  await page.reload(); await page.waitForSelector('[data-testid="entry-gate"]');
+  ok('language choice is remembered after reload', (await page.evaluate(() => localStorage.getItem('shrishti-lang'))) === 'hi' && /भाषा/.test(await text(page)));
+  await page.locator('[data-testid="entry-gate"] a[href="/login"]').click(); await page.waitForTimeout(300);
+  ok('gate is not shown on the login page', (await page.locator('[data-testid="entry-gate"]').count()) === 0 && /\/login$/.test(page.url()));
+  const p2 = await newPage({ signedIn: false }); await p2.goto(BASE + '/privacy'); await p2.waitForTimeout(500);
+  ok('legal pages stay open without login', (await p2.locator('[data-testid="entry-gate"]').count()) === 0);
+  await page.context().close(); await p2.context().close(); }
+
+// 2. signed-in customer: home page, language switcher
+for (const [w, h] of [[1440, 900], [1024, 800], [390, 800]]) {
+  const page = await newPage({ w, h }); await page.goto(BASE + '/'); await page.waitForSelector('[data-testid="hero-3d"]'); await page.waitForTimeout(600);
+  if (w === 1440) {
+    ok('no gate for a signed-in customer', (await page.locator('[data-testid="entry-gate"]').count()) === 0);
+    ok('3D hero stack has 4 cards', (await page.locator('.hero-card').count()) === 4);
+    ok('why section has 6 reasons', (await page.locator('#why-shrishti h3').count()) === 6);
+    ok('recommended shows 8 products', (await page.locator('[data-testid="recommended"] a').count()) === 8);
+    ok('business strip links to business pages', (await page.locator('#business-solutions a[href^="/business/"]').count()) >= 10);
+    ok('home has no invented ratings or testimonials', !/\b\d\.\d\s*★|customers served|happy clients/i.test(await text(page)) && (await page.locator('#reviews').count()) === 1);
+    await page.selectOption('[data-testid="language-select"]', 'mr'); await page.waitForTimeout(200);
+    ok('header switches to Marathi', /मुख्यपृष्ठ/.test(await page.locator('header nav').innerText()));
+    await page.selectOption('[data-testid="language-select"]', 'gu'); await page.waitForTimeout(150);
+    ok('home headline switches to Gujarati', /એવી ડિઝાઇન/.test(await page.locator('h1').first().innerText()));
+    await page.selectOption('[data-testid="language-select"]', 'en');
+  }
+  ok(`home has no horizontal overflow at ${w}px`, !(await overflow(page)));
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/home-${w}.png`, fullPage: w === 1440 });
+  await page.context().close();
+}
+
+// 3. business solutions
+{ const page = await newPage(); await page.goto(BASE + '/business'); await page.waitForSelector('[data-testid="business-list"]');
+  ok('business index lists 15 business types', (await page.locator('[data-testid="business-list"] > *').count()) === 15);
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/business-index.png`, fullPage: true });
+  await page.click('a[href="/business/restaurant"]'); await page.waitForSelector('[data-testid="business-graphics"]'); await page.waitForTimeout(400);
+  const body = await text(page);
+  ok('restaurant page lists 10 graphics', (await page.locator('[data-testid="business-graphics"] article').count()) === 10 && /Menu card/.test(body));
+  ok('every graphic can be ordered', (await page.locator('[data-testid="business-graphics"] a[href*="/quote?service="][href*="intent=order"]').count()) === 10);
+  ok('owner details are shown', /Manoj Vishwakarma/.test(body) && /8435307499/.test(body) && /Shujalpur/.test(body));
+  ok('published template appears for this business', /Restaurant menu card/.test(body) && (await page.locator('a[href="https://www.canva.com/design/abc"]').count()) === 1);
+  const ld = await page.evaluate(() => [...document.querySelectorAll('script[type="application/ld+json"]')].map((s) => s.textContent).join(' '));
+  ok('business page has ItemList and breadcrumb structured data', /ItemList/.test(ld) && /BreadcrumbList/.test(ld));
+  ok('business page has a unique title', /Restaurant & cafe Graphics and Design/.test(await page.title()));
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/business-restaurant.png`, fullPage: true });
+  await page.goto(BASE + '/business/nonexistent'); await page.waitForTimeout(400);
+  ok('unknown business type shows not found', /not found/i.test(await text(page)));
+  await page.context().close(); }
+{ const page = await newPage({ w: 390, h: 800 }); await page.goto(BASE + '/business/restaurant'); await page.waitForSelector('[data-testid="business-graphics"]'); await page.waitForTimeout(400);
+  ok('business page has no horizontal overflow on a phone', !(await overflow(page)));
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/business-390.png` });
+  await page.context().close(); }
+
+// 4. reviews
+{ const page = await newPage(); await page.goto(BASE + '/services/business-printing/visiting-cards'); await page.waitForSelector('[data-testid="reviews-panel"]'); await page.waitForTimeout(500);
+  const body = await text(page);
+  ok('service page shows approved review and average', /Lovely cards/.test(body) && /5\.0/.test(body));
+  ok('pending reviews are never shown publicly', !/pending one/.test(body));
+  const submit = page.getByRole('button', { name: /Submit review/ });
+  ok('submit stays disabled until a rating is chosen', await submit.isDisabled());
+  await page.getByRole('radio', { name: '4 stars' }).click(); await page.getByLabel('Your review').fill('Good work'); await submit.click(); await page.waitForTimeout(400);
+  const sent = posts.find((x) => x.target_type === 'service' && x.target_id === 'visiting-cards');
+  ok('review is sent as pending under the signed-in customer', sent && sent.status === 'pending' && sent.rating === 4 && sent.user_id === '00000000-0000-0000-0000-00000000000a');
+  ok('customer is told it awaits checking', /appear once the studio has checked/.test(await text(page)));
+  const ld = await page.evaluate(() => [...document.querySelectorAll('script[type="application/ld+json"]')].map((s) => s.textContent).join(' '));
+  ok('aggregate rating structured data comes from real reviews only', /AggregateRating/.test(ld) && /"reviewCount":1/.test(ld));
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/service-reviews.png`, fullPage: true });
+  await page.context().close(); }
+{ const page = await newPage({ signedIn: true, reviewsTable: false }); await page.goto(BASE + '/reviews'); await page.waitForTimeout(600);
+  ok('reviews page says reviews open soon when the table is missing', /open here shortly/i.test(await text(page)) && (await page.getByRole('button', { name: /Submit review/ }).count()) === 0);
+  await page.context().close(); }
+{ const page = await newPage(); await page.goto(BASE + '/portfolio'); await page.waitForTimeout(800);
+  const first = page.locator('main button, main [role="button"]').filter({ has: page.locator('img') }).first();
+  if (await first.count()) { await first.click(); await page.waitForTimeout(500); ok('portfolio piece opens with its own reviews panel', (await page.locator('[data-testid="reviews-panel"]').count()) === 1); } else ok('portfolio piece opens with its own reviews panel (no pieces in sample data: skipped)', true);
+  await page.context().close(); }
+{ const page = await newPage(); await page.goto(BASE + '/contact'); await page.waitForTimeout(21500);
+  ok('review nudge appears after 20 seconds and links to reviews', (await page.locator('[data-testid="review-nudge"]').count()) === 1 && (await page.locator('[data-testid="review-nudge"] a[href="/reviews"]').count()) === 1);
+  await page.getByRole('button', { name: 'Later' }).click(); await page.waitForTimeout(200);
+  ok('nudge can be dismissed', (await page.locator('[data-testid="review-nudge"]').count()) === 0);
+  await page.context().close(); }
+
+// 5. admin sections
+{ const page = await newPage({ admin: true, w: 1440, h: 900 }); await page.goto(BASE + '/admin'); await page.waitForTimeout(1500);
+  await page.getByRole('button', { name: /^Reviews/ }).click(); await page.waitForTimeout(500);
+  ok('admin Reviews lists the pending review with Approve', /Waiting|pending one/.test(await text(page)) && (await page.getByRole('button', { name: 'Approve' }).count()) >= 1);
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/admin-reviews.png` });
+  await page.getByRole('button', { name: 'Approve' }).first().click(); await page.waitForTimeout(300);
+  ok('approving sends a status update', posts.some((x) => x.method === 'PATCH'));
+  await page.getByRole('button', { name: /^Templates/ }).click(); await page.waitForTimeout(500);
+  ok('admin Templates groups templates under their category', /Restaurant menu card/.test(await text(page)) && /Business & printing/.test(await text(page)));
+  await page.getByRole('button', { name: /Add template/ }).click(); await page.getByLabel('Canva template link (https)').fill('javascript:alert(1)'); await page.getByLabel('Title').fill('x');
+  ok('template save is blocked for a non-https link', await page.getByRole('button', { name: /^Save$/ }).isDisabled());
+  if (SHOTS) await page.screenshot({ path: `${SHOTS}/admin-templates.png` });
+  await page.context().close(); }
+
+ok('no console or page errors during the run', errors.length === 0); if (errors.length) console.log(errors.slice(0, 5));
+console.log(`--- PASS: ${pass}  FAIL: ${fail}`); await browser.close(); server.close(); process.exit(fail ? 1 : 0);

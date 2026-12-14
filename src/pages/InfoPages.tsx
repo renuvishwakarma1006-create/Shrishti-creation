@@ -2,6 +2,7 @@ import { useMemo, useState } from 'react';
 import { ArrowUpRight, Camera, Clock, Mail, MapPin, MessageCircle, Minus, Phone, Plus, Printer, Sparkles } from 'lucide-react';
 import { activeProducts, useCatalog } from '@/lib/store';
 import { faqs, howItWorks, whyChooseUs } from '@/data/site';
+import { ReviewsPanel } from '@/components/Reviews';
 import { Button, Container, EmptyState, Modal, Eyebrow, Field, LinkButton, Section, TextArea, TextInput } from '@/components/ui';
 import { mailLink, telLink, whatsappLink } from '@/lib/whatsapp';
 
@@ -82,6 +83,7 @@ export function PortfolioPage() {
         <Modal open onClose={() => setOpen(null)} maxWidth="max-w-4xl" labelledBy="portfolio-modal-title">
           <img src={opened.image} alt={opened.title} className="max-h-[75vh] w-full object-contain bg-[#f5f1eb]" />
           <div className="p-5"><p className="text-[10px] font-bold uppercase tracking-[0.2em] text-[#e42b52]">{opened.type}</p><h2 id="portfolio-modal-title" className="mt-1 font-display text-xl font-semibold">{opened.title}</h2><p className="mt-1 text-[11px] text-[#99999e]">Images may be illustrative samples until the studio adds its own finished work.</p></div>
+          <div className="px-5 pb-6"><ReviewsPanel target="portfolio" targetId={opened.id} label={opened.title} compact /></div>
         </Modal>
       ) : null}
 
