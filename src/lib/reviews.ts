@@ -23,13 +23,6 @@ export async function loadReviews(target: ReviewTarget, targetId: string, userId
   return { status: 'ready', items: approved.map(toReview), summary: { count: approved.length, average }, mine: mineRow ? { rating: mineRow.rating, title: mineRow.title, body: mineRow.body, status: mineRow.status ?? 'pending' } : null };
 }
 
-export async function submitReview(input: { userId: string; displayName: string; target: ReviewTarget; targetId: string; rating: number; title: string; body: string }): Promise<{ ok: boolean; error?: string }> {
-  if (!supabase) return { ok: false, error: 'Reviews need the live site.' };
-  if (!(input.rating >= 1 && input.rating <= 5)) return { ok: false, error: 'Please choose a star rating.' };
-  const { error } = await supabase.from('reviews').upsert({ user_id: input.userId, target_type: input.target, target_id: input.targetId, rating: input.rating, title: input.title.trim().slice(0, 120), body: input.body.trim().slice(0, 1500), display_name: (input.displayName.trim() || 'Customer').slice(0, 60), status: 'pending' }, { onConflict: 'user_id,target_type,target_id' });
-  return error ? { ok: false, error: missingTable(error.message) ? 'Reviews are not open yet.' : 'We could not save your review. Please try again.' } : { ok: true };
-}
-
 export function useReviews(target: ReviewTarget, targetId: string, userId?: string | null) {
   const [state, setState] = useState<ReviewsState>({ status: 'loading', items: [], summary: EMPTY, mine: null });
   const reload = useCallback(() => { void loadReviews(target, targetId, userId).then(setState); }, [target, targetId, userId]);

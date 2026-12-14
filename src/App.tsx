@@ -240,8 +240,8 @@ function RouteSeo() {
           ],
         }
       : { title: 'Business type not found', description: 'This business page is not available.', noindex: true };
-  } else if (root === 'login' || root === 'signup' || root === 'forgot-password' || root === 'reset-password' || root === 'account' || root === 'canva') {
-    seo = { title: root === 'login' ? 'Log in' : root === 'signup' ? 'Create an account' : 'Your account', description: 'Customer account for Shrishti Creation Point.', noindex: true };
+  } else if (root === 'forgot-password' || root === 'reset-password') {
+    seo = { title: 'Reset password', description: 'Studio owner password reset.', noindex: true };
   } else if (root === 'preview' || root === 'enquiry' || root === 'admin') {
     seo = { title: root === 'admin' ? 'Studio' : 'Your design', description: 'Private design page.', noindex: true };
   } else if (root && STATIC_SEO[root] && !child) {
