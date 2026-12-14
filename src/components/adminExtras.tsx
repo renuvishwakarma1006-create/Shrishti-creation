@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Loader2, Plus, Save } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
-import { canvaApi, CanvaCallError, REQUIRED_SECRETS, CALLBACK_PATH } from '@/lib/canva';
 import { SERVICES, SERVICE_CATEGORIES } from '@/data/services';
 import { ORDER_STATUSES } from '@/lib/orderStatus';
 import { BUSINESS_TYPES } from '@/data/businesses';
@@ -187,58 +186,6 @@ export function AdminOrdersSection() {
         </Modal>
       ) : null}
     </>
-  );
-}
-
-/* ------------------------------------------------------------------ canva status */
-type LogRow = { id: string; source: string; level: string; message: string; created_at: string };
-
-export function AdminCanvaSection() {
-  const [info, setInfo] = useState<Awaited<ReturnType<typeof canvaApi.adminStatus>> | null>(null);
-  const [error, setError] = useState('');
-  const [loading, setLoading] = useState(true);
-  const [logs, setLogs] = useState<LogRow[]>([]);
-  const [nonce, setNonce] = useState(0);
-  useEffect(() => {
-    let live = true;
-    setLoading(true); setError('');
-    if (supabase) void supabase.from('integration_logs').select('id, source, level, message, created_at').eq('source', 'canva').order('created_at', { ascending: false }).limit(20).then(({ data }) => { if (live) setLogs((data ?? []) as LogRow[]); });
-    canvaApi.adminStatus().then((r) => { if (live) setInfo(r); }).catch((e) => { if (live) setError(e instanceof CanvaCallError ? (e.code === 'not-deployed' ? 'The canva Edge Function is not deployed yet.' : e.message) : 'Could not check the Canva service.'); }).finally(() => { if (live) setLoading(false); });
-    return () => { live = false; };
-  }, [nonce]);
-  const origin = typeof window !== 'undefined' ? window.location.origin : 'https://shrishti-creation.vercel.app';
-  return (
-    <Panel title="Canva integration" subtitle="Status of the official Canva Connect integration. Secrets are never shown here.">
-      {loading ? <Loader2 className="animate-spin" /> : null}
-      {error ? <StateMessage tone="error">{error}</StateMessage> : null}
-      <div className="mb-4"><Button variant="outline" onClick={() => setNonce((n) => n + 1)} disabled={loading}>Test the connection</Button></div>
-      {info ? (
-        <div className="space-y-4 text-sm" data-testid="canva-admin-status">
-          <p><Badge tone={info.configured ? 'green' : 'muted'}>{info.configured ? 'Configured' : 'Pending: credentials missing'}</Badge></p>
-          <p className="text-[#686a70]">Connected customers: <b>{info.connections}</b> · Saved Canva designs: <b>{info.designs}</b></p>
-          {info.redirectUri ? <p className="text-[#686a70]">Redirect URL in use: <code className="rounded bg-[#f5f1eb] px-1.5 py-0.5 text-xs">{info.redirectUri}</code></p> : null}
-        </div>
-      ) : null}
-      <div className="mt-6 text-sm text-[#686a70]">
-        <p className="detail-label">Permissions requested from each customer</p>
-        <ul className="mt-2 flex flex-wrap gap-2">{['profile:read', 'design:meta:read', 'design:content:read', 'design:content:write'].map((sc) => <li key={sc}><code className="rounded bg-[#f5f1eb] px-2 py-1 text-xs">{sc}</code></li>)}</ul>
-        <p className="detail-label mt-5">Recent Canva errors (no secrets are stored here)</p>
-        <ul className="mt-2 divide-y divide-[#f0ece6] text-xs">
-          {logs.map((l) => <li key={l.id} className="py-2"><b>{l.level}</b> · {new Date(l.created_at).toLocaleString('en-IN')} · {l.message}</li>)}
-          {logs.length === 0 ? <li className="py-2">No errors recorded. Detailed function logs are in the Supabase dashboard.</li> : null}
-        </ul>
-        <p className="mt-5"><b>To disable the integration:</b> remove the <code>CANVA_CLIENT_ID</code> secret in Supabase. Customers then see Canva as setup pending; saved design links stay. Each customer can also disconnect themselves from their dashboard.</p>
-      </div>
-      <div className="mt-6 rounded-xl bg-[#faf8f5] p-4 text-sm leading-6 text-[#686a70]">
-        <p className="font-bold text-[#1e2024]">To switch the integration on</p>
-        <ol className="mt-2 list-decimal space-y-1 pl-5">
-          <li>Create an integration in the Canva developer portal and enable the scopes profile:read, design:meta:read, design:content:read and design:content:write.</li>
-          <li>Register exactly this redirect URL: <code className="rounded bg-white px-1 text-xs">{origin}{CALLBACK_PATH}</code></li>
-          <li>In the Supabase dashboard, add these Edge Function secrets (never in chat or GitHub): {REQUIRED_SECRETS.join(', ')}.</li>
-          <li>Deploy the <code>canva</code> function after the studio approves it.</li>
-        </ol>
-      </div>
-    </Panel>
   );
 }
 
