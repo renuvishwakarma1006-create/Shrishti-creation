@@ -74,7 +74,7 @@ const fill = async (page, sel, v) => { await page.locator(sel).first().fill(v); 
 { const page = await newPage();
   await page.goto(BASE + '/'); await page.waitForSelector('header');
   ok('header shows "Log in" when signed out', (await page.locator('header a[href="/login"]').count()) >= 1);
-  ok('no studio login link in the public header; one owner login link in the footer', (await page.locator('header a[href="/admin"]').count()) === 0 && (await page.locator('footer a[href="/admin"]').count()) === 1);
+  ok('owner login is easy to find: a link in the header and one in the footer', (await page.locator('header a[href="/admin"]').count()) >= 1 && (await page.locator('footer a[href="/admin"]').count()) === 1);
   await page.goto(BASE + '/account'); await page.waitForURL(/\/login\?next=%2Faccount/, { timeout: 8000 });
   ok('/account redirects a signed-out visitor to /login with next=/account', page.url().includes('/login?next=%2Faccount'));
   const robots = await page.evaluate(() => document.querySelector('meta[name=robots]')?.content);

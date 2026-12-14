@@ -228,6 +228,7 @@ function AdminGate({
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
 
   const signIn = async () => {
     if (!supabase) return;
@@ -269,26 +270,27 @@ function AdminGate({
         <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#1e2024] text-[#ffaf70]">
           <ShieldCheck size={20} />
         </div>
-        <h1 className="mt-5 font-display text-3xl font-semibold tracking-[-0.03em]">Studio workspace</h1>
-        <p className="mt-2 text-sm leading-6 text-[#777981]">
-          Sign in to manage services, orders, portfolio, enquiries and studio settings.
-        </p>
+        <h1 className="mt-5 font-display text-3xl font-semibold tracking-[-0.03em]">Owner login</h1>
+        <p className="mt-2 text-sm leading-6 text-[#777981]">Sign in to manage your studio.</p>
 
         {configured ? (
-          <div className="mt-7 space-y-5">
+          <form className="mt-7 space-y-5" onSubmit={(event) => { event.preventDefault(); void signIn(); }} data-testid="admin-login-form">
             <Field label="Email">
-              <TextInput type="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="studio@example.com" autoComplete="username" />
+              <TextInput type="email" name="email" value={email} onChange={(event) => setEmail(event.target.value)} placeholder="you@example.com" autoComplete="username" autoFocus />
             </Field>
             <Field label="Password">
-              <TextInput type="password" value={password} onChange={(event) => setPassword(event.target.value)} placeholder="••••••••" autoComplete="current-password" onKeyDown={(event) => { if (event.key === 'Enter') void signIn(); }} />
+              <div className="relative">
+                <TextInput type={showPassword ? 'text' : 'password'} name="password" value={password} onChange={(event) => setPassword(event.target.value)} placeholder="Your password" autoComplete="current-password" className="pr-16" />
+                <button type="button" onClick={() => setShowPassword((v) => !v)} className="absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-[#62646b]" aria-label={showPassword ? 'Hide password' : 'Show password'}>{showPassword ? 'Hide' : 'Show'}</button>
+              </div>
             </Field>
-            {error ? <StateMessage tone="error">{error}</StateMessage> : null}
-            <Button variant="dark" className="w-full justify-center" onClick={() => void signIn()} disabled={busy}>
+            {error ? <div role="alert"><StateMessage tone="error">{error}</StateMessage></div> : null}
+            <Button variant="dark" type="submit" className="w-full justify-center" disabled={busy || !email.trim() || !password}>
               {busy ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" /> : <LogIn size={16} />}
               Sign in
             </Button>
-            <p className="text-center text-xs text-[#686a70]">Studio owner only. Customers: <a href="/login" className="font-bold text-[#e42b52]">log in here</a>.</p>
-          </div>
+            <p className="text-center text-xs text-[#686a70]">Customer? <a href="/login" className="font-bold text-[#e42b52]">Log in here</a></p>
+          </form>
         ) : (
           <div className="mt-7 space-y-5">
             <StateMessage tone="info">
