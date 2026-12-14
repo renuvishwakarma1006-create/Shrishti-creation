@@ -1,3 +1,4 @@
+import { friendlyAuthError } from '@/lib/authValidation';
 import { OverviewDashboard } from '@/components/adminOverview';
 import { AdminCanvaSection, AdminNotificationsSection, AdminOrdersSection, AdminQuotationsSection, AdminServicesSection, AdminReviewsSection, AdminTemplatesSection } from '@/components/adminExtras';
 import { usePreviewSrc } from '@/lib/usePreviewSrc';
@@ -144,6 +145,12 @@ export default function AdminPage() {
         setStatus('unauthorized');
         return;
       }
+      if (data.role !== 'owner') {
+        setProfile(null);
+        setAuthMessage('Only the studio owner can open this area.');
+        setStatus('unauthorized');
+        return;
+      }
       setProfile({
         id: String(data.id),
         email: String(data.email ?? ''),
@@ -227,7 +234,7 @@ function AdminGate({
     setBusy(true);
     setError('');
     const { error: signInError } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
-    if (signInError) setError(signInError.message);
+    if (signInError) setError(friendlyAuthError(signInError.message, 'login'));
     setBusy(false);
   };
 
@@ -280,6 +287,7 @@ function AdminGate({
               {busy ? <span className="h-4 w-4 animate-spin rounded-full border-2 border-white border-t-transparent" /> : <LogIn size={16} />}
               Sign in
             </Button>
+            <p className="text-center text-xs text-[#686a70]">Studio owner only. Customers: <a href="/login" className="font-bold text-[#e42b52]">log in here</a>.</p>
           </div>
         ) : (
           <div className="mt-7 space-y-5">
