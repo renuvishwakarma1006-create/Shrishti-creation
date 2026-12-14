@@ -4,6 +4,7 @@ import { Link, useRouter } from '@/lib/router';
 import { randomId, useCatalog } from '@/lib/store';
 import { formatPrice, useServices } from '@/lib/services';
 import { useAuth } from '@/lib/auth';
+import { AccountWall } from '@/components/AccountWall';
 import { whatsappLink } from '@/lib/whatsapp';
 import { CanvaCallError, quickDesign } from '@/lib/canva';
 import { ReviewsPanel } from '@/components/Reviews';
@@ -21,7 +22,7 @@ export function DesignInCanvaButton({ service, label, title }: { service: Servic
   const [error, setError] = useState('');
   if (!service.canva) return null;
   const go = async () => {
-    if (!user) { navigate('/login'); return; }
+    if (!user) { navigate(`/signup?next=${encodeURIComponent(window.location.pathname + window.location.search)}`); return; }
     setBusy(true); setError('');
     try { await quickDesign({ serviceId: service.id, title: title ?? service.title, spec: service.canva! }); }
     catch (e) { setError(e instanceof CanvaCallError ? e.message : 'Something went wrong. Please try again.'); setBusy(false); }
@@ -223,6 +224,9 @@ export function QuotePage() {
     finally { busyRef.current = false; setBusy(false); }
   };
 
+  if (account.available && account.ready && !account.user) {
+    return <AccountWall reason={isOrder ? 'To place an order, please sign up first.' : 'To request a quote, please sign up first.'} next={`/quote${window.location.search}`} />;
+  }
   if (done) {
     return (
       <Container className="py-20 text-center">

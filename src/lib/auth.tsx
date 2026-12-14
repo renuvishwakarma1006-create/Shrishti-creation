@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { Session, User } from '@supabase/supabase-js';
 import { isSupabaseConfigured, supabase } from '@/lib/supabase';
-import { friendlyAuthError } from '@/lib/authValidation';
+import { friendlyAuthError, safeNext } from '@/lib/authValidation';
 
 /**
  * Customer accounts on top of Supabase Auth (email + password).
@@ -28,6 +28,8 @@ type AuthValue = {
   phone: string;
   signUp: (input: SignUpInput) => Promise<AuthResult>;
   signIn: (email: string, password: string) => Promise<AuthResult>;
+  /** Continue with Google (the customer's own Gmail login). Redirects the browser; resolves only on failure. */
+  signInWithGoogle: (next?: string) => Promise<AuthResult>;
   signOut: () => Promise<void>;
   requestPasswordReset: (email: string) => Promise<AuthResult>;
   updatePassword: (password: string) => Promise<AuthResult>;
@@ -99,6 +101,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return { ok: true };
   }, []);
 
+  const signInWithGoogle = useCallback<AuthValue['signInWithGoogle']>(async (next = '/account') => {
+    if (!supabase) return { ok: false, error: 'Accounts are not available right now.' };
+    const target = safeNext(next);
+    const { error } = await supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: `${window.location.origin}${target}` } });
+    if (!error) return { ok: true };
+    return { ok: false, error: /provider|not enabled|unsupported/i.test(error.message) ? 'Google sign-in is not switched on yet. Please create an account with your email.' : friendlyAuthError(error.message, 'login') };
+  }, []);
+
   const signOut = useCallback(async () => {
     if (supabase) await supabase.auth.signOut();
     setRecovering(false);
@@ -139,12 +149,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       phone: meta(user, 'phone'),
       signUp,
       signIn,
+      signInWithGoogle,
       signOut,
       requestPasswordReset,
       updatePassword,
       updateProfile,
     }),
-    [ready, user, recovering, signUp, signIn, signOut, requestPasswordReset, updatePassword, updateProfile],
+    [ready, user, recovering, signUp, signIn, signInWithGoogle, signOut, requestPasswordReset, updatePassword, updateProfile],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

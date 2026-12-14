@@ -5,7 +5,6 @@ import { BUSINESS_ADDRESS, PUBLISH_LOCAL_SEO, SITE_URL, useSeo, type SeoInput } 
 import { RouterProvider, useRouter } from '@/lib/router';
 import { AuthProvider } from '@/lib/auth';
 import { LangProvider } from '@/lib/i18n';
-import { EntryGate } from '@/components/EntryGate';
 import { findBusiness } from '@/data/businesses';
 import { faqs } from '@/data/site';
 import { Layout } from '@/components/layout';
@@ -301,7 +300,6 @@ function App() {
           <CatalogProvider>
             <RouteSeo />
             <Routes />
-            <EntryGate />
           </CatalogProvider>
         </AuthProvider>
       </LangProvider>
