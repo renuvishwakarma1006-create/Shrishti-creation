@@ -61,8 +61,16 @@ export async function sha256Hex(text: string): Promise<string> {
 export async function pkceChallenge(verifier: string): Promise<string> {
   return b64url(new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode(verifier))));
 }
+/** Reads CANVA_TOKEN_KEY leniently: ignores spaces, quotes and line breaks; accepts standard or URL-safe base64, or 64 hex characters. */
+export function parseTokenKey(value: string): Uint8Array<ArrayBuffer> {
+  const clean = value.replace(/[\s"']/g, '');
+  if (/^[0-9a-fA-F]{64}$/.test(clean)) return Uint8Array.from(clean.match(/../g) ?? [], (h) => parseInt(h, 16));
+  let std = clean.replace(/-/g, '+').replace(/_/g, '/');
+  while (std.length % 4) std += '=';
+  try { return unb64(std); } catch { throw new Error('CANVA_TOKEN_KEY is not valid base64'); }
+}
 async function aesKey(keyB64: string): Promise<CryptoKey> {
-  const raw = unb64(keyB64);
+  const raw = parseTokenKey(keyB64);
   if (raw.length !== 32) throw new Error('CANVA_TOKEN_KEY must be 32 bytes, base64 encoded');
   return crypto.subtle.importKey('raw', raw, 'AES-GCM', false, ['encrypt', 'decrypt']);
 }
