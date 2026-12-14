@@ -1,0 +1,8 @@
+{
+  "name": "Shrishti Creation",
+  "description": "Send your finished design to Shrishti Creation Point on WhatsApp.",
+  "intent": "design_editor",
+  "entry": "dist/app.js",
+  "permissions": ["external_link"],
+  "externalLinkHosts": ["wa.me"]
+}

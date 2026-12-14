@@ -289,3 +289,11 @@ Owner actions: add secrets in Supabase (Edge Functions, Secrets); set real price
 - Migration 005 applied live after owner approval (tables `reviews`, `design_templates`, view `review_summary`, 7 policies, moderation trigger). Existing data unchanged (5 enquiries, 88 services, 7 categories). Two follow-up revokes: extra anon table privileges on `design_templates`, and API execute on the trigger function `log_order_status()` (trigger confirmed still logging).
 - Site upgrade merged to `main`: languages (English, Hindi, Marathi, Gujarati), entry login gate, 3D home, business solutions, reviews and ratings, admin reviews/templates, new typography (Instrument Sans with Devanagari and Gujarati fallbacks).
 - Still owner actions: secret LINK_ENQUIRIES_TO_USER=true, prices, Canva app and secrets, leaked-password protection, backup check. Still off: payments, WhatsApp/email sending.
+
+### Update 16 Dec 2026 (security hardening and Canva)
+- Migration 006 (security hardening) applied live after owner approval: explicit table grants for the newer tables, removed truncate/references/trigger from API roles, anon can no longer read or insert `enquiries` directly (enquiries go through the `submit-enquiry` function), design-draft saving needs sign-in, internal trigger functions no longer callable from the API. Rollback file `20261216_006_security_hardening_rollback.sql` restores the exact earlier permissions. Existing data unchanged.
+- Migration 007 applied live: `service_role` table grants (needed by the `canva` function). Rollback file included.
+- Edge Function `canva`: version 13 live (lenient token-key handling). Canva account connected by the owner.
+- One-tap "Design it in Canva" on service pages; Canva Return button leads to `/canva/done`, which opens WhatsApp (918435307499) after 3 seconds. Saved designs also have a "Send on WhatsApp" button. Not yet tested against real Canva (test container cannot reach canva.com).
+- New folder `canva-app/`: Canva editor side panel with a "Send my design on WhatsApp" button. Built and unit-tested here; the owner must upload it in the Canva Developer Portal (see `canva-app/README.md`). Public use needs Canva review.
+- Still owner actions: leaked-password protection (Supabase Auth), real prices, backup check, Canva portal upload. Still off: payments, real WhatsApp/email sending.
