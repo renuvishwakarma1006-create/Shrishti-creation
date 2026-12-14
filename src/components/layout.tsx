@@ -95,9 +95,6 @@ function Header() {
               <Link to="/login" className="text-xs font-bold text-[#1e2024] transition hover:text-[#e42b52]">{t('cta.login')}</Link>
             )
           ) : null}
-          <Link to="/admin" className="hidden text-xs font-bold text-[#5d616a] transition hover:text-[#e42b52] 2xl:block">
-            Studio login
-          </Link>
         </div>
 
         <button
@@ -151,9 +148,6 @@ function Header() {
                 </div>
               )
             ) : null}
-            <Link to="/admin" className="text-center text-xs font-bold text-[#5d616a]">
-              Studio login
-            </Link>
           </div>
         </div>
       ) : null}
@@ -173,7 +167,7 @@ function Footer() {
     { label: 'Privacy policy', to: '/privacy' },
     { label: 'Terms & conditions', to: '/terms' },
     { label: 'Contact the studio', to: '/contact' },
-    { label: 'Studio login', to: '/admin' },
+    { label: 'Owner login', to: '/admin' },
   ];
 
   return (

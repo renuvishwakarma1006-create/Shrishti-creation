@@ -94,7 +94,7 @@ export function LoginPage() {
   const [busy, setBusy] = useState(false);
   const limiter = useAttemptLimiter();
 
-  useEffect(() => { if (ready && user) navigate(next, { replace: true }); }, [ready, user, next, navigate]);
+  useEffect(() => { if (ready && user && !busy) navigate(next, { replace: true }); }, [ready, user, busy, next, navigate]);
 
   if (!available) return <Unavailable />;
   if (!ready) return <Container><Spinner /></Container>;
@@ -115,7 +115,7 @@ export function LoginPage() {
     <AuthShell
       title="Welcome back"
       intro="Log in to keep your details ready for every enquiry."
-      footer={<>New here? <Link to={`/signup${query.get('next') ? `?next=${encodeURIComponent(next)}` : ''}`} className="font-bold text-[#e42b52]">Create an account</Link></>}
+      footer={<>New here? <Link to={`/signup${query.get('next') ? `?next=${encodeURIComponent(next)}` : ''}`} className="font-bold text-[#e42b52]">Create an account</Link><span className="mt-3 block text-[11px] text-[#99999e]">Studio owner? <Link to="/admin" className="font-bold">Owner login</Link></span></>}
     >
       <form onSubmit={submit} className="space-y-4" noValidate>
         {error ? <div role="alert"><StateMessage tone="error">{error}</StateMessage></div> : null}
@@ -141,7 +141,7 @@ export function SignupPage() {
   const [busy, setBusy] = useState(false);
   const [sentTo, setSentTo] = useState('');
 
-  useEffect(() => { if (ready && user) navigate(next, { replace: true }); }, [ready, user, next, navigate]);
+  useEffect(() => { if (ready && user && !busy) navigate(next, { replace: true }); }, [ready, user, busy, next, navigate]);
 
   if (!available) return <Unavailable />;
   if (!ready) return <Container><Spinner /></Container>;

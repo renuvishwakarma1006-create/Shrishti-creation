@@ -10,6 +10,7 @@ const cors = { 'access-control-allow-origin':'*','access-control-allow-headers':
 let pass = 0, fail = 0; const ok = (n, c) => { (c ? pass++ : fail++); console.log((c ? 'PASS ' : 'FAIL ') + n); };
 
 // ---- stateful mock of Supabase Auth
+const admins = new Map(); // email -> role (rows of admin_profiles)
 const users = new Map();   // email -> { id, password, confirmed, meta }
 const tokens = new Map();  // access token -> email
 const state = { confirm: true, rateLimit: false };
@@ -49,6 +50,12 @@ async function newPage() {
       if (m === 'PUT') { const u = users.get(email); if (body.password) u.password = body.password; if (body.data) u.meta = { ...u.meta, ...body.data }; }
       return reply(200, userObj(email));
     }
+    if (p === '/rest/v1/admin_profiles') {
+      const email = tokens.get(bearer); const role = email ? admins.get(email) : undefined;
+      if (!role) return (req.headers()['accept'] || '').includes('pgrst.object') ? reply(406, { code: 'PGRST116', message: 'no rows' }) : reply(200, []);
+      const row = { id: users.get(email).id, email, display_name: 'Studio', role };
+      return reply(200, (req.headers()['accept'] || '').includes('pgrst.object') ? row : [row]);
+    }
     if (p === '/auth/v1/logout') return reply(204, null);
     if (p === '/auth/v1/recover') return reply(200, {});
     if (p === '/rest/v1/rpc/get_design_project_by_token') { const { preview_data_url, ...light } = project; return reply(200, body.p_token === project.share_token ? [{ ...light, preview_data_url:'inline:' }] : []); }
@@ -67,7 +74,7 @@ const fill = async (page, sel, v) => { await page.locator(sel).first().fill(v); 
 { const page = await newPage();
   await page.goto(BASE + '/'); await page.waitForSelector('header');
   ok('header shows "Log in" when signed out', (await page.locator('header a[href="/login"]').count()) >= 1);
-  ok('studio login link still present', (await page.locator('header a[href="/admin"]').count()) >= 1);
+  ok('no studio login link in the public header; one owner login link in the footer', (await page.locator('header a[href="/admin"]').count()) === 0 && (await page.locator('footer a[href="/admin"]').count()) === 1);
   await page.goto(BASE + '/account'); await page.waitForURL(/\/login\?next=%2Faccount/, { timeout: 8000 });
   ok('/account redirects a signed-out visitor to /login with next=/account', page.url().includes('/login?next=%2Faccount'));
   const robots = await page.evaluate(() => document.querySelector('meta[name=robots]')?.content);
@@ -202,6 +209,27 @@ async function signup(page, email, name = 'Asha Rao') {
   await page.goto(BASE + '/admin'); await page.waitForTimeout(1200);
   ok('studio /admin login screen still works for a signed-out visitor', /studio|sign in|log in/i.test(await bodyText(page)));
   await page.context().close(); }
+
+// 8. customers and the owner use different doors
+{ users.set('owner@studio.test', { id: crypto.randomUUID(), password: 'OwnerPass1', confirmed: true, meta: {} }); admins.set('owner@studio.test', 'owner');
+  users.set('designer@studio.test', { id: crypto.randomUUID(), password: 'DesignPass1', confirmed: true, meta: {} }); admins.set('designer@studio.test', 'designer');
+  const page = await newPage();
+  await page.goto(BASE + '/login'); await page.waitForSelector('form');
+  await fill(page, '#email', 'owner@studio.test'); await fill(page, '#password', 'OwnerPass1'); await page.getByRole('button', { name: 'Log in' }).click(); await page.waitForSelector('[role=alert]');
+  ok('the owner account is refused on the customer login with a pointer to the studio page', /studio owner account/i.test(await bodyText(page)) && (await page.evaluate(() => Object.keys(localStorage).filter(k => k.includes('auth-token')).length)) === 0 && page.url().includes('/login'));
+  ok('customer login page links to the owner login', (await page.locator('a[href="/admin"]').count()) >= 1);
+  await page.goto(BASE + '/admin'); await page.waitForSelector('input[type=email]');
+  await page.fill('input[type=email]', 'designer@studio.test'); await page.fill('input[type=password]', 'DesignPass1'); await page.getByRole('button', { name: 'Sign in' }).click();
+  await page.waitForFunction(() => /only the studio owner/i.test(document.body.innerText), null, { timeout: 8000 });
+  ok('a non-owner studio role is denied on the admin page', true);
+  await page.context().close();
+  const p2 = await newPage();
+  await p2.goto(BASE + '/admin'); await p2.waitForSelector('input[type=email]');
+  await p2.fill('input[type=email]', 'owner@studio.test'); await p2.fill('input[type=password]', 'OwnerPass1'); await p2.getByRole('button', { name: 'Sign in' }).click();
+  await p2.waitForTimeout(2500);
+  const t = await bodyText(p2);
+  ok('the owner signs in on the admin page and is not denied', !/only the studio owner|not listed as a studio admin/i.test(t) && !/sign in/i.test(await p2.locator('button:has-text("Sign in")').allInnerTexts().then((a) => a.join(' '))));
+  await p2.context().close(); }
 
 await browser.close();
 console.log(`--- PASS: ${pass}  FAIL: ${fail}`); process.exit(fail ? 1 : 0);

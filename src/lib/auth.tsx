@@ -11,6 +11,7 @@ import { friendlyAuthError } from '@/lib/authValidation';
  *   table (see AdminPage / `is_studio_user()`), so a customer account can never reach studio data.
  * - Without Supabase (sample mode) accounts are unavailable and the pages say so; nothing is faked.
  */
+export const OWNER_ACCOUNT_MESSAGE = 'This is the studio owner account. Please sign in on the Studio page (footer link "Owner login").';
 export type AuthResult = { ok: boolean; error?: string; needsConfirmation?: boolean; message?: string };
 
 export type SignUpInput = { name: string; email: string; phone: string; password: string };
@@ -84,8 +85,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signIn = useCallback<AuthValue['signIn']>(async (email, password) => {
     if (!supabase) return { ok: false, error: 'Accounts are not available right now.' };
-    const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
-    return error ? { ok: false, error: friendlyAuthError(error.message, 'login') } : { ok: true };
+    const { data, error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
+    if (error) return { ok: false, error: friendlyAuthError(error.message, 'login') };
+    // Customer login is for customers only: the studio owner signs in on the admin page.
+    const uid = data.user?.id;
+    if (uid) {
+      const { data: rows } = await supabase.from('admin_profiles').select('id').eq('id', uid).limit(1);
+      if (rows && rows.length > 0) {
+        await supabase.auth.signOut();
+        return { ok: false, error: OWNER_ACCOUNT_MESSAGE };
+      }
+    }
+    return { ok: true };
   }, []);
 
   const signOut = useCallback(async () => {
