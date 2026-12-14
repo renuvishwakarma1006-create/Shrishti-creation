@@ -1,0 +1,26 @@
+{
+  "name": "shrishti-canva-app",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Shrishti Creation: panel inside the Canva editor that sends the customer's design enquiry to the studio WhatsApp.",
+  "type": "module",
+  "scripts": {
+    "test": "node --experimental-strip-types --test src/whatsapp.test.ts",
+    "typecheck": "tsc --noEmit",
+    "build": "esbuild src/index.tsx --bundle --minify --format=iife --jsx=automatic --loader:.css=css --outfile=dist/app.js"
+  },
+  "dependencies": {
+    "@canva/app-ui-kit": "^5.16.2",
+    "@canva/design": "^3.0.0",
+    "@canva/intents": "latest",
+    "@canva/platform": "^2.2.3",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "esbuild": "^0.25.0",
+    "typescript": "^5.6.0"
+  }
+}
