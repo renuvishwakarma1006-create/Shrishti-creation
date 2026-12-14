@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from 'react';
 import { ArrowRight, ArrowUpRight, FileCheck2, Languages, MessageCircle, Palette, Printer, Sparkles, UserCheck, Wand2, Zap } from 'lucide-react';
 import { Link } from '@/lib/router';
 import { useCatalog } from '@/lib/store';
@@ -36,6 +37,24 @@ const STEPS = [
   { n: '04', title: 'Print and deliver', text: 'Print-ready files, careful printing and local delivery from Shujalpur.' },
 ];
 
+/** Scroll-in statement: each word fades and un-blurs in turn (static when motion is reduced). */
+function WordReveal({ text }: { text: string }) {
+  const ref = useRef<HTMLParagraphElement>(null);
+  const [shown, setShown] = useState(false);
+  useEffect(() => {
+    const node = ref.current;
+    if (!node || typeof IntersectionObserver === 'undefined') { setShown(true); return; }
+    const io = new IntersectionObserver((entries) => { if (entries.some((e) => e.isIntersecting)) { setShown(true); io.disconnect(); } }, { rootMargin: '0px 0px -10% 0px' });
+    io.observe(node);
+    return () => io.disconnect();
+  }, []);
+  return (
+    <p ref={ref} className={`word-reveal font-wide mx-auto max-w-4xl text-center text-[clamp(1.3rem,3.2vw,2.6rem)] leading-[1.35] text-[#1e2024] ${shown ? 'in' : ''}`} data-testid="word-reveal">
+      {text.split(' ').map((w, i) => <span key={i} style={{ transitionDelay: `${i * 90}ms` }}>{w}&nbsp;</span>)}
+    </p>
+  );
+}
+
 export default function HomePage() {
   const { database } = useCatalog();
   const { t } = useLang();
@@ -45,21 +64,35 @@ export default function HomePage() {
 
   return (
     <>
-      <Section className="pb-10 pt-6 sm:pt-8 lg:pb-14">
+      <Section className="pb-6 pt-6 sm:pt-8">
         <Container>
-          <div className="relative overflow-hidden rounded-[2rem] bg-gradient-to-b from-[#ebe5de] via-[#f5f1eb] to-[#fbfaf8] px-6 py-12 sm:px-10 sm:py-16 lg:rounded-[2.5rem] lg:px-16 lg:py-20">
-            <div className="grid items-center gap-10 lg:grid-cols-[1.05fr_0.95fr]">
+          <div className="landing-hero relative overflow-hidden rounded-[2rem] px-5 pb-8 pt-8 sm:px-10 sm:pt-10 lg:rounded-[2.5rem] lg:px-14" data-testid="landing-hero">
+            <span className="spark" style={{ left: '1.5%', top: '3%', animationDelay: '0s' }} aria-hidden="true" />
+            <span className="spark" style={{ right: '5%', top: '9%', animationDelay: '1.1s' }} aria-hidden="true" />
+            <span className="spark" style={{ left: '44%', top: '10%', animationDelay: '2s', width: 14, height: 14 }} aria-hidden="true" />
+            <div className="relative z-10 grid gap-6 text-xs sm:grid-cols-[1fr_auto_1fr] sm:items-start" aria-hidden="true">
+              <ul className="font-semibold leading-5 text-white">
+                <li>Design</li><li>Print</li><li>Deliver</li>
+              </ul>
+              <div className="flex flex-wrap gap-2 sm:max-w-sm sm:justify-center">
+                {['Wedding cards', 'Business', 'Social posts', 'Flex & banners', 'Video'].map((p, i) => <span key={p} className={`pill ${i === 1 ? 'on' : ''}`}>{p}</span>)}
+              </div>
+              <ul className="cycle hidden text-right text-xl font-semibold leading-7 sm:block lg:text-2xl">
+                {['Imagine', 'Design', 'Print', 'Deliver', 'Celebrate'].map((w, i) => <li key={w} style={{ animationDelay: `${i * 1.2}s` }}>{w}</li>)}
+              </ul>
+            </div>
+            <div className="relative z-10 mt-6 grid items-center gap-8 lg:grid-cols-[1.05fr_0.95fr]">
               <div>
-                <p className="text-[11px] font-bold uppercase tracking-[0.22em] text-[#e42b52]">{t('home.eyebrow')}</p>
-                <h1 className="mt-6 max-w-3xl font-display text-[clamp(2.5rem,5.2vw,4.8rem)] font-semibold leading-[1] tracking-[-0.04em] text-[#1e2024]">
-                  {t('home.title1')}<br />{t('home.title2')} <span className="text-[#e42b52]">{t('home.title3')}</span>
+                <p className="blur-in text-[11px] font-bold uppercase tracking-[0.22em] text-[#ff7a93]">{t('home.eyebrow')}</p>
+                <h1 className="blur-in font-wide mt-5 max-w-3xl text-[clamp(1.35rem,2.6vw,2.3rem)] leading-[1.3] text-white" style={{ animationDelay: '.15s' }}>
+                  {t('home.title1')} {t('home.title2')} <span className="text-[#ff5c7c]">{t('home.title3')}</span>
                 </h1>
-                <p className="mt-5 text-sm font-bold italic text-[#8a1538]">{settings.tagline}</p>
-                <p className="mt-4 max-w-xl text-base leading-7 text-[#4f5157] sm:text-lg">{t('home.lead')}</p>
-                <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+                <p className="blur-in mt-5 text-sm font-semibold italic text-[#ffaf70]" style={{ animationDelay: '.3s' }}>{settings.tagline}</p>
+                <p className="blur-in mt-4 max-w-xl text-base leading-7 text-[#c9c6c1]" style={{ animationDelay: '.4s' }}>{t('home.lead')}</p>
+                <div className="blur-in mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap" style={{ animationDelay: '.5s' }}>
                   <LinkButton variant="coral" href="/services" className="justify-center"><Sparkles size={15} /> {t('cta.start')}</LinkButton>
-                  <LinkButton variant="dark" href="/portfolio" className="justify-center">{t('cta.work')} <ArrowRight size={15} /></LinkButton>
-                  <LinkButton variant="outline" href={whatsappLink(settings, 'Hello Shrishti Creation Point, I would like to discuss a design project.')} external className="justify-center"><MessageCircle size={15} /> {t('cta.whatsapp')}</LinkButton>
+                  <LinkButton variant="outline" href="/portfolio" className="justify-center !border-white/30 !text-white hover:!border-white hover:!text-white">{t('cta.work')} <ArrowRight size={15} /></LinkButton>
+                  <LinkButton variant="outline" href={whatsappLink(settings, 'Hello Shrishti Creation Point, I would like to discuss a design project.')} external className="justify-center !border-white/30 !text-white hover:!border-white hover:!text-white"><MessageCircle size={15} /> {t('cta.whatsapp')}</LinkButton>
                 </div>
               </div>
               <div className="hero-stage" data-scene aria-hidden="true">
@@ -72,8 +105,15 @@ export default function HomePage() {
                 </div>
               </div>
             </div>
+            <p className="wordmark font-wide relative -mt-6 select-none text-center sm:-mt-10 lg:-mt-12" aria-hidden="true">
+              {'SHRISHTI'.split('').map((ch, i) => <span key={i} className="wm-l" style={{ animationDelay: `${0.1 + i * 0.07}s` }}>{ch}</span>)}
+            </p>
           </div>
         </Container>
+      </Section>
+
+      <Section className="py-10 lg:py-14">
+        <Container><WordReveal text={settings.tagline} /></Container>
       </Section>
 
       <Section className="py-12 lg:py-16" id="why-shrishti">
