@@ -60,4 +60,10 @@ for (const gone of ['/login', '/signup', '/account', '/canva/done', '/canva/call
   await page.waitForSelector('text=reset link is on its way');
   ok('reset email request is sent to Supabase', page.seen.includes('/auth/v1/recover'));
   await done(page); }
+{ const page = await newPage(); await page.goto(BASE + '/'); await page.waitForSelector('[data-testid="category-list"]');
+  ok('home lists every category as a row with tag chips', (await page.locator('[data-testid="category-list"] a.nv-row').count()) === 7 && (await page.locator('[data-testid="category-list"] .nv-chip').count()) >= 14);
+  await page.locator('[data-testid="studio-numbers"]').scrollIntoViewIfNeeded(); await page.waitForTimeout(2200);
+  ok('studio numbers count up to the real totals (88 services)', /88/.test(await page.locator('[data-testid="studio-numbers"]').innerText()));
+  ok('page keeps the original light colours and the footer has the giant wordmark', (await page.evaluate(() => getComputedStyle(document.querySelector('.site-3d')).backgroundColor)) === 'rgb(251, 250, 248)' && (await page.locator('[data-testid="footer-wordmark"]').count()) === 1);
+  await done(page); }
 console.log(`--- PASS: ${pass}  FAIL: ${fail}`); await browser.close(); srv.close(); process.exit(fail ? 1 : 0);

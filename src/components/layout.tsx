@@ -149,7 +149,11 @@ function Footer() {
   ];
 
   return (
-    <footer className="bg-[#1e2024] px-5 py-16 text-white sm:px-8 lg:px-10">
+    <footer className="overflow-hidden bg-[#1e2024] px-5 pb-10 pt-16 text-white sm:px-8 lg:px-10">
+      <Container className="mb-14">
+        <p className="text-xs font-semibold text-white/80">Crafted by hand in Shujalpur Mandi. Designed for your occasion.</p>
+        <p className="nv-big mt-5 select-none" aria-hidden="true" data-testid="footer-wordmark">Shrishti</p>
+      </Container>
       <Container className="grid gap-12 md:grid-cols-2 lg:grid-cols-[1.15fr_0.8fr_0.8fr_0.9fr]">
         <div>
           <span className="inline-flex rounded-2xl bg-white p-3"><BrandMark /></span>
@@ -203,6 +207,12 @@ function Footer() {
               <Instagram size={16} />
               {settings.instagramHandle}
             </a>
+            <div className="flex gap-3 pt-3">
+              <a href={settings.instagramUrl} target="_blank" rel="noreferrer" aria-label="Instagram" className="social-dot"><Instagram size={17} /></a>
+              <a href={whatsappLink(settings)} target="_blank" rel="noreferrer" aria-label="WhatsApp" className="social-dot"><MessageCircle size={17} /></a>
+              <a href={telLink(settings)} aria-label="Call the studio" className="social-dot"><Phone size={17} /></a>
+              <a href={mailLink(settings)} aria-label="Email the studio" className="social-dot"><Mail size={17} /></a>
+            </div>
             <p className="pt-2 text-xs leading-5 text-white/35">{settings.openingHours}</p>
           </div>
         </div>
