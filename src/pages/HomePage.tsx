@@ -235,7 +235,7 @@ export default function HomePage() {
       </Section>
 
       <Section className="py-10 lg:py-14">
-        <Container data-testid="studio-numbers">
+        <Container><div data-testid="studio-numbers">
           {[[categories.length, 'Categories', 'From wedding cards to flex banners, logos and video.'], [services.length, 'Design and print services', 'Each one starts with a written quotation you approve first.'], [BUSINESS_TYPES.length, 'Business types served', 'Ready-made graphic sets for shops, clinics, schools and more.']].map(([n, label, text]) => (
             <div key={String(label)} className="nv-stat">
               <p className="text-sm font-semibold text-[#3c3e43]">({label})</p>
@@ -243,7 +243,7 @@ export default function HomePage() {
               <p className="max-w-xs text-xs leading-5 text-[#777981]">{text}</p>
             </div>
           ))}
-        </Container>
+        </div></Container>
       </Section>
 
       {SHOWCASES.map((sc, idx) => {
