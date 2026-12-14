@@ -5,6 +5,7 @@ import { randomId, useCatalog } from '@/lib/store';
 import { formatPrice, useServices } from '@/lib/services';
 import { whatsappLink } from '@/lib/whatsapp';
 import { ReviewsPanel } from '@/components/Reviews';
+import { EditInCanvaButton } from '@/components/EditInCanva';
 import type { Service, ServiceCategory } from '@/data/services';
 import type { Enquiry } from '@/lib/types';
 import { Badge, Breadcrumbs, Container, EmptyState, Eyebrow, Field, LinkButton, Section, Select, StateMessage, TextArea, TextInput } from '@/components/ui';
@@ -132,8 +133,10 @@ export function ServiceDetailPage({ categoryId, serviceId }: { categoryId: strin
               <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
                 <LinkButton variant="coral" href={`/quote?service=${service.id}&intent=order`} className="justify-center"><Sparkles size={15} /> Order this service</LinkButton>
                 <LinkButton variant="outline" href={`/quote?service=${service.id}`} className="justify-center">Send an enquiry</LinkButton>
+                <EditInCanvaButton service={service} />
                 <LinkButton variant="outline" href={whatsappLink(database.settings, `Hello ${database.settings.studioName}, I am interested in: ${service.title}`)} external className="justify-center"><MessageCircle size={15} /> WhatsApp</LinkButton>
               </div>
+              {service.canva ? <p className="mt-5 text-xs leading-5 text-[#777981]">Prefer to design it yourself? Tap <b>Edit in Canva</b>, make it with your own Canva account, then send us the link for printing or polishing. No sign-up needed here.</p> : null}
             </div>
           </div>
           <div className="mt-12"><ReviewsPanel target="service" targetId={service.id} label={service.title} /></div>

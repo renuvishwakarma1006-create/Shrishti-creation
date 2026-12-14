@@ -45,8 +45,18 @@ for (const gone of ['/login', '/signup', '/account', '/canva/done', '/canva/call
 { const page = await newPage(); await page.goto(BASE + '/quote'); await page.waitForSelector('form[aria-label="Request a quote"]');
   ok('quote form opens with no login or wall', (await page.locator('[data-testid="account-wall"]').count()) === 0);
   await done(page); }
-{ const page = await newPage(); await page.goto(BASE + '/services/business-printing/visiting-cards'); await page.waitForSelector('a[href^="/quote?service="]');
-  ok('service page has no Design-in-Canva login button', (await page.locator('[data-testid="design-in-canva"]').count()) === 0);
+{ const page = await newPage(); await page.goto(BASE + '/services/wedding-invitations/hindu-wedding-invitations'); await page.waitForSelector('[data-testid="design-in-canva"]');
+  ok('service page has Edit in Canva with no login', /edit in canva/i.test(await page.locator('[data-testid="design-in-canva"]').innerText()));
+  const before = page.seen.length;
+  await page.locator('[data-testid="design-in-canva"]').click(); await page.waitForSelector('[data-testid="canva-guide"]');
+  ok('guide shows the exact Canva size for this service', /1050 × 1500 px/.test(await page.locator('[data-testid="canva-size"]').innerText()));
+  ok('guide offers Open Canva in a new tab', (await page.locator('[data-testid="canva-guide"] a[href="https://www.canva.com/"][target="_blank"]').count()) === 1);
+  ok('opening the guide asks nothing from Supabase (no account, nothing stored)', page.seen.length === before);
+  await page.locator('[data-testid="canva-guide"] a[href^="/quote?service="]').click(); await page.waitForSelector('form[aria-label="Request a quote"]');
+  ok('continue goes to the enquiry form with the service chosen', /service=hindu-wedding-invitations/.test(page.url()));
+  await done(page); }
+{ const page = await newPage(); await page.goto(BASE + '/business/restaurant'); await page.waitForSelector('[data-testid="business-graphics"]');
+  ok('business graphics offer Edit in Canva', (await page.locator('[data-testid="business-graphics"] [data-testid="design-in-canva"]').count()) >= 1);
   await done(page); }
 { const page = await newPage(); await page.goto(BASE + '/admin'); await page.waitForSelector('[data-testid="admin-login-form"]');
   ok('admin shows the owner login form', /owner login/i.test(await page.locator('h1').innerText()));
