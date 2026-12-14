@@ -174,7 +174,7 @@ const BASE = 'http://localhost:4599';
   ok('category page shows its services', (await page.locator('a[href^="/services/wedding-invitations/"]').count()) === 16);
   await page.locator('a[href^="/services/wedding-invitations/"]').first().click(); await page.waitForSelector('a[href^="/quote?service="]');
   ok('service detail has Order, Enquiry, Canva and WhatsApp actions', (await page.locator('a[href*="intent=order"]').count()) === 1 && (await page.locator('a[href^="/quote?service="]').count()) === 2);
-  ok('service detail Canva and WhatsApp', (await page.locator('a[href^="/account?canva="]').count()) === 1 && (await page.locator('a[href*="wa.me"]').count()) >= 1);
+  ok('service detail Canva and WhatsApp', (await page.locator('[data-testid="design-in-canva"]').count()) === 1 && (await page.locator('a[href*="wa.me"]').count()) >= 1);
   await page.goto(BASE + '/services/nope/nothing'); await page.waitForSelector('text=was not found');
   ok('unknown service shows a friendly message', true);
   await page.context().close(); }

@@ -41,6 +41,7 @@ const SignupPage = lazy(() => import('@/pages/AuthPages').then((m) => ({ default
 const ForgotPasswordPage = lazy(() => import('@/pages/AuthPages').then((m) => ({ default: m.ForgotPasswordPage })));
 const ResetPasswordPage = lazy(() => import('@/pages/AuthPages').then((m) => ({ default: m.ResetPasswordPage })));
 const CanvaCallbackPage = lazy(() => import('@/components/CustomerDashboard').then((m) => ({ default: m.CanvaCallbackPage })));
+const CanvaDonePage = lazy(() => import('@/components/CustomerDashboard').then((m) => ({ default: m.CanvaDonePage })));
 const AccountPage = lazy(() => import('@/pages/AuthPages').then((m) => ({ default: m.AccountPage })));
 
 /**
@@ -125,7 +126,7 @@ function renderPage(root: string | undefined, child: string | undefined, third?:
     case 'account':
       return <AccountPage />;
     case 'canva':
-      return child === 'callback' ? <CanvaCallbackPage /> : <NotFound />;
+      return child === 'callback' ? <CanvaCallbackPage /> : child === 'done' ? <CanvaDonePage /> : <NotFound />;
     default:
       return <NotFound />;
   }
