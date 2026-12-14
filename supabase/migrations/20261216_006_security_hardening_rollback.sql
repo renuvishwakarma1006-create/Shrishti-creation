@@ -6,8 +6,12 @@ revoke all on function public.is_studio_user() from anon, authenticated;
 revoke all on function public.enquiries_guard_user_id(), public.reviews_guard(), public.touch_updated_at() from anon, authenticated;
 grant execute on function public.is_studio_user(), public.enquiries_guard_user_id(), public.reviews_guard(), public.touch_updated_at() to public;
 
--- C (undo)
+-- D (undo)
+grant execute on function public.save_design_project(uuid, text, text, text, text, jsonb, jsonb, text, text) to anon;
+
+-- C and C2 (undo)
 grant select, insert on public.enquiries to anon;
+grant insert on public.enquiries to authenticated;
 
 -- B (undo): the exact list that existed before
 grant truncate, references, trigger on public.admin_profiles, public.categories, public.enquiries, public.portfolio_items,

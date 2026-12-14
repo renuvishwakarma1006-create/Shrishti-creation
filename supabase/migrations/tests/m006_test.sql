@@ -38,6 +38,9 @@ create table public.website_settings(id int generated always as identity primary
 create table public.design_assets(id int generated always as identity primary key);
 create table public.design_projects(id int generated always as identity primary key);
 create view public.review_summary with (security_invoker=true) as select status, count(id) as n from public.reviews group by status;
+create function public.save_design_project(p_id uuid, p_token text, p_customer_name text, p_product_id text, p_template_id text, p_document jsonb, p_print_selection jsonb, p_notes text, p_status text) returns int language sql security definer set search_path='' as $$ select 1 $$;
+revoke all on function public.save_design_project(uuid, text, text, text, text, jsonb, jsonb, text, text) from public;
+grant execute on function public.save_design_project(uuid, text, text, text, text, jsonb, jsonb, text, text) to anon, authenticated;
 create trigger t_guard before insert on public.reviews for each row execute function public.reviews_guard();
 create trigger t_enq before insert on public.enquiries for each row execute function public.enquiries_guard_user_id();
 -- live grants that exist today
@@ -118,6 +121,7 @@ do $$ begin insert into public.enquiries(note) values ('spam'); raise notice 'FA
 do $$ begin perform 1 from public.enquiries; raise notice 'FAIL anon can read enquiries table'; exception when insufficient_privilege then raise notice 'PASS anon cannot read enquiries'; end $$;
 do $$ begin perform 1 from public.orders; raise notice 'FAIL anon read orders'; exception when insufficient_privilege then raise notice 'PASS anon cannot read orders'; end $$;
 do $$ begin truncate public.products; raise notice 'FAIL anon truncate'; exception when insufficient_privilege then raise notice 'PASS anon cannot truncate'; end $$;
+select pg_temp.t('anon cannot run save_design_project (D)', not has_function_privilege('anon','public.save_design_project(uuid,text,text,text,text,jsonb,jsonb,text,text)','execute'));
 select pg_temp.t('is_studio_user still callable by anon (policies need it)', has_function_privilege('anon','public.is_studio_user()','execute'));
 reset role;
 -- AFTER: customers
@@ -126,8 +130,9 @@ select pg_temp.t('customer sees services', (select count(id) from public.service
 select pg_temp.t('customer sees only own order', (select count(id) from public.orders)=1);
 insert into public.reviews(user_id) values (:'A');
 select pg_temp.t('review insert works and trigger still fires', (select status from public.reviews where user_id=:'A')='pending');
-insert into public.enquiries(note) values ('direct signed-in insert');
-select pg_temp.t('signed-in enquiry insert still allowed (option C2 not applied) and own row readable', (select count(id) from public.enquiries)=1);
+do $$ begin insert into public.enquiries(note) values ('direct signed-in insert'); raise notice 'FAIL signed-in direct enquiry insert allowed'; exception when insufficient_privilege then raise notice 'PASS signed-in cannot insert enquiries directly (C2)'; end $$;
+select pg_temp.t('signed-in user can still read enquiries table (own rows)', (select count(id) from public.enquiries)=0);
+select pg_temp.t('signed-in can still run save_design_project', has_function_privilege('authenticated','public.save_design_project(uuid,text,text,text,text,jsonb,jsonb,text,text)','execute'));
 update public.services set price=1;
 select pg_temp.t('customer cannot change prices', (select count(id) from public.services where price is not null)=0);
 do $$ begin truncate public.services; raise notice 'FAIL customer truncate'; exception when insufficient_privilege then raise notice 'PASS customer cannot truncate'; end $$;

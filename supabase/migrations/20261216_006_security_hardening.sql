@@ -21,6 +21,13 @@ revoke truncate, references, trigger on all tables in schema public from anon, a
 --    submit-enquiry function, which uses the service key and does the validation and spam check.
 revoke select, insert on public.enquiries from anon;
 
+-- C2. Signed-in users cannot insert enquiries directly either; they still read their own (My Enquiries).
+revoke insert on public.enquiries from authenticated;
+
+-- D. Signed-out visitors cannot create or edit design drafts. The built-in editor is discontinued.
+--    Signed-in users keep access. Share links that only view a design are not affected.
+revoke execute on function public.save_design_project(uuid, text, text, text, text, jsonb, jsonb, text, text) from public, anon;
+
 -- E. Tidy function access. Same behaviour for visitors, but listed explicitly.
 revoke all on function public.is_studio_user() from public;
 grant execute on function public.is_studio_user() to anon, authenticated;
