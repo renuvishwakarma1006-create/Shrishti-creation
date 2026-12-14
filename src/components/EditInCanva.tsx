@@ -1,39 +1,15 @@
 import { useState } from 'react';
 import { ArrowRight, Check, Copy, ExternalLink } from 'lucide-react';
-import { useRouter } from '@/lib/router';
 import { Button, LinkButton, Modal } from '@/components/ui';
 import type { Service } from '@/data/services';
 
 /**
  * "Edit in Canva" without any Shrishti login. The customer designs in Canva with their own Canva account and sends us the share link.
- *
- * - Default: a short guide with the exact size to type into Canva's "Custom size", then a link into the enquiry form with the service chosen.
- * - If `VITE_CANVA_BUTTON_API_KEY` is set (a public Canva Button key from the Canva developer portal; it is meant for browser code),
- *   the Canva editor opens at the right size and hands the finished design link back to the enquiry form. Any failure falls back to the guide.
- * Nothing about the customer is stored by this website.
+ * A short guide shows the exact size to type into Canva's "Custom size", then links into the enquiry form with the service chosen.
+ * Nothing about the customer is stored by this website. (Canva's embeddable editor, the "Canva Button", is no longer offered
+ * outside China, so the editor opens on canva.com in a new tab.)
  */
-type CanvaButtonApi = { createDesign: (options: { design: { type: 'Custom'; dimensions: { width: number; height: number; units: 'px' } }; editor?: { publishLabel?: string }; onDesignPublish?: (result: { exportUrl?: string }) => void }) => void };
-type CanvaGlobal = { DesignButton?: { initialize: (options: { apiKey: string }) => Promise<CanvaButtonApi> } };
-
-const SDK_URL = 'https://sdk.canva.com/designbutton/v2/api.js';
-const API_KEY = (import.meta.env.VITE_CANVA_BUTTON_API_KEY as string | undefined)?.trim() || '';
-
-function loadCanvaButton(): Promise<CanvaButtonApi> {
-  return new Promise((resolve, reject) => {
-    const start = () => {
-      const canva = (window as unknown as { Canva?: CanvaGlobal }).Canva;
-      if (!canva?.DesignButton) { reject(new Error('Canva button unavailable')); return; }
-      canva.DesignButton.initialize({ apiKey: API_KEY }).then(resolve, reject);
-    };
-    if ((window as unknown as { Canva?: CanvaGlobal }).Canva?.DesignButton) { start(); return; }
-    const script = document.createElement('script');
-    script.src = SDK_URL; script.async = true; script.onload = start; script.onerror = () => reject(new Error('Canva script blocked'));
-    document.head.appendChild(script);
-  });
-}
-
 export function EditInCanvaButton({ service, label = 'Edit in Canva', title }: { service: Service; label?: string; title?: string }) {
-  const { navigate } = useRouter();
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const spec = service.canva;
@@ -41,27 +17,13 @@ export function EditInCanvaButton({ service, label = 'Edit in Canva', title }: {
   const size = `${spec.width} × ${spec.height} px`;
   const quoteHref = `/quote?service=${encodeURIComponent(service.id)}`;
 
-  const start = async () => {
-    if (!API_KEY) { setOpen(true); return; }
-    try {
-      const api = await loadCanvaButton();
-      api.createDesign({
-        design: { type: 'Custom', dimensions: { width: spec.width, height: spec.height, units: 'px' } },
-        editor: { publishLabel: 'Send to the studio' },
-        onDesignPublish: (result) => {
-          const url = result.exportUrl ?? '';
-          navigate(url.startsWith('https://') ? `${quoteHref}&link=${encodeURIComponent(url)}` : quoteHref);
-        },
-      });
-    } catch { setOpen(true); }
-  };
   const copy = async () => {
     try { await navigator.clipboard.writeText(`${spec.width} x ${spec.height}`); setCopied(true); window.setTimeout(() => setCopied(false), 2000); } catch { /* clipboard not available */ }
   };
 
   return (
     <>
-      <Button variant="dark" onClick={() => void start()} className="justify-center" data-testid="design-in-canva">{label} <ArrowRight size={15} /></Button>
+      <Button variant="dark" onClick={() => setOpen(true)} className="justify-center" data-testid="design-in-canva">{label} <ArrowRight size={15} /></Button>
       <Modal open={open} onClose={() => setOpen(false)} maxWidth="max-w-lg" labelledBy="canva-guide-title">
         <div className="p-7 sm:p-8" data-testid="canva-guide">
           <h2 id="canva-guide-title" className="pr-10 font-display text-2xl font-semibold tracking-[-0.02em]">Design it in Canva</h2>
