@@ -11,7 +11,7 @@ let pass = 0, fail = 0; const ok = (n, c) => { (c ? pass++ : fail++); console.lo
 
 const USER = { id: '00000000-0000-4000-8000-0000000000aa', aud: 'authenticated', role: 'authenticated', email: 'asha@example.com', email_confirmed_at: '2026-01-01T00:00:00Z', app_metadata: { provider: 'email' }, user_metadata: { name: 'Asha' }, identities: [], created_at: '2026-01-01T00:00:00Z' };
 const SESSION = { access_token: 'tok-1', token_type: 'bearer', expires_in: 3600, expires_at: Math.floor(Date.now() / 1000) + 3600, refresh_token: 'ref-1', user: USER };
-const state = { canva: { configured: true, connected: false }, rest: 'pending', fnDown: false, designs: [{ canvaDesignId: 'DAF1', title: 'Wedding card', serviceId: '', editUrl: '', viewUrl: 'https://www.canva.com/design/DAF1/view', thumbnailUrl: '', exportUrl: '', notes: '', saved: false }], createError: null };
+const state = { canva: { configured: true, connected: false }, rest: 'pending', fnDown: false, designs: [{ canvaDesignId: 'DAF1', title: 'Wedding card', serviceId: '', editUrl: '', viewUrl: 'https://www.canva.com/design/DAF1/view', thumbnailUrl: '', exportUrl: '', notes: '', saved: false }], createError: null, payable: false, paid: false, payError: false };
 const calls = [];
 const browser = await chromium.launch();
 
@@ -46,6 +46,9 @@ async function newPage() {
       return reply(200, p.endsWith('orders') ? [{ id: 'o1', service_title: 'Wedding card', status: 'awaiting_customer_approval', quantity: '500', amount: null, created_at: '2026-12-01T00:00:00Z' }] : [{ id: 'e1', product_name: 'Visiting card', status: 'quoted', quantity: '', created_at: '2026-12-02T00:00:00Z' }]);
     }
     if (state.rest === 'pending' && /^\/rest\/v1\/(quotations|order_status_history|canva_designs|customer_files)$/.test(p)) return reply(404, { code: '42P01', message: 'relation does not exist' });
+    if (p === '/functions/v1/payments') return state.payError ? reply(409, { error: 'Approve the quotation first, then pay.', code: 'not-approved' }) : reply(200, { keyId: 'rzp_test_x', orderId: 'order_T1', amountPaise: 135000 });
+    if (p === '/rest/v1/payments') return reply(200, state.paid ? [{ id: 'p1', status: 'paid' }] : []);
+    if (p === '/rest/v1/quotations' && req.method() === 'GET' && url.search.includes('status=eq.approved')) return reply(200, state.payable ? [{ id: 'q1', service_title: 'Wedding card', total_amount: 1350, order_id: 'o1' }] : []);
     if (p === '/rest/v1/quotations' && req.method() === 'GET') return reply(200, [{ id: 'q1', service_title: 'Wedding card', total_amount: 1350, base_amount: 1000, rush_charge: 200, extra_design_charge: 150, quantity_note: '500 cards', notes: '', status: 'sent', valid_until: null, created_at: '2026-12-03T00:00:00Z' }]);
     if (p === '/rest/v1/rpc/respond_to_quotation') return reply(200, 'approved');
     if (p === '/rest/v1/order_status_history') return reply(200, [{ id: 'h1', order_id: 'o1', to_status: 'enquiry_received', created_at: '2026-12-01T00:00:00Z' }]);
@@ -208,5 +211,23 @@ const fnCalls = (a) => calls.filter((c) => c.p === '/functions/v1/canva' && c.bo
   await page.goto(BASE + '/account?tab=canva'); await page.waitForSelector('[data-testid="design-whatsapp"]');
   ok('each Canva design in the dashboard has a Send on WhatsApp button', (await page.locator('[data-testid="design-whatsapp"]').count()) >= 1);
   await page.context().close(); }
+
+// 10. payment: approved quotation shows a Pay button; paying (stubbed Razorpay) then opens WhatsApp with a paid message
+{ state.payable = true; state.paid = false; state.payError = false; const page = await newPage(); const rzOpened = [];
+  await page.exposeFunction('__rz', (o) => { rzOpened.push(o); state.paid = true; });
+  await page.addInitScript(() => { window.Razorpay = function (o) { this.o = o; this.on = () => {}; this.open = () => { window.__rz({ key: o.key, order_id: o.order_id, amount: o.amount }); o.handler({ razorpay_payment_id: 'pay_1', razorpay_order_id: o.order_id, razorpay_signature: 'sig' }); }; }; localStorage.setItem('shrishti-canva-last', JSON.stringify({ title: 'Card', serviceId: 'visiting-cards', viewUrl: 'https://www.canva.com/design/DAF4/view' })); });
+  await page.route('https://wa.me/**', (route) => route.fulfill({ status: 200, contentType: 'text/html', body: '<h1>whatsapp</h1>' }));
+  await page.goto(BASE + '/canva/done'); await page.waitForSelector('[data-testid="done-pay-button"]');
+  ok('approved quotation: page offers payment and does not jump to WhatsApp first', (await page.getByTestId('done-pay-button').innerText()).includes('1,350') && !page.url().includes('wa.me'));
+  await page.getByTestId('done-pay-button').click(); await page.waitForURL(/wa\.me\/918435307499/, { timeout: 15000 });
+  ok('after payment WhatsApp opens with a paid message; the browser sent no amount', decodeURIComponent(page.url()).includes('I have paid Rs 1350') && rzOpened[0]?.amount === 135000 && calls.filter((c) => c.p === '/functions/v1/payments').every((c) => c.body && !('amount' in c.body) && !('amountPaise' in c.body)));
+  await page.context().close(); }
+{ state.payable = true; state.paid = false; state.payError = true; const page = await newPage();
+  await page.addInitScript(() => localStorage.setItem('shrishti-canva-last', JSON.stringify({ title: 'Card', serviceId: 'visiting-cards', viewUrl: '' })));
+  await page.goto(BASE + '/canva/done'); await page.waitForSelector('[data-testid="done-pay-button"]'); await page.getByTestId('done-pay-button').click();
+  await page.waitForSelector('[role=alert]');
+  ok('payment error is shown clearly and the customer can still open WhatsApp', (await page.locator('[role=alert]').innerText()).includes('Approve the quotation') && (await page.locator('a:has-text("open WhatsApp")').count()) === 1);
+  await page.context().close(); }
+state.payable = false;
 
 console.log(`--- PASS: ${pass}  FAIL: ${fail}`); await browser.close(); process.exit(fail ? 1 : 0);

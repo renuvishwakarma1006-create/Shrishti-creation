@@ -7,6 +7,7 @@ import { useAuth } from '@/lib/auth';
 import { useCatalog } from '@/lib/store';
 import { whatsappLink } from '@/lib/whatsapp';
 import { canvaApi, canvaIntent, lastDesign, CALLBACK_PATH, CanvaCallError, type CanvaDesignInfo, type CanvaStatus } from '@/lib/canva';
+import { findPayable, payForQuotation, PayError, type Payable } from '@/lib/payments';
 import { Badge, Button, Field, Select, StateMessage, TextInput } from '@/components/ui';
 
 /** Customer dashboard sections: Canva connection and design records, orders, enquiries. Nothing here pretends Canva editing happens on Shrishti. */
@@ -191,29 +192,61 @@ export function EnquiriesPanel() {
 export function CanvaDonePage() {
   const { database } = useCatalog();
   const { query } = useRouter();
+  const { user } = useAuth();
   const settings = database.settings;
   const design = lastDesign.get();
-  const href = whatsappLink(settings, whatsappMessage(settings.studioName, design ?? {}));
   const stay = query.get('stay') === '1';
   const [seconds, setSeconds] = useState(1);
   const [cancelled, setCancelled] = useState(false);
-  // Customers arrive here from Canva's return button: after a short moment WhatsApp opens on its own with the message ready.
+  // payable: undefined while checking; null when nothing needs paying (customer goes straight to WhatsApp for a price).
+  const [payable, setPayable] = useState<Payable | null | undefined>(undefined);
+  const [paid, setPaid] = useState(false);
+  const [paying, setPaying] = useState(false);
+  const [note, setNote] = useState('');
+  useEffect(() => { let live = true; void findPayable().then((p) => { if (live) setPayable(p); }).catch(() => { if (live) setPayable(null); }); return () => { live = false; }; }, []);
+  const base = whatsappMessage(settings.studioName, design ?? {});
+  const href = whatsappLink(settings, paid && payable ? `${base} I have paid Rs ${payable.totalRupees} online for "${payable.title}".` : base);
+  const waiting = payable === undefined || (payable !== null && !paid);
+  // Customers arrive here from Canva's return button. With nothing to pay (or once paid) WhatsApp opens on its own with the message ready.
   useEffect(() => {
-    if (stay || cancelled) return;
+    if (stay || cancelled || waiting) return;
     if (seconds <= 0) { window.location.assign(href); return; }
     const t = window.setTimeout(() => setSeconds((n) => n - 1), 1000);
     return () => window.clearTimeout(t);
-  }, [seconds, stay, cancelled, href]);
+  }, [seconds, stay, cancelled, waiting, href]);
+  const pay = async () => {
+    if (!payable) return;
+    setPaying(true); setNote('');
+    try {
+      const result = await payForQuotation(payable.quotationId, { email: user?.email ?? '' });
+      if (result === 'paid') setPaid(true);
+      else if (result === 'pending') setNote('Your payment is being confirmed. You can open WhatsApp now and tell us you paid; we will check it.');
+    } catch (e) { setNote(e instanceof PayError ? e.message : 'Something went wrong. Please try again.'); }
+    setPaying(false);
+  };
+  const showPay = payable !== null && payable !== undefined && !paid;
   return (
     <div className="mx-auto max-w-md px-6 py-24 text-center" data-testid="canva-done">
       <Check className="mx-auto text-[#1c8a4a]" size={32} />
-      <h1 className="mt-4 font-display text-2xl font-semibold">Design finished in Canva</h1>
-      <p className="mt-3 text-sm leading-6 text-[#686a70]">
-        {stay || cancelled ? `Send it to ${settings.studioName} on WhatsApp and we will check it, confirm the price and start printing.` : `Opening ${settings.studioName} on WhatsApp in ${seconds}…`}
-      </p>
-      <a href={href} target="_blank" rel="noreferrer" className="button-coral mt-6 inline-flex" data-testid="done-whatsapp"><MessageCircle size={16} /> Open WhatsApp now</a>
-      <p className="mt-4 text-xs text-[#99999e]">WhatsApp opens with your message ready. Nothing is sent until you press send.</p>
-      {!stay && !cancelled ? <button type="button" onClick={() => setCancelled(true)} className="mt-4 block w-full text-xs font-bold text-[#686a70] underline">Stay on this page</button> : null}
+      <h1 className="mt-4 font-display text-2xl font-semibold">{paid ? 'Payment received' : 'Design finished in Canva'}</h1>
+      {showPay ? (
+        <div data-testid="done-pay">
+          <p className="mt-3 text-sm leading-6 text-[#686a70]">Pay for <b>{payable.title}</b> to start printing. After paying, WhatsApp opens so you can talk to {settings.studioName}.</p>
+          <Button variant="dark" onClick={() => void pay()} disabled={paying} className="mt-6 justify-center" data-testid="done-pay-button">{paying ? 'Opening payment…' : `Pay Rs ${payable.totalRupees.toLocaleString('en-IN')}`}</Button>
+          {note ? <p className="mt-3 text-xs font-bold text-[#c0392b]" role="alert">{note}</p> : null}
+          <a href={href} target="_blank" rel="noreferrer" className="mt-5 block text-xs font-bold text-[#686a70] underline">Skip payment, open WhatsApp</a>
+        </div>
+      ) : (
+        <>
+          <p className="mt-3 text-sm leading-6 text-[#686a70]">
+            {payable === undefined ? 'Checking your order…' : stay || cancelled ? `Send it to ${settings.studioName} on WhatsApp and we will check it, confirm the price and start printing.` : `Opening ${settings.studioName} on WhatsApp in ${seconds}…`}
+          </p>
+          {note ? <p className="mt-3 text-xs text-[#686a70]">{note}</p> : null}
+          <a href={href} target="_blank" rel="noreferrer" className="button-coral mt-6 inline-flex" data-testid="done-whatsapp"><MessageCircle size={16} /> Open WhatsApp now</a>
+          <p className="mt-4 text-xs text-[#99999e]">WhatsApp opens with your message ready. Nothing is sent until you press send.</p>
+          {!stay && !cancelled && payable !== undefined ? <button type="button" onClick={() => setCancelled(true)} className="mt-4 block w-full text-xs font-bold text-[#686a70] underline">Stay on this page</button> : null}
+        </>
+      )}
       <Link to="/account" className="mt-4 inline-block text-sm font-bold text-[#e42b52] underline">Back to my dashboard</Link>
     </div>
   );

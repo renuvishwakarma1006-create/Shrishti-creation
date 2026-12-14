@@ -297,3 +297,8 @@ Owner actions: add secrets in Supabase (Edge Functions, Secrets); set real price
 - One-tap "Design it in Canva" on service pages; Canva Return button leads to `/canva/done`, which opens WhatsApp (918435307499) after 3 seconds. Saved designs also have a "Send on WhatsApp" button. Not yet tested against real Canva (test container cannot reach canva.com).
 - New folder `canva-app/`: Canva editor side panel with a "Send my design on WhatsApp" button. Built and unit-tested here; the owner must upload it in the Canva Developer Portal (see `canva-app/README.md`). Public use needs Canva review.
 - Still owner actions: leaked-password protection (Supabase Auth), real prices, backup check, Canva portal upload. Still off: payments, real WhatsApp/email sending.
+
+### Payments (Razorpay), prepared 16 Dec 2026, NOT deployed and NOT active
+- Code: `payments` function adds `create-order` (amount read on the server from the customer's approved quotation, never from the browser) and `verify-payment`; payment becomes paid only from the signed webhook. Customer side: Pay button on `/canva/done`, then WhatsApp opens with a paid message.
+- Needs from the owner before it can work: a Razorpay account (start in test mode), secrets `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET` entered in Supabase, webhook URL set in Razorpay, and quotations with real amounts linked to an order.
+- Still needs separate approval: deploying the function (verify_jwt off, as the webhook cannot send a JWT), merging this branch to main.

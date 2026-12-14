@@ -87,3 +87,27 @@ test('garbage JSON with a valid signature -> 400', async () => {
   const r = await handleWebhook({ rawBody: body, signature: sign(body), eventId: 'e5', secret: SECRET }, f.store);
   assert.equal(r.status, 400);
 });
+
+import { createRazorpayOrder, planPayment } from '../core.ts';
+const quote = { id: 'q1', user_id: 'u1', order_id: 'o1', total_amount: '1250.50', status: 'approved', valid_until: null };
+test('planPayment: amount comes from the approved quotation, in paise', () => {
+  assert.deepEqual(planPayment(quote, 'u1', '2026-12-16'), { ok: true, amountPaise: 125050 });
+});
+test('planPayment refuses other users, drafts, expired, unlinked and zero quotations', () => {
+  const code = (q: typeof quote | null, u = 'u1') => { const r = planPayment(q, u, '2026-12-16'); return r.ok ? 'ok' : r.code; };
+  assert.equal(code(quote, 'u2'), 'no-quotation');
+  assert.equal(code(null), 'no-quotation');
+  assert.equal(code({ ...quote, status: 'sent' }), 'not-approved');
+  assert.equal(code({ ...quote, valid_until: '2026-12-01' }), 'expired');
+  assert.equal(code({ ...quote, order_id: null }), 'no-order');
+  assert.equal(code({ ...quote, total_amount: 0 }), 'bad-amount');
+});
+test('createRazorpayOrder sends amount in paise with basic auth and returns the order id', async () => {
+  let seen: { url: string; init: { headers: Record<string, string>; body: string } } | null = null;
+  const id = await createRazorpayOrder(async (url, init) => { seen = { url, init }; return { ok: true, status: 200, json: async () => ({ id: 'order_X' }) }; }, 'key', 'secret', { amountPaise: 5000, receipt: 'r1' });
+  assert.equal(id, 'order_X');
+  assert.equal(seen!.url, 'https://api.razorpay.com/v1/orders');
+  assert.equal(seen!.init.headers.authorization, `Basic ${btoa('key:secret')}`);
+  assert.deepEqual(JSON.parse(seen!.init.body), { amount: 5000, currency: 'INR', receipt: 'r1' });
+  await assert.rejects(createRazorpayOrder(async () => ({ ok: false, status: 401, json: async () => ({}) }), 'k', 's', { amountPaise: 1, receipt: 'r' }), /razorpay order failed/);
+});
