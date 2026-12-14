@@ -24,7 +24,7 @@ const WHY = [
   { icon: Palette, title: 'Made for Indian occasions', text: 'Hindu, Muslim, Christian and Sikh weddings, haldi, mehndi, festivals and local shop offers, designed with the right motifs and wording.' },
   { icon: Printer, title: 'Design and print under one roof', text: 'The studio that designs your card also prepares it for the press, so colours and sizes come out as planned.' },
   { icon: Zap, title: 'Quotation first, no surprises', text: 'Tell us what you need and receive a written quotation before any work or payment.' },
-  { icon: Languages, title: 'In your language, on your phone', text: 'Browse in English, Hindi, Marathi or Gujarati, and talk to us on WhatsApp whenever it suits you.' },
+  { icon: Languages, title: 'In your language, on your phone', text: 'Browse in English or Hindi, and talk to us on WhatsApp whenever it suits you.' },
 ];
 
 const RECOMMENDED = ['hindu-wedding-invitations', 'visiting-cards', 'instagram-posts', 'flex-banners', 'logo-design', 'menu-cards', 'diwali-designs', 'wedding-invitation-videos'];

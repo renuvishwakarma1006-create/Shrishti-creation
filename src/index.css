@@ -2,7 +2,6 @@
 @import '@fontsource/michroma/latin-400.css';
 @import '@fontsource-variable/instrument-sans/index.css';
 @import '@fontsource-variable/noto-sans-devanagari/index.css';
-@import '@fontsource-variable/noto-sans-gujarati/index.css';
 @import '@fontsource-variable/outfit/index.css';
 @import '@fontsource-variable/plus-jakarta-sans/index.css';
 @import '@fontsource/playfair-display/latin-400.css';
@@ -21,7 +20,7 @@
 @tailwind utilities;
 
 :root {
-  font-family: 'Inter Tight Variable', 'Plus Jakarta Sans Variable', 'Noto Sans Devanagari Variable', 'Noto Sans Gujarati Variable', 'Segoe UI', sans-serif;
+  font-family: 'Inter Tight Variable', 'Plus Jakarta Sans Variable', 'Noto Sans Devanagari Variable', 'Segoe UI', sans-serif;
   color: #1e2024;
   background: #fbfaf8;
   font-synthesis: none;
@@ -39,10 +38,10 @@ button { cursor: pointer; }
 .editor-shell :focus-visible { outline-color: #ffaf70; }
 img, video, canvas { max-width: 100%; }
 
-.font-display { font-family: 'Inter Tight Variable', 'Plus Jakarta Sans Variable', 'Noto Sans Devanagari Variable', 'Noto Sans Gujarati Variable', 'Segoe UI', sans-serif; letter-spacing: -0.02em; }
+.font-display { font-family: 'Inter Tight Variable', 'Plus Jakarta Sans Variable', 'Noto Sans Devanagari Variable', 'Segoe UI', sans-serif; letter-spacing: -0.02em; }
 /* Typography after the owner's reference video: tight grotesque for text and headings, wide extended face only for the wordmark and statements */
-.site-3d .font-display, .site-3d h1, .site-3d h2, .site-3d h3 { font-family: 'Inter Tight Variable', 'Plus Jakarta Sans Variable', 'Noto Sans Devanagari Variable', 'Noto Sans Gujarati Variable', 'Segoe UI', sans-serif; font-weight: 600; letter-spacing: -0.03em; line-height: 1.06; }
-.font-wide { font-family: 'Michroma', 'Noto Sans Devanagari Variable', 'Noto Sans Gujarati Variable', sans-serif !important; font-weight: 400 !important; letter-spacing: -0.01em; }
+.site-3d .font-display, .site-3d h1, .site-3d h2, .site-3d h3 { font-family: 'Inter Tight Variable', 'Plus Jakarta Sans Variable', 'Noto Sans Devanagari Variable', 'Segoe UI', sans-serif; font-weight: 600; letter-spacing: -0.03em; line-height: 1.06; }
+.font-wide { font-family: 'Michroma', 'Noto Sans Devanagari Variable', sans-serif !important; font-weight: 400 !important; letter-spacing: -0.01em; }
 html:lang(en) .font-wide { text-transform: uppercase; }
 
 /* ---- Landing hero (dark, animated) ---- */

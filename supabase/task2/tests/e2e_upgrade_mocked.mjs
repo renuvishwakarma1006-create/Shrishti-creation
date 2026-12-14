@@ -63,10 +63,9 @@ for (const [w, h] of [[1440, 900], [1024, 800], [390, 800]]) {
     ok('recommended shows 8 products', (await page.locator('[data-testid="recommended"] a').count()) === 8);
     ok('business strip links to business pages', (await page.locator('#business-solutions a[href^="/business/"]').count()) >= 10);
     ok('home has no invented ratings or testimonials', !/\b\d\.\d\s*★|customers served|happy clients/i.test(await text(page)) && (await page.locator('#reviews').count()) === 1);
-    await page.selectOption('[data-testid="language-select"]', 'mr'); await page.waitForTimeout(200);
-    ok('header switches to Marathi', /मुख्यपृष्ठ/.test(await page.locator('header nav').innerText()));
-    await page.selectOption('[data-testid="language-select"]', 'gu'); await page.waitForTimeout(150);
-    ok('home headline switches to Gujarati', /એવી ડિઝાઇન/.test(await page.locator('h1').first().innerText()));
+    await page.selectOption('[data-testid="language-select"]', 'hi'); await page.waitForTimeout(200);
+    ok('header switches to Hindi', /होम/.test(await page.locator('header nav').innerText()));
+    ok('only English and Hindi are offered', (await page.locator('[data-testid="language-select"] option').count()) === 2);
     await page.selectOption('[data-testid="language-select"]', 'en');
   }
   ok(`home has no horizontal overflow at ${w}px`, !(await overflow(page)));

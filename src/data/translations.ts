@@ -1,14 +1,12 @@
 /**
- * Interface text in four languages. Service names, prices and long descriptions stay in English for now
+ * Interface text in two languages (English and Hindi). Service names, prices and long descriptions stay in English for now
  * (the studio can add translated catalogue text later); everything a visitor needs to navigate, sign in, review and enquire is translated.
  * Missing keys fall back to English.
  */
-export type Lang = 'en' | 'hi' | 'mr' | 'gu';
+export type Lang = 'en' | 'hi';
 export const LANGUAGES: { code: Lang; native: string; english: string }[] = [
   { code: 'en', native: 'English', english: 'English' },
   { code: 'hi', native: 'हिन्दी', english: 'Hindi' },
-  { code: 'mr', native: 'मराठी', english: 'Marathi' },
-  { code: 'gu', native: 'ગુજરાતી', english: 'Gujarati' },
 ];
 
 type Dict = Record<string, string>;
@@ -46,36 +44,4 @@ const hi: Dict = {
   'footer.rate': 'हमारी सेवा को रेट करें',
   'lang.label': 'भाषा',
 };
-const mr: Dict = {
-  'nav.home': 'मुख्यपृष्ठ', 'nav.services': 'सेवा', 'nav.business': 'व्यवसाय उपाय', 'nav.work': 'आमचे काम', 'nav.about': 'आमच्याबद्दल', 'nav.pricing': 'किंमत', 'nav.reviews': 'अभिप्राय', 'nav.contact': 'संपर्क', 'nav.account': 'माझे खाते',
-  'cta.start': 'तुमचे डिझाइन सुरू करा', 'cta.work': 'आमचे काम पहा', 'cta.whatsapp': 'व्हॉट्सअॅप करा', 'cta.login': 'लॉग इन', 'cta.signup': 'खाते उघडा', 'cta.viewAll': 'सर्व पहा', 'cta.order': 'ही सेवा ऑर्डर करा', 'cta.enquiry': 'चौकशी पाठवा',
-  'gate.title': 'सृष्टी क्रिएशन पॉइंटमध्ये आपले स्वागत', 'gate.text': 'पुढे जाण्यासाठी तुमची भाषा निवडा आणि साइन इन करा. एका मिनिटापेक्षा कमी वेळ लागतो आणि तुम्ही ऑर्डर, कोटेशन आणि डिझाइन पाहू शकता.', 'gate.language': 'तुमची भाषा निवडा', 'gate.hint': 'भाषा तुम्ही केव्हाही पानाच्या वरून बदलू शकता.',
-  'home.eyebrow': 'सर्जनशील डिझाइन आणि प्रिंटिंग · शुजालपूर',
-  'home.title1': 'सणसमारंभ आणि व्यवसायांसाठी', 'home.title2': 'असे डिझाइन', 'home.title3': 'जे लक्षात राहतात.',
-  'home.lead': 'भारतीय लग्न आणि सणांचे डिझाइन, बिझनेस प्रिंटिंग, फ्लेक्स जाहिरात, सोशल मीडिया, ब्रँडिंग आणि व्हिडिओ, तुमच्या गरजेनुसार बनवलेले आणि काळजीने छापलेले.',
-  'home.why.eyebrow': 'सृष्टी क्रिएशन पॉइंट का', 'home.why.title': 'ऐकणारा डिझाइनर आणि वेळेवर देणारा प्रेस.',
-  'home.why.text': 'प्रत्येक गरज एक माणूस वाचतो, साचा नाही. भारत ज्या प्रकारे सण साजरे करतो आणि व्यापार करतो त्यानुसार आम्ही डिझाइन करतो. छपाईपूर्वी तुम्ही प्रूफ पाहून मंजुरी देता आणि डिझाइन बनवणारा स्टुडिओच ते प्रेससाठी तयार करतो.',
-  'home.rec.eyebrow': 'तुमच्यासाठी सुचवलेले', 'home.rec.title': 'सर्वाधिक ऑर्डर होणारे डिझाइन',
-  'home.biz.eyebrow': 'व्यवसाय उपाय', 'home.biz.title': 'तुमच्या व्यवसायासाठी ग्राफिक्स', 'home.biz.text': 'तुमचा व्यवसाय निवडा आणि त्याला लागणारे सर्व ग्राफिक्स पहा.',
-  'home.reviews.title': 'ग्राहक काय म्हणतात',
-  'reviews.title': 'ग्राहक अभिप्राय', 'reviews.rate': 'रेटिंग आणि अभिप्राय द्या', 'reviews.empty': 'अजून अभिप्राय नाही. तुमचा अनुभव पहिल्यांदा सांगा.', 'reviews.login': 'अभिप्राय लिहिण्यासाठी लॉग इन करा', 'reviews.submit': 'अभिप्राय पाठवा', 'reviews.thanks': 'धन्यवाद. स्टुडिओने तपासल्यानंतर तुमचा अभिप्राय दिसेल.', 'reviews.yourRating': 'तुमचे रेटिंग', 'reviews.yourWords': 'तुमचा अनुभव सांगा', 'reviews.nudge': 'आम्ही कसे काम करतो? सृष्टी क्रिएशन पॉइंटला रेट करा', 'reviews.later': 'नंतर', 'reviews.rateNow': 'आता रेट करा', 'reviews.avg': 'सरासरी, एकूण',
-  'biz.title': 'व्यवसाय उपाय', 'biz.lead': 'प्रत्येक व्यवसायाला स्वतःचे ग्राफिक्स हवेत. तुमचा निवडा.', 'biz.graphics': 'ग्राफिक्स:', 'biz.owner': 'तुमचे डिझाइनर', 'biz.sample': 'नमुना चित्र. तुमचे अंतिम डिझाइन तुमच्या गरजेनुसार बनेल.', 'biz.quote': 'कोटेशन मिळवा',
-  'footer.rate': 'आमच्या सेवेला रेट करा', 'lang.label': 'भाषा',
-};
-const gu: Dict = {
-  'nav.home': 'હોમ', 'nav.services': 'સેવાઓ', 'nav.business': 'બિઝનેસ સોલ્યુશન', 'nav.work': 'અમારું કામ', 'nav.about': 'અમારા વિશે', 'nav.pricing': 'કિંમત', 'nav.reviews': 'સમીક્ષાઓ', 'nav.contact': 'સંપર્ક', 'nav.account': 'મારું ખાતું',
-  'cta.start': 'તમારી ડિઝાઇન શરૂ કરો', 'cta.work': 'અમારું કામ જુઓ', 'cta.whatsapp': 'વોટ્સએપ કરો', 'cta.login': 'લોગ ઇન', 'cta.signup': 'ખાતું બનાવો', 'cta.viewAll': 'બધું જુઓ', 'cta.order': 'આ સેવા ઓર્ડર કરો', 'cta.enquiry': 'પૂછપરછ મોકલો',
-  'gate.title': 'સૃષ્ટિ ક્રિએશન પોઈન્ટમાં આપનું સ્વાગત છે', 'gate.text': 'આગળ વધવા માટે તમારી ભાષા પસંદ કરો અને સાઇન ઇન કરો. એક મિનિટથી ઓછો સમય લાગે છે અને તમે ઓર્ડર, ક્વોટેશન અને ડિઝાઇન જોઈ શકો છો.', 'gate.language': 'તમારી ભાષા પસંદ કરો', 'gate.hint': 'ભાષા તમે ગમે ત્યારે પેજની ઉપરથી બદલી શકો છો.',
-  'home.eyebrow': 'સર્જનાત્મક ડિઝાઇન અને પ્રિન્ટિંગ · શુજાલપુર',
-  'home.title1': 'ઉત્સવો અને વેપાર માટે', 'home.title2': 'એવી ડિઝાઇન', 'home.title3': 'જે યાદ રહી જાય.',
-  'home.lead': 'ભારતીય લગ્ન અને તહેવારોની ડિઝાઇન, બિઝનેસ પ્રિન્ટિંગ, ફ્લેક્સ જાહેરાત, સોશિયલ મીડિયા, બ્રાન્ડિંગ અને વિડિયો, તમારી જરૂરિયાત મુજબ બનાવેલા અને કાળજીથી છાપેલા.',
-  'home.why.eyebrow': 'સૃષ્ટિ ક્રિએશન પોઈન્ટ કેમ', 'home.why.title': 'સાંભળતો ડિઝાઇનર અને સમયસર આપતું પ્રેસ.',
-  'home.why.text': 'દરેક જરૂરિયાત એક વ્યક્તિ વાંચે છે, ટેમ્પ્લેટ નહીં. છાપતા પહેલાં તમે પ્રૂફ જોઈને મંજૂરી આપો છો અને જે સ્ટુડિયો ડિઝાઇન બનાવે છે તે જ તેને પ્રેસ માટે તૈયાર કરે છે.',
-  'home.rec.eyebrow': 'તમારા માટે સૂચવેલ', 'home.rec.title': 'સૌથી વધુ ઓર્ડર થતી ડિઝાઇન',
-  'home.biz.eyebrow': 'બિઝનેસ સોલ્યુશન', 'home.biz.title': 'તમારા વેપાર માટે ગ્રાફિક્સ', 'home.biz.text': 'તમારો વેપાર પસંદ કરો અને તેને જરૂરી બધા ગ્રાફિક્સ જુઓ.',
-  'home.reviews.title': 'ગ્રાહકો શું કહે છે',
-  'reviews.title': 'ગ્રાહક સમીક્ષાઓ', 'reviews.rate': 'રેટિંગ અને સમીક્ષા આપો', 'reviews.empty': 'હજી કોઈ સમીક્ષા નથી. તમારો અનુભવ સૌથી પહેલા જણાવો.', 'reviews.login': 'સમીક્ષા લખવા લોગ ઇન કરો', 'reviews.submit': 'સમીક્ષા મોકલો', 'reviews.thanks': 'આભાર. સ્ટુડિયો તપાસ્યા પછી તમારી સમીક્ષા દેખાશે.', 'reviews.yourRating': 'તમારું રેટિંગ', 'reviews.yourWords': 'તમારો અનુભવ જણાવો', 'reviews.nudge': 'અમે કેવું કરી રહ્યા છીએ? સૃષ્ટિ ક્રિએશન પોઈન્ટને રેટ કરો', 'reviews.later': 'પછી', 'reviews.rateNow': 'હમણાં રેટ કરો', 'reviews.avg': 'સરેરાશ, કુલ',
-  'biz.title': 'બિઝનેસ સોલ્યુશન', 'biz.lead': 'દરેક વેપારને પોતાના ગ્રાફિક્સ જોઈએ. તમારો પસંદ કરો.', 'biz.graphics': 'ગ્રાફિક્સ:', 'biz.owner': 'તમારા ડિઝાઇનર', 'biz.sample': 'નમૂના ચિત્ર. તમારી અંતિમ ડિઝાઇન તમારી જરૂરિયાત મુજબ બનશે.', 'biz.quote': 'ક્વોટેશન મેળવો',
-  'footer.rate': 'અમારી સેવાને રેટ કરો', 'lang.label': 'ભાષા',
-};
-export const DICTIONARIES: Record<Lang, Dict> = { en, hi, mr, gu };
+export const DICTIONARIES: Record<Lang, Dict> = { en, hi };
