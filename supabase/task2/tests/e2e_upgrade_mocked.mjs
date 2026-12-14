@@ -48,10 +48,9 @@ const overflow = (page) => page.evaluate(() => document.documentElement.scrollWi
   await page.selectOption('[data-testid="language-select"]', 'hi'); await page.waitForTimeout(200);
   ok('language can be changed from the header and is remembered', (await page.evaluate(() => document.documentElement.lang)) === 'hi' && (await page.evaluate(() => localStorage.getItem('shrishti-lang'))) === 'hi');
   // acting (requesting a quote) asks for an account
-  await page.goto(BASE + '/quote'); await page.waitForSelector('[data-testid="account-wall"]');
-  ok('requesting a quote while signed out shows the sign-up wall with Google and email sign-up', (await page.locator('[data-testid="google-signin"]').count()) === 1 && /\/signup\?next=%2Fquote/.test((await page.locator('[data-testid="account-wall"] a[href^="/signup"]').getAttribute('href')) ?? ''));
-  await page.goto(BASE + '/signup'); await page.waitForSelector('#name');
-  ok('sign-up page asks for the name and offers Continue with Google', (await page.locator('[data-testid="google-signin"]').count()) === 1);
+  await page.goto(BASE + '/quote'); await page.waitForSelector('form[aria-label="Request a quote"]');
+  ok('requesting a quote needs no login (no wall, no Google button)', (await page.locator('[data-testid="account-wall"]').count()) === 0 && (await page.locator('[data-testid="google-signin"]').count()) === 0);
+  for (const gone of ['/signup', '/login', '/account', '/canva/done']) { await page.goto(BASE + gone); await page.waitForSelector('text=Page not found'); ok(`customer page ${gone} no longer exists`, true); }
   await page.context().close(); }
 
 // 2. signed-in customer: home page, language switcher
@@ -102,12 +101,7 @@ for (const [w, h] of [[1440, 900], [1024, 800], [390, 800]]) {
   const body = await text(page);
   ok('service page shows approved review and average', /Lovely cards/.test(body) && /5\.0/.test(body));
   ok('pending reviews are never shown publicly', !/pending one/.test(body));
-  const submit = page.getByRole('button', { name: /Submit review/ });
-  ok('submit stays disabled until a rating is chosen', await submit.isDisabled());
-  await page.getByRole('radio', { name: '4 stars' }).click(); await page.getByLabel('Your review').fill('Good work'); await submit.click(); await page.waitForTimeout(400);
-  const sent = posts.find((x) => x.target_type === 'service' && x.target_id === 'visiting-cards');
-  ok('review is sent as pending under the signed-in customer', sent && sent.status === 'pending' && sent.rating === 4 && sent.user_id === '00000000-0000-0000-0000-00000000000a');
-  ok('customer is told it awaits checking', /appear once the studio has checked/.test(await text(page)));
+  ok('no review form and no login button (customers cannot sign in)', (await page.getByRole('button', { name: /Submit review/ }).count()) === 0 && (await page.locator('a[href="/login"]').count()) === 0);
   const ld = await page.evaluate(() => [...document.querySelectorAll('script[type="application/ld+json"]')].map((s) => s.textContent).join(' '));
   ok('aggregate rating structured data comes from real reviews only', /AggregateRating/.test(ld) && /"reviewCount":1/.test(ld));
   if (SHOTS) await page.screenshot({ path: `${SHOTS}/service-reviews.png`, fullPage: true });
@@ -120,9 +114,7 @@ for (const [w, h] of [[1440, 900], [1024, 800], [390, 800]]) {
   if (await first.count()) { await first.click(); await page.waitForTimeout(500); ok('portfolio piece opens with its own reviews panel', (await page.locator('[data-testid="reviews-panel"]').count()) === 1); } else ok('portfolio piece opens with its own reviews panel (no pieces in sample data: skipped)', true);
   await page.context().close(); }
 { const page = await newPage(); await page.goto(BASE + '/contact'); await page.waitForTimeout(21500);
-  ok('review nudge appears after 20 seconds and links to reviews', (await page.locator('[data-testid="review-nudge"]').count()) === 1 && (await page.locator('[data-testid="review-nudge"] a[href="/reviews"]').count()) === 1);
-  await page.getByRole('button', { name: 'Later' }).click(); await page.waitForTimeout(200);
-  ok('nudge can be dismissed', (await page.locator('[data-testid="review-nudge"]').count()) === 0);
+  ok('no review nudge any more', (await page.locator('[data-testid="review-nudge"]').count()) === 0);
   await page.context().close(); }
 
 // 5. admin sections

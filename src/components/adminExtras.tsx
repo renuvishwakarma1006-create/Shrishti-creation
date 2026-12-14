@@ -377,7 +377,7 @@ export function AdminReviewsSection() {
   if (state === 'pending') return <Panel title="Reviews" subtitle="Approve what customers write before it appears on the site."><StateMessage tone="info">{PENDING_V5}</StateMessage></Panel>;
   const shown = rows.filter((r) => filter === 'all' || r.status === filter);
   return (
-    <Panel title="Reviews" subtitle="Customers can rate services, portfolio pieces, business pages and the studio. Nothing shows publicly until you approve it." action={<Select aria-label="Filter reviews" value={filter} onChange={(e) => setFilter(e.target.value as typeof filter)}><option value="pending">Waiting for approval</option><option value="approved">Approved</option><option value="hidden">Hidden</option><option value="all">All</option></Select>}>
+    <Panel title="Reviews" subtitle="Reviews already received from customers. Customer sign-in is switched off, so no new reviews arrive; only approved ones show publicly." action={<Select aria-label="Filter reviews" value={filter} onChange={(e) => setFilter(e.target.value as typeof filter)}><option value="pending">Waiting for approval</option><option value="approved">Approved</option><option value="hidden">Hidden</option><option value="all">All</option></Select>}>
       {error ? <div className="mb-4"><StateMessage tone="error">{error}</StateMessage></div> : null}
       <div className="divide-y divide-[#f0ece6]">
         {shown.map((r) => (

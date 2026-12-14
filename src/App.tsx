@@ -35,13 +35,8 @@ const TermsPage = lazy(() => import('@/pages/InfoPages').then((m) => ({ default:
 const EnquiryPage = lazy(() => import('@/pages/EnquiryPage'));
 const PreviewPage = lazy(() => import('@/pages/PreviewPage'));
 const AdminPage = lazy(() => import('@/pages/AdminPage'));
-const LoginPage = lazy(() => import('@/pages/AuthPages').then((m) => ({ default: m.LoginPage })));
-const SignupPage = lazy(() => import('@/pages/AuthPages').then((m) => ({ default: m.SignupPage })));
 const ForgotPasswordPage = lazy(() => import('@/pages/AuthPages').then((m) => ({ default: m.ForgotPasswordPage })));
 const ResetPasswordPage = lazy(() => import('@/pages/AuthPages').then((m) => ({ default: m.ResetPasswordPage })));
-const CanvaCallbackPage = lazy(() => import('@/components/CustomerDashboard').then((m) => ({ default: m.CanvaCallbackPage })));
-const CanvaDonePage = lazy(() => import('@/components/CustomerDashboard').then((m) => ({ default: m.CanvaDonePage })));
-const AccountPage = lazy(() => import('@/pages/AuthPages').then((m) => ({ default: m.AccountPage })));
 
 /**
  * Route table. Every marketing page renders inside the shared `<Layout>`; the design editor,
@@ -114,18 +109,10 @@ function renderPage(root: string | undefined, child: string | undefined, third?:
       return <PrivacyPage />;
     case 'terms':
       return <TermsPage />;
-    case 'login':
-      return <LoginPage />;
-    case 'signup':
-      return <SignupPage />;
     case 'forgot-password':
       return <ForgotPasswordPage />;
     case 'reset-password':
       return <ResetPasswordPage />;
-    case 'account':
-      return <AccountPage />;
-    case 'canva':
-      return child === 'callback' ? <CanvaCallbackPage /> : child === 'done' ? <CanvaDonePage /> : <NotFound />;
     default:
       return <NotFound />;
   }

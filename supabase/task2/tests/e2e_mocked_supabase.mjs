@@ -158,7 +158,7 @@ const BASE = 'http://localhost:4599';
 { const page = await newPage(); calls.length = 0;
   await page.goto(BASE + '/'); await page.waitForSelector('header nav');
   const nav = (await page.locator('header nav a').allInnerTexts()).map(t => t.trim());
-  ok('primary nav is Home, Services, Business Solutions, Our Work, About Us, Pricing, Contact, My Account', JSON.stringify(nav.map((x) => x.toLowerCase())) === JSON.stringify(['Home', 'Services', 'Business Solutions', 'Our Work', 'About Us', 'Pricing', 'Contact', 'My Account'].map((x) => x.toLowerCase())));
+  ok('primary nav is Home, Services, Business Solutions, Our Work, About Us, Pricing, Contact', JSON.stringify(nav.map((x) => x.toLowerCase())) === JSON.stringify(['Home', 'Services', 'Business Solutions', 'Our Work', 'About Us', 'Pricing', 'Contact'].map((x) => x.toLowerCase())));
   const body = await page.locator('body').innerText();
   ok('home has no editor / video studio / template wording', !/video studio|design studio|template|start designing/i.test(body));
   ok('home has Start Your Design, enquiry and WhatsApp actions', (await page.locator('a[href="/services"]').count()) >= 2 && (await page.locator('a[href="/quote"]').count()) >= 1 && (await page.locator('a[href*="wa.me"]').count()) >= 1);
@@ -174,7 +174,7 @@ const BASE = 'http://localhost:4599';
   ok('category page shows its services', (await page.locator('a[href^="/services/wedding-invitations/"]').count()) === 16);
   await page.locator('a[href^="/services/wedding-invitations/"]').first().click(); await page.waitForSelector('a[href^="/quote?service="]');
   ok('service detail has Order, Enquiry, Canva and WhatsApp actions', (await page.locator('a[href*="intent=order"]').count()) === 1 && (await page.locator('a[href^="/quote?service="]').count()) === 2);
-  ok('service detail Canva and WhatsApp', (await page.locator('[data-testid="design-in-canva"]').count()) === 1 && (await page.locator('a[href*="wa.me"]').count()) >= 1);
+  ok('service detail has WhatsApp and no customer Canva button', (await page.locator('[data-testid="design-in-canva"]').count()) === 0 && (await page.locator('a[href*="wa.me"]').count()) >= 1);
   await page.goto(BASE + '/services/nope/nothing'); await page.waitForSelector('text=was not found');
   ok('unknown service shows a friendly message', true);
   await page.context().close(); }
