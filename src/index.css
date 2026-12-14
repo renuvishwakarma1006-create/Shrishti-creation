@@ -194,3 +194,17 @@ img, video, canvas { max-width: 100%; }
 [data-depth] { transition: translate .25s ease-out; will-change: translate; }
 [data-tilt], .card-3d { transition: transform .22s ease-out, box-shadow .35s ease, border-color .2s ease, background-color .2s ease; transform-style: preserve-3d; }
 @media (prefers-reduced-motion: reduce), (hover: none) { .site-3d h1, .site-3d h2 { text-shadow: 0 2px 0 rgba(30,32,36,.08); } [data-depth] { translate: none !important; } }
+
+/* Home hero 3D stack: cards sit at different depths, drift with the pointer (data-depth) and float gently. */
+.hero-stage { perspective: 1400px; }
+.hero-stack { position: relative; width: 100%; aspect-ratio: 1 / 0.92; transform-style: preserve-3d; transform: rotateX(8deg) rotateY(-14deg); transition: transform .4s ease-out; }
+.hero-stage:hover .hero-stack { transform: rotateX(4deg) rotateY(-6deg); }
+.hero-card { position: absolute; overflow: hidden; border-radius: 1.1rem; background: #fff; box-shadow: 0 30px 60px -20px rgba(42,31,24,.45), 0 0 0 1px rgba(30,32,36,.06); transform-style: preserve-3d; }
+.hero-card img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.hero-card.c1 { left: 4%; top: 6%; width: 52%; transform: translateZ(40px) rotate(-5deg); animation: float-a 7s ease-in-out infinite; }
+.hero-card.c2 { right: 2%; top: 0; width: 40%; transform: translateZ(90px) rotate(4deg); animation: float-b 8s ease-in-out infinite; }
+.hero-card.c3 { left: 30%; bottom: 2%; width: 46%; transform: translateZ(130px) rotate(2deg); animation: float-a 9s ease-in-out infinite reverse; }
+.hero-card.c4 { right: 0; bottom: 10%; width: 30%; transform: translateZ(70px) rotate(-3deg); animation: float-b 6.5s ease-in-out infinite; }
+.hero-badge { position: absolute; z-index: 5; left: 0; bottom: 18%; transform: translateZ(170px); border-radius: 999px; background: #1e2024; color: #fff; padding: .6rem 1rem; font-size: .72rem; font-weight: 700; box-shadow: 0 18px 30px -10px rgba(0,0,0,.4); }
+@media (max-width: 1023px) { .hero-stack { transform: none; } .hero-stage:hover .hero-stack { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .hero-card { animation: none !important; } .hero-stack { transform: none !important; } }

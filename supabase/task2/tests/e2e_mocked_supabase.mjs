@@ -19,6 +19,10 @@ let pass = 0, fail = 0; const ok = (name, c) => { (c ? pass++ : fail++); console
 const browser = await chromium.launch();
 async function newPage() {
   const ctx = await browser.newContext(); const page = await ctx.newPage();
+  // Visitors must sign in first (entry gate), so these browsing tests start from a signed-in customer session.
+  await page.addInitScript(() => { try {
+    if (!window.localStorage.getItem('__e2e_anon__')) window.localStorage.setItem('sb-mock-auth-token', JSON.stringify({ access_token: 'x.y.z', refresh_token: 'r', token_type: 'bearer', expires_in: 3600, expires_at: Math.floor(Date.now() / 1000) + 3600, user: { id: '00000000-0000-0000-0000-00000000000a', aud: 'authenticated', role: 'authenticated', email: 'asha@example.com', user_metadata: { name: 'Asha' }, app_metadata: {}, created_at: '2026-01-01T00:00:00Z' } }));
+  } catch {} });
   page.on('pageerror', e => console.log('  pageerror', e.message));
   await page.route('https://mock.supabase.co/**', async (route) => {
     const req = route.request(); const url = new URL(req.url()); const p = url.pathname;
@@ -154,7 +158,7 @@ const BASE = 'http://localhost:4599';
 { const page = await newPage(); calls.length = 0;
   await page.goto(BASE + '/'); await page.waitForSelector('header nav');
   const nav = (await page.locator('header nav a').allInnerTexts()).map(t => t.trim());
-  ok('primary nav is Home, Services, Our Work, About Us, Pricing, Contact, My Account', JSON.stringify(nav) === JSON.stringify(['Home', 'Services', 'Our Work', 'About Us', 'Pricing', 'Contact', 'My Account']));
+  ok('primary nav is Home, Services, Business Solutions, Our Work, About Us, Pricing, Contact, My Account', JSON.stringify(nav) === JSON.stringify(['Home', 'Services', 'Business Solutions', 'Our Work', 'About Us', 'Pricing', 'Contact', 'My Account']));
   const body = await page.locator('body').innerText();
   ok('home has no editor / video studio / template wording', !/video studio|design studio|template|start designing/i.test(body));
   ok('home has Start Your Design, enquiry and WhatsApp actions', (await page.locator('a[href="/services"]').count()) >= 2 && (await page.locator('a[href="/quote"]').count()) >= 1 && (await page.locator('a[href*="wa.me"]').count()) >= 1);
@@ -210,7 +214,7 @@ for (const old of ['/editor/marigold-evening', '/video-studio', '/template-libra
   await page.getByRole('button', { name: 'Send request' }).click(); await page.waitForTimeout(200);
   ok('quote request needs a brief or a link', /tell us a little/i.test(await page.locator('body').innerText()));
   await page.context().close(); }
-{ const page = await newPage(); await page.goto(BASE + '/admin'); await page.waitForTimeout(1200);
+{ const page = await newPage(); await page.addInitScript(() => { try { window.localStorage.setItem('__e2e_anon__', '1'); window.localStorage.removeItem('sb-mock-auth-token'); } catch {} }); await page.goto(BASE + '/admin'); await page.waitForTimeout(1200);
   ok('admin still asks a signed-out visitor to sign in (no studio data)', /sign in|log in|studio/i.test(await page.locator('body').innerText()) && (await page.locator('text=Design records').count()) === 0 && (await page.locator('input[type=password]').count()) === 1);
   await page.context().close(); }
 

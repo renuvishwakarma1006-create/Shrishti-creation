@@ -4,6 +4,7 @@ import { supabase } from '@/lib/supabase';
 import { canvaApi, CanvaCallError, REQUIRED_SECRETS, CALLBACK_PATH } from '@/lib/canva';
 import { SERVICES, SERVICE_CATEGORIES } from '@/data/services';
 import { ORDER_STATUSES } from '@/lib/orderStatus';
+import { BUSINESS_TYPES } from '@/data/businesses';
 import { Badge, Button, Field, Modal, Select, StateMessage, TextArea, TextInput } from '@/components/ui';
 
 /**
@@ -25,6 +26,7 @@ function Panel({ title, subtitle, action, children }: { title: string; subtitle?
 }
 
 const missingTable = (message: string) => /relation|does not exist|schema cache|Could not find the table/i.test(message);
+const PENDING_V5 = 'Reviews and templates need migration 005, which is prepared but not applied yet. Until then these screens stay empty.';
 const PENDING = 'The services, orders and Canva tables have not been created yet (migration 003 is prepared but not applied). Until then the public site shows the built-in service list and these screens are read-only.';
 
 /* ------------------------------------------------------------------ services */
@@ -83,7 +85,10 @@ export function AdminServicesSection() {
             {rows.map((s) => (
               <div key={s.id} className="flex flex-wrap items-center gap-4 py-3">
                 <div className="min-w-0 flex-1"><p className="truncate text-sm font-bold">{s.title}</p><p className="text-[11px] text-[#8a8b90]">{cats.find((c) => c.id === s.category_id)?.name} · {s.price_from ? `From ₹${s.price_from}` : 'Request a quote'}</p></div>
-                <Badge tone={s.status === 'active' ? 'green' : 'muted'}>{s.status === 'active' ? 'Active' : 'Inactive'}</Badge>
+                <label className="flex items-center gap-1 text-xs font-bold text-[#62646b]">₹
+                  <input aria-label={`Price for ${s.title}`} inputMode="decimal" defaultValue={s.price_from ?? ''} placeholder="Quote" onBlur={(e) => { const v = e.target.value.replace(/[^\d.]/g, ''); const next = v === '' ? null : Number(v); if (next !== s.price_from) void saveService({ ...s, price_from: next }); }} className="w-24 rounded-lg border border-[#e4ddd4] px-2 py-1.5 text-xs outline-none focus:border-[#e42b52]" />
+                </label>
+                <button type="button" role="switch" aria-checked={s.status === 'active'} aria-label={`${s.title} available`} onClick={() => void saveService({ ...s, status: s.status === 'active' ? 'inactive' : 'active' })} className={`rounded-full px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.12em] ${s.status === 'active' ? 'bg-[#e7f7ee] text-[#1f8a52]' : 'bg-[#f1efeb] text-[#8a8b90]'}`}>{s.status === 'active' ? 'Available' : 'Hidden'}</button>
                 <Button variant="outline" onClick={() => setDraft(s)} className="!px-4 !py-2">Edit</Button>
               </div>
             ))}
@@ -347,5 +352,115 @@ export function AdminNotificationsSection() {
         {out.length === 0 ? <li className="py-3 text-[#686a70]">Nothing queued.</li> : null}
       </ul>
     </Panel>
+  );
+}
+
+
+/* ------------------------------------------------------------------ reviews moderation */
+type RevRow = { id: string; target_type: string; target_id: string; rating: number; title: string; body: string; display_name: string; status: string; created_at: string };
+
+export function AdminReviewsSection() {
+  const [rows, setRows] = useState<RevRow[]>([]);
+  const [state, setState] = useState<'loading' | 'ready' | 'pending' | 'error'>('loading');
+  const [error, setError] = useState('');
+  const [filter, setFilter] = useState<'pending' | 'approved' | 'hidden' | 'all'>('pending');
+  const load = useCallback(async () => {
+    if (!supabase) { setState('pending'); return; }
+    const { data, error: e } = await supabase.from('reviews').select('id, target_type, target_id, rating, title, body, display_name, status, created_at').order('created_at', { ascending: false }).limit(300);
+    if (e) { if (missingTable(e.message)) setState('pending'); else { setState('error'); setError(e.message); } return; }
+    setRows((data ?? []) as RevRow[]); setState('ready');
+  }, []);
+  useEffect(() => { void load(); }, [load]);
+  const setStatus = async (id: string, status: string) => { if (!supabase) return; const { error: e } = await supabase.from('reviews').update({ status }).eq('id', id); if (e) setError(e.message); else { setError(''); await load(); } };
+  const remove = async (id: string) => { if (!supabase) return; const { error: e } = await supabase.from('reviews').delete().eq('id', id); if (e) setError(e.message); else { setError(''); await load(); } };
+  if (state === 'loading') return <Loader2 className="animate-spin" />;
+  if (state === 'pending') return <Panel title="Reviews" subtitle="Approve what customers write before it appears on the site."><StateMessage tone="info">{PENDING_V5}</StateMessage></Panel>;
+  const shown = rows.filter((r) => filter === 'all' || r.status === filter);
+  return (
+    <Panel title="Reviews" subtitle="Customers can rate services, portfolio pieces, business pages and the studio. Nothing shows publicly until you approve it." action={<Select aria-label="Filter reviews" value={filter} onChange={(e) => setFilter(e.target.value as typeof filter)}><option value="pending">Waiting for approval</option><option value="approved">Approved</option><option value="hidden">Hidden</option><option value="all">All</option></Select>}>
+      {error ? <div className="mb-4"><StateMessage tone="error">{error}</StateMessage></div> : null}
+      <div className="divide-y divide-[#f0ece6]">
+        {shown.map((r) => (
+          <div key={r.id} className="flex flex-wrap items-start gap-4 py-4">
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-bold">{'★'.repeat(r.rating)}<span className="text-[#d9d2c8]">{'★'.repeat(5 - r.rating)}</span> <span className="ml-2 text-[11px] font-semibold text-[#8a8b90]">{r.target_type}: {r.target_id || 'studio'}</span></p>
+              {r.title ? <p className="mt-1 text-sm font-bold">{r.title}</p> : null}
+              {r.body ? <p className="mt-1 text-sm leading-6 text-[#4f5157]">{r.body}</p> : null}
+              <p className="mt-1 text-[11px] text-[#8a8b90]">{r.display_name} · {new Date(r.created_at).toLocaleDateString('en-IN')}</p>
+            </div>
+            <Badge tone={r.status === 'approved' ? 'green' : r.status === 'hidden' ? 'muted' : 'coral'}>{r.status}</Badge>
+            <div className="flex gap-2">
+              {r.status !== 'approved' ? <Button variant="dark" onClick={() => void setStatus(r.id, 'approved')} className="!px-4 !py-2">Approve</Button> : null}
+              {r.status !== 'hidden' ? <Button variant="outline" onClick={() => void setStatus(r.id, 'hidden')} className="!px-4 !py-2">Hide</Button> : null}
+              <Button variant="outline" onClick={() => void remove(r.id)} className="!px-4 !py-2">Delete</Button>
+            </div>
+          </div>
+        ))}
+        {shown.length === 0 ? <p className="py-6 text-sm text-[#686a70]">Nothing here.</p> : null}
+      </div>
+    </Panel>
+  );
+}
+
+/* ------------------------------------------------------------------ templates */
+type TplRow = { id: string; title: string; category_id: string; business_id: string; description: string; image: string; canva_url: string; status: string; sort_order: number };
+
+export function AdminTemplatesSection() {
+  const [rows, setRows] = useState<TplRow[]>([]);
+  const [state, setState] = useState<'loading' | 'ready' | 'pending' | 'error'>('loading');
+  const [error, setError] = useState('');
+  const [draft, setDraft] = useState<TplRow | null>(null);
+  const load = useCallback(async () => {
+    if (!supabase) { setState('pending'); return; }
+    const { data, error: e } = await supabase.from('design_templates').select('id, title, category_id, business_id, description, image, canva_url, status, sort_order').order('sort_order');
+    if (e) { if (missingTable(e.message)) setState('pending'); else { setState('error'); setError(e.message); } return; }
+    setRows((data ?? []) as TplRow[]); setState('ready');
+  }, []);
+  useEffect(() => { void load(); }, [load]);
+  const save = async (row: TplRow) => { if (!supabase) return; const { error: e } = await supabase.from('design_templates').upsert(row, { onConflict: 'id' }); if (e) { setError(e.message); return; } setDraft(null); setError(''); await load(); };
+  const remove = async (id: string) => { if (!supabase) return; const { error: e } = await supabase.from('design_templates').delete().eq('id', id); if (e) setError(e.message); else { setError(''); await load(); } };
+  const blank = (): TplRow => ({ id: `tpl-${Math.random().toString(36).slice(2, 8)}`, title: '', category_id: SERVICE_CATEGORIES[0]?.id ?? '', business_id: '', description: '', image: '', canva_url: '', status: 'active', sort_order: rows.length + 1 });
+  if (state === 'loading') return <Loader2 className="animate-spin" />;
+  if (state === 'pending') return <Panel title="Templates" subtitle="Ready-made designs, sorted by category and business."><StateMessage tone="info">{PENDING_V5}</StateMessage></Panel>;
+  const catName = (id: string) => SERVICE_CATEGORIES.find((c) => c.id === id)?.name ?? id;
+  const grouped = SERVICE_CATEGORIES.map((c) => ({ c, items: rows.filter((r) => r.category_id === c.id) })).filter((g) => g.items.length);
+  return (
+    <>
+      <Panel title="Templates" subtitle="Add ready-made designs (a Canva link and a picture) under a service category and, if you like, a business type. Customers see active ones on the matching business page." action={<Button variant="dark" onClick={() => setDraft(blank())}><Plus size={15} /> Add template</Button>}>
+        {error ? <div className="mb-4"><StateMessage tone="error">{error}</StateMessage></div> : null}
+        {grouped.map((g) => (
+          <div key={g.c.id} className="mb-6">
+            <p className="text-xs font-bold uppercase tracking-[0.16em] text-[#8a8b90]">{g.c.name}</p>
+            <div className="mt-2 divide-y divide-[#f0ece6]">
+              {g.items.map((r) => (
+                <div key={r.id} className="flex flex-wrap items-center gap-4 py-3">
+                  <div className="min-w-0 flex-1"><p className="truncate text-sm font-bold">{r.title}</p><p className="text-[11px] text-[#8a8b90]">{catName(r.category_id)}{r.business_id ? ` · ${r.business_id}` : ''}</p></div>
+                  <button type="button" role="switch" aria-checked={r.status === 'active'} aria-label={`${r.title} available`} onClick={() => void save({ ...r, status: r.status === 'active' ? 'inactive' : 'active' })} className={`rounded-full px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.12em] ${r.status === 'active' ? 'bg-[#e7f7ee] text-[#1f8a52]' : 'bg-[#f1efeb] text-[#8a8b90]'}`}>{r.status === 'active' ? 'Available' : 'Hidden'}</button>
+                  <Button variant="outline" onClick={() => setDraft(r)} className="!px-4 !py-2">Edit</Button>
+                  <Button variant="outline" onClick={() => void remove(r.id)} className="!px-4 !py-2">Delete</Button>
+                </div>
+              ))}
+            </div>
+          </div>
+        ))}
+        {rows.length === 0 ? <p className="py-6 text-sm text-[#686a70]">No templates yet. Add your first one.</p> : null}
+      </Panel>
+      {draft ? (
+        <Modal open onClose={() => setDraft(null)} maxWidth="max-w-xl">
+          <div className="space-y-5 p-6 sm:p-8">
+            <h2 className="font-display text-2xl font-semibold">Template</h2>
+            <Field label="Title"><TextInput value={draft.title} onChange={(e) => setDraft({ ...draft, title: e.target.value })} /></Field>
+            <div className="grid gap-5 sm:grid-cols-2">
+              <Field label="Category"><Select value={draft.category_id} onChange={(e) => setDraft({ ...draft, category_id: e.target.value })}>{SERVICE_CATEGORIES.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</Select></Field>
+              <Field label="Business type" hint="Optional"><Select value={draft.business_id} onChange={(e) => setDraft({ ...draft, business_id: e.target.value })}><option value="">Any business</option>{BUSINESS_TYPES.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}</Select></Field>
+            </div>
+            <Field label="Description"><TextArea rows={2} value={draft.description} onChange={(e) => setDraft({ ...draft, description: e.target.value })} /></Field>
+            <Field label="Picture link (https)" hint="Use your own work or properly licensed images."><TextInput value={draft.image} onChange={(e) => setDraft({ ...draft, image: e.target.value })} /></Field>
+            <Field label="Canva template link (https)"><TextInput value={draft.canva_url} onChange={(e) => setDraft({ ...draft, canva_url: e.target.value })} /></Field>
+            <div className="flex justify-end gap-3"><Button variant="outline" onClick={() => setDraft(null)}>Cancel</Button><Button variant="dark" disabled={!draft.title.trim() || (draft.canva_url !== '' && !/^https:\/\/\S+$/.test(draft.canva_url)) || (draft.image !== '' && !/^https:\/\//.test(draft.image))} onClick={() => void save({ ...draft, title: draft.title.trim() })}><Save size={15} /> Save</Button></div>
+          </div>
+        </Modal>
+      ) : null}
+    </>
   );
 }

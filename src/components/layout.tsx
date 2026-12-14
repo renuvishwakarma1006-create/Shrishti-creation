@@ -1,7 +1,10 @@
 import { useAuth } from '@/lib/auth';
+import { useLang } from '@/lib/i18n';
+import { LANGUAGES, type Lang } from '@/data/translations';
+import { ReviewNudge } from '@/components/Reviews';
 import { useDepthMotion } from '@/components/Motion3D';
 import { useEffect, useState, type ReactNode } from 'react';
-import { ArrowUpRight, Home, Images, Info, Instagram, Layers, Mail, MapPin, Menu, MessageCircle, Phone, Sparkles, UserRound, X } from 'lucide-react';
+import { ArrowUpRight, Briefcase, Globe, Home, Images, Info, Instagram, Layers, Mail, MapPin, Menu, MessageCircle, Phone, Sparkles, UserRound, X } from 'lucide-react';
 import { Link, useRouter } from '@/lib/router';
 import { useCatalog } from '@/lib/store';
 import { navigation } from '@/data/site';
@@ -14,6 +17,7 @@ import type { WebsiteSettings } from '@/lib/types';
 const navIcons: Record<string, typeof Home> = {
   '/': Home,
   '/services': Layers,
+  '/business': Briefcase,
   '/pricing': Sparkles,
   '/account': UserRound,
   '/portfolio': Images,
@@ -21,7 +25,21 @@ const navIcons: Record<string, typeof Home> = {
   '/contact': Phone,
 };
 
+export function LanguageSwitcher({ className = '' }: { className?: string }) {
+  const { lang, setLang, t } = useLang();
+  return (
+    <label className={`inline-flex items-center gap-1.5 rounded-full border border-[#e4ddd4] bg-white px-3 py-1.5 text-xs font-bold text-[#1e2024] ${className}`}>
+      <Globe size={14} className="text-[#e42b52]" aria-hidden />
+      <span className="sr-only">{t('lang.label')}</span>
+      <select aria-label={t('lang.label')} value={lang} onChange={(e) => setLang(e.target.value as Lang)} className="cursor-pointer bg-transparent outline-none" data-testid="language-select">
+        {LANGUAGES.map((l) => <option key={l.code} value={l.code}>{l.native}</option>)}
+      </select>
+    </label>
+  );
+}
+
 function Header() {
+  const { t } = useLang();
   const { database } = useCatalog();
   const auth = useAuth();
   const settings = database.settings;
@@ -39,30 +57,31 @@ function Header() {
           <BrandMark compact />
         </Link>
 
-        <nav className="hidden items-center gap-6 xl:flex" aria-label="Primary">
+        <nav className="hidden items-center gap-3.5 xl:flex 2xl:gap-6" aria-label="Primary">
           {navigation.map((item) => (
             <Link
               key={item.to}
               to={item.to}
-              className="nav-link whitespace-nowrap"
+              className="nav-link whitespace-nowrap text-[12.5px] 2xl:text-sm"
               activeClassName="text-[#e42b52]"
             >
-              {item.label}
+              {t(item.key)}
             </Link>
           ))}
         </nav>
 
         <div className="hidden items-center gap-3 sm:flex">
-          <Link to="/services" className="button-coral px-5 py-3">
-            <Sparkles size={15} /> Start Your Design
+          <Link to="/services" className="button-coral whitespace-nowrap px-4 py-3 text-xs 2xl:px-5 2xl:text-sm">
+            <Sparkles size={15} /> {t('cta.start')}
           </Link>
+          <LanguageSwitcher />
           <a
             href={whatsappLink(settings, 'Hello Shrishti Creation Point, I would like to start a design project.')}
             target="_blank"
             rel="noreferrer"
             aria-label="Chat on WhatsApp"
             title="Chat on WhatsApp"
-            className="flex h-11 w-11 items-center justify-center rounded-full bg-[#25d366] text-white shadow-[0_10px_22px_rgba(37,211,102,0.25)] transition hover:-translate-y-0.5"
+            className="hidden h-11 w-11 2xl:flex items-center justify-center rounded-full bg-[#25d366] text-white shadow-[0_10px_22px_rgba(37,211,102,0.25)] transition hover:-translate-y-0.5"
           >
             <MessageCircle size={19} />
           </a>
@@ -73,10 +92,10 @@ function Header() {
                 {auth.displayName.split(' ')[0] || 'Account'}
               </Link>
             ) : (
-              <Link to="/login" className="text-xs font-bold text-[#1e2024] transition hover:text-[#e42b52]">Log in</Link>
+              <Link to="/login" className="text-xs font-bold text-[#1e2024] transition hover:text-[#e42b52]">{t('cta.login')}</Link>
             )
           ) : null}
-          <Link to="/admin" className="text-xs font-bold text-[#5d616a] transition hover:text-[#e42b52]">
+          <Link to="/admin" className="hidden text-xs font-bold text-[#5d616a] transition hover:text-[#e42b52] 2xl:block">
             Studio login
           </Link>
         </div>
@@ -95,8 +114,9 @@ function Header() {
       {open ? (
         <div className="border-t border-[#ebe7e1] bg-[#fbfaf8] px-5 py-5 xl:hidden">
           <Link to="/services" className="button-coral w-full justify-center">
-            <Sparkles size={15} /> Start Your Design
+            <Sparkles size={15} /> {t('cta.start')}
           </Link>
+          <div className="mt-3 flex justify-center"><LanguageSwitcher /></div>
           <p className="mt-3 text-center text-[11px] font-semibold text-[#99999e]">
             New here? Tell us what you need — no login needed.
           </p>
@@ -111,7 +131,7 @@ function Header() {
                   className="flex items-center gap-3 rounded-xl px-3 py-3 text-left text-sm font-bold text-[#3c3e43] transition hover:bg-white"
                 >
                   <Icon size={17} className="text-[#e42b52]" />
-                  {item.label}
+                  {t(item.key)}
                 </Link>
               );
             })}
@@ -142,15 +162,18 @@ function Header() {
 }
 
 function Footer() {
+  const { t } = useLang();
   const { database } = useCatalog();
   const settings = database.settings;
 
-  const explore = navigation.slice(0, 6);
+  const explore = navigation.slice(0, 7);
   const support = [
+    { label: t('footer.rate'), to: '/reviews' },
     { label: 'Frequently asked questions', to: '/faq' },
     { label: 'Privacy policy', to: '/privacy' },
     { label: 'Terms & conditions', to: '/terms' },
     { label: 'Contact the studio', to: '/contact' },
+    { label: 'Studio login', to: '/admin' },
   ];
 
   return (
@@ -171,7 +194,7 @@ function Footer() {
           <div className="mt-5 space-y-3 text-sm text-white/55">
             {explore.map((item) => (
               <Link key={item.to} to={item.to} className="block transition hover:text-white">
-                {item.label}
+                {t(item.key)}
               </Link>
             ))}
           </div>
@@ -257,6 +280,7 @@ export function Layout({ children }: { children: ReactNode }) {
       <main>{children}</main>
       <Footer />
       <WhatsAppFab settings={settings} />
+      <ReviewNudge />
     </div>
   );
 }
