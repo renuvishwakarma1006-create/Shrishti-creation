@@ -42,19 +42,17 @@ async function newPage({ signedIn = true, admin = false, w = 1440, h = 900, revi
 const text = (page) => page.locator('body').innerText();
 const overflow = (page) => page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1);
 
-// 1. entry gate and language choice
-{ const page = await newPage({ signedIn: false }); await page.goto(BASE + '/'); await page.waitForSelector('[data-testid="entry-gate"]');
-  ok('signed-out visitor sees the entry gate with 4 languages', (await page.locator('[data-testid^="gate-lang-"]').count()) === 4);
-  await page.click('[data-testid="gate-lang-hi"]'); await page.waitForTimeout(150);
-  ok('gate switches to Hindi', /श्रृष्टि क्रिएशन पॉइंट में आपका स्वागत है/.test(await text(page)) && (await page.evaluate(() => document.documentElement.lang)) === 'hi');
-  if (SHOTS) await page.screenshot({ path: `${SHOTS}/gate-hi.png` });
-  await page.reload(); await page.waitForSelector('[data-testid="entry-gate"]');
-  ok('language choice is remembered after reload', (await page.evaluate(() => localStorage.getItem('shrishti-lang'))) === 'hi' && /भाषा/.test(await text(page)));
-  await page.locator('[data-testid="entry-gate"] a[href="/login"]').click(); await page.waitForTimeout(300);
-  ok('gate is not shown on the login page', (await page.locator('[data-testid="entry-gate"]').count()) === 0 && /\/login$/.test(page.url()));
-  const p2 = await newPage({ signedIn: false }); await p2.goto(BASE + '/privacy'); await p2.waitForTimeout(500);
-  ok('legal pages stay open without login', (await p2.locator('[data-testid="entry-gate"]').count()) === 0);
-  await page.context().close(); await p2.context().close(); }
+// 1. landing page is free for visitors; language choice stays in the header
+{ const page = await newPage({ signedIn: false }); await page.goto(BASE + '/'); await page.waitForSelector('[data-testid="landing-hero"]');
+  ok('signed-out visitor sees the landing page freely (no entry gate)', (await page.locator('[data-testid="entry-gate"]').count()) === 0 && (await page.locator('[data-testid="landing-hero"]').count()) === 1);
+  await page.selectOption('[data-testid="language-select"]', 'hi'); await page.waitForTimeout(200);
+  ok('language can be changed from the header and is remembered', (await page.evaluate(() => document.documentElement.lang)) === 'hi' && (await page.evaluate(() => localStorage.getItem('shrishti-lang'))) === 'hi');
+  // acting (requesting a quote) asks for an account
+  await page.goto(BASE + '/quote'); await page.waitForSelector('[data-testid="account-wall"]');
+  ok('requesting a quote while signed out shows the sign-up wall with Google and email sign-up', (await page.locator('[data-testid="google-signin"]').count()) === 1 && /\/signup\?next=%2Fquote/.test((await page.locator('[data-testid="account-wall"] a[href^="/signup"]').getAttribute('href')) ?? ''));
+  await page.goto(BASE + '/signup'); await page.waitForSelector('#name');
+  ok('sign-up page asks for the name and offers Continue with Google', (await page.locator('[data-testid="google-signin"]').count()) === 1);
+  await page.context().close(); }
 
 // 2. signed-in customer: home page, language switcher
 for (const [w, h] of [[1440, 900], [1024, 800], [390, 800]]) {

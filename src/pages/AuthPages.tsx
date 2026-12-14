@@ -3,6 +3,7 @@ import { Eye, EyeOff, LogOut, Sparkles, UserRound } from 'lucide-react';
 import { Link, useRouter } from '@/lib/router';
 import { useAuth } from '@/lib/auth';
 import { passwordStrength, safeNext, validateEmail, validateName, validatePassword, validatePhone } from '@/lib/authValidation';
+import { GoogleButton } from '@/components/AccountWall';
 import { CanvaPanel, EnquiriesPanel } from '@/components/CustomerDashboard';
 import { MyDesignsPanel, OrderTrackingPanel, OverviewPanel, QuotationsPanel, UploadsPanel } from '@/components/dashboardExtras';
 import { Button, Container, Field, Section, Spinner, StateMessage, TextInput } from '@/components/ui';
@@ -117,6 +118,8 @@ export function LoginPage() {
       intro="Log in to keep your details ready for every enquiry."
       footer={<>New here? <Link to={`/signup${query.get('next') ? `?next=${encodeURIComponent(next)}` : ''}`} className="font-bold text-[#e42b52]">Create an account</Link><span className="mt-3 block text-[11px] text-[#99999e]">Studio owner? <Link to="/admin" className="font-bold">Owner login</Link></span></>}
     >
+      <GoogleButton next={next} />
+      <p className="my-4 text-center text-[11px] font-bold uppercase tracking-[0.16em] text-[#99999e]">or log in with email</p>
       <form onSubmit={submit} className="space-y-4" noValidate>
         {error ? <div role="alert"><StateMessage tone="error">{error}</StateMessage></div> : null}
         {limiter.waitSeconds > 0 ? <StateMessage tone="info">Too many attempts. You can try again in {limiter.waitSeconds} seconds.</StateMessage> : null}
@@ -183,8 +186,10 @@ export function SignupPage() {
     <AuthShell
       title="Create your account"
       intro="Save your name and phone once, and skip retyping them on every enquiry."
-      footer={<>Already have an account? <Link to="/login" className="font-bold text-[#e42b52]">Log in</Link></>}
+      footer={<>Already have an account? <Link to={`/login${query.get('next') ? `?next=${encodeURIComponent(next)}` : ''}`} className="font-bold text-[#e42b52]">Log in</Link></>}
     >
+      <GoogleButton next={next} />
+      <p className="my-4 text-center text-[11px] font-bold uppercase tracking-[0.16em] text-[#99999e]">or sign up with email</p>
       <form onSubmit={submit} className="space-y-4" noValidate>
         {formError ? <div role="alert"><StateMessage tone="error">{formError}</StateMessage></div> : null}
         <div><Field label="Full name"><TextInput id="name" name="name" value={form.name} onChange={(e) => set('name')(e.target.value)} autoComplete="name" placeholder="e.g. Ramesh Sharma" /></Field>{err('name')}</div>
