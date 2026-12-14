@@ -74,7 +74,7 @@ async function keyBytes(value: string): Promise<Uint8Array<ArrayBuffer>> {
   try { const raw = parseTokenKey(value); if (raw.length === 32) return raw; } catch { /* fall through */ }
   const text = value.replace(/[\s"']/g, '');
   if (text.length >= 32) return new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode(text)));
-  throw new Error('CANVA_TOKEN_KEY must be at least 32 characters (best: 32 random bytes, base64 encoded)');
+  throw new Error(`CANVA_TOKEN_KEY is only ${text.length} characters long after cleanup; it must be at least 32 (best: 32 random bytes, base64 encoded)`);
 }
 async function aesKey(keyB64: string): Promise<CryptoKey> {
   return crypto.subtle.importKey('raw', await keyBytes(keyB64), 'AES-GCM', false, ['encrypt', 'decrypt']);
