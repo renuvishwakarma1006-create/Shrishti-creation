@@ -1,6 +1,6 @@
 import { friendlyAuthError } from '@/lib/authValidation';
 import { OverviewDashboard } from '@/components/adminOverview';
-import { AdminCanvaSection, AdminNotificationsSection, AdminOrdersSection, AdminQuotationsSection, AdminServicesSection, AdminReviewsSection, AdminTemplatesSection } from '@/components/adminExtras';
+import { AdminNotificationsSection, AdminOrdersSection, AdminQuotationsSection, AdminServicesSection, AdminReviewsSection, AdminTemplatesSection } from '@/components/adminExtras';
 import { usePreviewSrc } from '@/lib/usePreviewSrc';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import {
@@ -17,7 +17,6 @@ import {
   MessageCircle,
   Package,
   Sparkles,
-  PenTool,
   Plus,
   RefreshCw,
   Save,
@@ -313,12 +312,12 @@ function AdminGate({
 
 /* ------------------------------------------------------------------ dashboard */
 
-type SectionId = 'overview' | 'reviews' | 'templates' | 'services' | 'orders' | 'quotations' | 'notifications' | 'canva' | 'products' | 'categories' | 'portfolio' | 'enquiries' | 'designs' | 'settings';
+type SectionId = 'overview' | 'reviews' | 'templates' | 'services' | 'orders' | 'quotations' | 'notifications' | 'products' | 'categories' | 'portfolio' | 'enquiries' | 'designs' | 'settings';
 
 const NAV_GROUPS: { title: string; ids: SectionId[] }[] = [
   { title: 'Menu', ids: ['overview', 'enquiries', 'orders', 'quotations', 'designs'] },
   { title: 'Website', ids: ['services', 'templates', 'portfolio', 'products', 'categories', 'reviews'] },
-  { title: 'General', ids: ['canva', 'notifications', 'settings'] },
+  { title: 'General', ids: ['notifications', 'settings'] },
 ];
 
 const sections: { id: SectionId; label: string; icon: typeof LayoutDashboard }[] = [
@@ -331,7 +330,6 @@ const sections: { id: SectionId; label: string; icon: typeof LayoutDashboard }[]
   { id: 'orders', label: 'Orders', icon: Package },
   { id: 'quotations', label: 'Quotations', icon: Package },
   { id: 'notifications', label: 'Notifications', icon: Package },
-  { id: 'canva', label: 'Canva', icon: PenTool },
   { id: 'portfolio', label: 'Portfolio', icon: ImagePlus },
   { id: 'enquiries', label: 'Enquiries', icon: MessageCircle },
   { id: 'designs', label: 'Design records', icon: ImagePlus },
@@ -461,7 +459,6 @@ function AdminDashboard({ profile, onSignOut }: { profile: AdminProfile | null; 
           {section === 'orders' ? <AdminOrdersSection /> : null}
           {section === 'quotations' ? <AdminQuotationsSection /> : null}
           {section === 'notifications' ? <AdminNotificationsSection /> : null}
-          {section === 'canva' ? <AdminCanvaSection /> : null}
           {section === 'portfolio' ? <PortfolioSection /> : null}
           {section === 'enquiries' ? <EnquiriesSection /> : null}
           {section === 'designs' ? <DesignsSection /> : null}
