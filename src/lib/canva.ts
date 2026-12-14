@@ -79,10 +79,10 @@ export async function quickDesign(intent: Intent): Promise<void> {
 
 /** The design the customer is working on, so the page they return to from Canva can offer to send it to the studio on WhatsApp. */
 const LAST_KEY = 'shrishti-canva-last';
-export type LastDesign = { title: string; serviceId: string; viewUrl: string };
+export type LastDesign = { title: string; serviceId: string; viewUrl: string; designId?: string };
 export const lastDesign = {
-  set(design: { title?: string; serviceId?: string; viewUrl?: string }) {
-    try { localStorage.setItem(LAST_KEY, JSON.stringify({ title: design.title ?? '', serviceId: design.serviceId ?? '', viewUrl: design.viewUrl ?? '' })); } catch { /* storage unavailable */ }
+  set(design: { title?: string; serviceId?: string; viewUrl?: string; canvaDesignId?: string }) {
+    try { localStorage.setItem(LAST_KEY, JSON.stringify({ title: design.title ?? '', serviceId: design.serviceId ?? '', viewUrl: design.viewUrl ?? '', designId: design.canvaDesignId ?? '' })); } catch { /* storage unavailable */ }
   },
   get(): LastDesign | null {
     try { const raw = localStorage.getItem(LAST_KEY); return raw ? (JSON.parse(raw) as LastDesign) : null; } catch { return null; }

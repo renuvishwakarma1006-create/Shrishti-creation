@@ -50,3 +50,11 @@ test('login errors never reveal whether an email exists', () => {
   assert.match(friendlyAuthError('TypeError: Failed to fetch', 'login'), /could not reach/i);
   assert.ok(!/user already registered/i.test(friendlyAuthError('User already registered', 'signup')));
 });
+
+test('a CAPTCHA rejection is never reported as a wrong password', () => {
+  for (const kind of ['login', 'signup', 'reset'] as const) {
+    const text = friendlyAuthError('captcha protection: request disallowed (no captcha_token found)', kind);
+    assert.match(text, /temporarily unavailable/);
+    assert.doesNotMatch(text, /Incorrect/);
+  }
+});

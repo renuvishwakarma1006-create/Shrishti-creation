@@ -11,7 +11,7 @@ let pass = 0, fail = 0; const ok = (n, c) => { (c ? pass++ : fail++); console.lo
 
 const USER = { id: '00000000-0000-4000-8000-0000000000aa', aud: 'authenticated', role: 'authenticated', email: 'asha@example.com', email_confirmed_at: '2026-01-01T00:00:00Z', app_metadata: { provider: 'email' }, user_metadata: { name: 'Asha' }, identities: [], created_at: '2026-01-01T00:00:00Z' };
 const SESSION = { access_token: 'tok-1', token_type: 'bearer', expires_in: 3600, expires_at: Math.floor(Date.now() / 1000) + 3600, refresh_token: 'ref-1', user: USER };
-const state = { canva: { configured: true, connected: false }, rest: 'pending', fnDown: false, designs: [{ canvaDesignId: 'DAF1', title: 'Wedding card', serviceId: '', editUrl: '', viewUrl: 'https://www.canva.com/design/DAF1/view', thumbnailUrl: '', exportUrl: '', notes: '', saved: false }], createError: null, payable: false, paid: false, payError: false };
+const state = { canva: { configured: true, connected: false }, rest: 'pending', fnDown: false, designs: [{ canvaDesignId: 'DAF1', title: 'Wedding card', serviceId: '', editUrl: '', viewUrl: 'https://www.canva.com/design/DAF1/view', thumbnailUrl: '', exportUrl: '', notes: '', saved: false }], createError: null, payable: false, paid: false, payError: false, exportFail: false };
 const calls = [];
 const browser = await chromium.launch();
 
@@ -37,6 +37,8 @@ async function newPage() {
         case 'disconnect': state.canva = { configured: true, connected: false }; return reply(200, { connected: false });
         case 'list-designs': return state.canva.connected ? reply(200, { designs: state.designs }) : reply(401, { error: 'Canva is not connected.', code: 'reconnect-required' });
         case 'create-design': if (state.createError) return reply(state.createError.status, state.createError.body); return reply(200, { design: { canvaDesignId: 'DAF2', title: body.title, serviceId: body.serviceId, editUrl: 'https://www.canva.com/design/DAF2/edit', viewUrl: '', thumbnailUrl: '', exportUrl: '', notes: '' } });
+        case 'export-start': return reply(200, { jobId: 'job1', status: 'in_progress' });
+        case 'export-status': return state.exportFail ? reply(502, { error: 'x' }) : reply(200, { status: 'success', urls: ['https://export-download.canva.com/DAF5/design.png'] });
         case 'get-design': return reply(200, { design: { ...state.designs[0], editUrl: 'https://www.canva.com/design/DAF1/edit' } });
         default: return reply(400, { error: 'unknown' });
       }
@@ -202,6 +204,15 @@ const fnCalls = (a) => calls.filter((c) => c.p === '/functions/v1/canva' && c.bo
   await page.goto(BASE + '/canva/done'); await page.waitForURL(/wa\.me\/918435307499/, { timeout: 9000 });
   ok('return from Canva opens WhatsApp to the studio number automatically', decodeURIComponent(page.url()).includes('DAF3'));
   await page.context().close(); }
+// 9b. the finished design is exported and its download link goes into the WhatsApp message (the studio cannot open a private Canva link)
+for (const fail of [false, true]) { state.exportFail = fail; const page = await newPage();
+  await page.addInitScript(() => localStorage.setItem('shrishti-canva-last', JSON.stringify({ title: 'Menu', serviceId: 'menu-cards', viewUrl: 'https://www.canva.com/design/DAF5/view', designId: 'DAF5' })));
+  await page.route('https://wa.me/**', (route) => route.fulfill({ status: 200, contentType: 'text/html', body: '<h1>whatsapp</h1>' }));
+  await page.goto(BASE + '/canva/done'); await page.waitForURL(/wa\.me\/918435307499/, { timeout: 15000 });
+  const text = decodeURIComponent(page.url());
+  ok(fail ? 'export failure: WhatsApp still opens with the Canva link' : 'export ok: WhatsApp message carries the downloadable design file link', fail ? text.includes('DAF5/view') && !text.includes('export-download') : text.includes('https://export-download.canva.com/DAF5/design.png'));
+  await page.context().close(); }
+state.exportFail = false;
 // 9. after Canva: the return page and the design list send the customer to the studio WhatsApp
 { state.canva = { configured: true, connected: true, displayName: 'Asha' }; const page = await newPage();
   await page.addInitScript(() => localStorage.setItem('shrishti-canva-last', JSON.stringify({ title: 'Wedding card', serviceId: 'hindu-wedding-invitations', viewUrl: 'https://www.canva.com/design/DAF2/view' })));

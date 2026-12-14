@@ -8,6 +8,10 @@
 @import '@fontsource/playfair-display/latin-500-italic.css';
 @import '@fontsource/playfair-display/latin-600.css';
 /* Editor / template fonts (kept so saved designs render identically) */
+@import '@fontsource/barlow-condensed/latin-300.css';
+@import '@fontsource/barlow-condensed/latin-400.css';
+@import '@fontsource/barlow-condensed/latin-600.css';
+@import '@fontsource/barlow-condensed/latin-700.css';
 @import '@fontsource/dm-sans/latin-400.css';
 @import '@fontsource/dm-sans/latin-500.css';
 @import '@fontsource/dm-sans/latin-700.css';
@@ -19,7 +23,7 @@
 @tailwind utilities;
 
 :root {
-  font-family: 'Instrument Sans Variable', 'Noto Sans Devanagari Variable', 'Noto Sans Gujarati Variable', 'Segoe UI', sans-serif;
+  font-family: 'Plus Jakarta Sans Variable', 'Instrument Sans Variable', 'Noto Sans Devanagari Variable', 'Noto Sans Gujarati Variable', 'Segoe UI', sans-serif;
   color: #1e2024;
   background: #fbfaf8;
   font-synthesis: none;
@@ -37,8 +41,12 @@ button { cursor: pointer; }
 .editor-shell :focus-visible { outline-color: #ffaf70; }
 img, video, canvas { max-width: 100%; }
 
-.font-display { font-family: 'Instrument Sans Variable', 'Noto Sans Devanagari Variable', 'Noto Sans Gujarati Variable', 'Segoe UI', sans-serif; letter-spacing: -0.02em; }
-.site-3d .font-display, .site-3d h1, .site-3d h2 { font-weight: 500; }
+.font-display { font-family: 'Barlow Condensed', 'Noto Sans Devanagari Variable', 'Noto Sans Gujarati Variable', 'Segoe UI', sans-serif; letter-spacing: 0.01em; }
+/* Condensed headings in the style of the owner's "The Ridge" specimen (nearest free face: Barlow Condensed) */
+.site-3d .font-display, .site-3d h1, .site-3d h2, .site-3d h3 { font-family: 'Barlow Condensed', 'Noto Sans Devanagari Variable', 'Noto Sans Gujarati Variable', 'Segoe UI', sans-serif; font-weight: 600; letter-spacing: 0.01em; line-height: 1.04; }
+html:lang(en) .site-3d h1, html:lang(en) .site-3d h2, html:lang(en) .site-3d .font-display { text-transform: uppercase; letter-spacing: 0.02em; }
+.nav-link, .button-dark, .button-coral, .button-outline, .footer-heading, .detail-label { font-family: 'Barlow Condensed', 'Noto Sans Devanagari Variable', 'Noto Sans Gujarati Variable', sans-serif; letter-spacing: .06em; }
+.nav-link, .button-dark, .button-coral, .button-outline { font-size: 14px; font-weight: 600; text-transform: uppercase; }
 .font-serif { font-family: 'Playfair Display', Georgia, serif; }
 
 .nav-link { position: relative; color: #62646b; font-size: 13px; font-weight: 700; transition: color .2s ease; }

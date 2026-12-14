@@ -61,6 +61,8 @@ export function friendlyAuthError(message: string, kind: 'login' | 'signup' | 'r
   if (text.includes('rate limit') || text.includes('too many') || text.includes('over_email_send_rate_limit')) {
     return 'Too many attempts. Please wait a few minutes and try again.';
   }
+  // Supabase Auth bot protection is switched on but no CAPTCHA token was sent: nobody can sign in, and the cause is not the customer's email or password.
+  if (text.includes('captcha')) return 'Sign-in is temporarily unavailable. Please try again in a few minutes, or message the studio on WhatsApp and we will help.';
   if (text.includes('failed to fetch') || text.includes('network') || text.includes('fetch')) {
     return 'We could not reach the server. Please check your connection and try again.';
   }

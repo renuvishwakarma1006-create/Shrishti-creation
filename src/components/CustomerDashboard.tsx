@@ -35,8 +35,8 @@ function Pending({ what }: { what: string }) {
   return <p className="rounded-xl bg-[#faf8f5] p-4 text-sm leading-6 text-[#686a70]"><Badge tone="muted">Setup pending</Badge> <span className="ml-2">{what} will appear here once the studio finishes enabling this feature. Your enquiries are still received normally.</span></p>;
 }
 
-export function whatsappMessage(studioName: string, d: { title?: string; serviceId?: string; viewUrl?: string }): string {
-  const link = d.viewUrl ? ` Design link: ${d.viewUrl}` : '';
+export function whatsappMessage(studioName: string, d: { title?: string; serviceId?: string; viewUrl?: string; fileUrl?: string }): string {
+  const link = `${d.fileUrl ? ` Design file (opens for about 24 hours): ${d.fileUrl}` : ''}${d.viewUrl ? ` Design link: ${d.viewUrl}` : ''}`;
   return `Hello ${studioName}, I have finished my design${d.title ? ` "${d.title}"` : ''} in Canva${d.serviceId ? ` for ${d.serviceId.replace(/-/g, ' ')}` : ''}.${link} Please check it and tell me the next step.`;
 }
 
@@ -204,9 +204,30 @@ export function CanvaDonePage() {
   const [paying, setPaying] = useState(false);
   const [note, setNote] = useState('');
   useEffect(() => { let live = true; void findPayable().then((p) => { if (live) setPayable(p); }).catch(() => { if (live) setPayable(null); }); return () => { live = false; }; }, []);
-  const base = whatsappMessage(settings.studioName, design ?? {});
+  // The studio cannot open a customer's private Canva link, so the finished design is exported as an image and its download link goes in the message.
+  const [fileUrl, setFileUrl] = useState('');
+  const [exported, setExported] = useState(!design?.designId);
+  useEffect(() => {
+    const id = design?.designId;
+    if (!id) return;
+    let live = true;
+    void (async () => {
+      try {
+        const { jobId } = await canvaApi.exportStart(id, 'png');
+        for (let i = 0; i < 10 && live; i++) {
+          const r = await canvaApi.exportStatus(jobId, id);
+          if (r.status === 'success' && r.urls?.[0]) { if (live) setFileUrl(r.urls[0]); break; }
+          if (r.status === 'failed') break;
+          await new Promise((res) => setTimeout(res, 1500));
+        }
+      } catch { /* the Canva link is used instead */ }
+      if (live) setExported(true);
+    })();
+    return () => { live = false; };
+  }, [design?.designId]);
+  const base = whatsappMessage(settings.studioName, { ...(design ?? {}), fileUrl });
   const href = whatsappLink(settings, paid && payable ? `${base} I have paid Rs ${payable.totalRupees} online for "${payable.title}".` : base);
-  const waiting = payable === undefined || (payable !== null && !paid);
+  const waiting = payable === undefined || !exported || (payable !== null && !paid);
   // Customers arrive here from Canva's return button. With nothing to pay (or once paid) WhatsApp opens on its own with the message ready.
   useEffect(() => {
     if (stay || cancelled || waiting) return;
@@ -239,7 +260,7 @@ export function CanvaDonePage() {
       ) : (
         <>
           <p className="mt-3 text-sm leading-6 text-[#686a70]">
-            {payable === undefined ? 'Checking your order…' : stay || cancelled ? `Send it to ${settings.studioName} on WhatsApp and we will check it, confirm the price and start printing.` : `Opening ${settings.studioName} on WhatsApp in ${seconds}…`}
+            {payable === undefined || !exported ? 'Preparing your design to send…' : stay || cancelled ? `Send it to ${settings.studioName} on WhatsApp and we will check it, confirm the price and start printing.` : `Opening ${settings.studioName} on WhatsApp in ${seconds}…`}
           </p>
           {note ? <p className="mt-3 text-xs text-[#686a70]">{note}</p> : null}
           <a href={href} target="_blank" rel="noreferrer" className="button-coral mt-6 inline-flex" data-testid="done-whatsapp"><MessageCircle size={16} /> Open WhatsApp now</a>

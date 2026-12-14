@@ -101,9 +101,9 @@ async function signup(page, email, name = 'Asha Rao') {
   const c = authCalls('signup')[0];
   ok('sign-up request carries name and phone as profile data, plus a /login redirect', c?.body?.data?.full_name === 'Asha Rao' && c.body.data.phone === '98765 43210' && /redirect_to=.*%2Flogin/.test(c.q || ''));
   ok('confirmation message shown, no session created', (await bodyText(page)).includes('asha@example.com') && (await page.evaluate(() => Object.keys(localStorage).filter(k => k.includes('auth-token')).length)) === 0);
-  const first = (await bodyText(page)).match(/Check your email.*?spam folder\./)?.[0];
+  const first = (await bodyText(page)).match(/Check your email.*?spam folder\./i)?.[0]?.toLowerCase();
   await signup(page, 'asha@example.com'); await page.waitForSelector('text=Check your email');
-  const second = (await bodyText(page)).match(/Check your email.*?spam folder\./)?.[0];
+  const second = (await bodyText(page)).match(/Check your email.*?spam folder\./i)?.[0]?.toLowerCase();
   ok('registering the same email again shows the identical message (no account enumeration)', !!first && first === second);
   await page.context().close(); }
 
@@ -131,7 +131,7 @@ async function signup(page, email, name = 'Asha Rao') {
   await page.waitForURL(/\/account$/, { timeout: 8000 });
   ok('login with a hostile next= lands on /account, never on another site', new URL(page.url()).origin === BASE && page.url().endsWith('/account'));
   await page.waitForSelector('text=asha@example.com'); await page.getByRole('tab', { name: 'Profile' }).click(); await page.waitForSelector('#account-name');
-  ok('account page shows the profile name and email', (await bodyText(page)).includes('Asha Rao') && (await page.locator('#account-name').inputValue()) === 'Asha Rao' && (await page.locator('#account-phone').inputValue()) === '98765 43210');
+  ok('account page shows the profile name and email', (await bodyText(page)).toLowerCase().includes('asha rao') && (await page.locator('#account-name').inputValue()) === 'Asha Rao' && (await page.locator('#account-phone').inputValue()) === '98765 43210');
   ok('header shows the first name instead of "Log in"', (await page.locator('header a[href="/account"]', { hasText: 'Asha' }).count()) === 1 && (await page.locator('header a[href="/login"]').count()) === 0);
   await page.reload(); await page.waitForSelector('text=asha@example.com');
   ok('session survives a page reload', true);
@@ -190,7 +190,7 @@ async function signup(page, email, name = 'Asha Rao') {
 { const page = await newPage(); calls = []; state.confirm = false;
   await signup(page, 'ravi@example.com', 'Ravi Kumar'); await page.waitForURL(/\/account$/, { timeout: 8000 });
   await page.waitForSelector('text=ravi@example.com');
-  ok('with auto-confirm, sign-up signs in and opens the account page', (await bodyText(page)).includes('Ravi Kumar') && (await bodyText(page)).includes('ravi@example.com'));
+  ok('with auto-confirm, sign-up signs in and opens the account page', (await bodyText(page)).toLowerCase().includes('ravi kumar') && (await bodyText(page)).includes('ravi@example.com'));
   state.confirm = true; await page.context().close(); }
 
 // 7. server rate limit message, and unaffected studio login
