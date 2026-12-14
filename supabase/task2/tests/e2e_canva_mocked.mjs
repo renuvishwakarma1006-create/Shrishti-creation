@@ -193,10 +193,16 @@ const fnCalls = (a) => calls.filter((c) => c.p === '/functions/v1/canva' && c.bo
   ok('one tap, already connected: opens the editor directly', fnCalls('start').length === 0 && fnCalls('create-design').length === 1);
   await page.context().close(); }
 
+// 9a. coming back from Canva opens the studio WhatsApp by itself
+{ const page = await newPage(); await page.route('https://wa.me/**', (route) => route.fulfill({ status: 200, contentType: 'text/html', body: '<h1>whatsapp</h1>' }));
+  await page.addInitScript(() => localStorage.setItem('shrishti-canva-last', JSON.stringify({ title: 'Card', serviceId: 'visiting-cards', viewUrl: 'https://www.canva.com/design/DAF3/view' })));
+  await page.goto(BASE + '/canva/done'); await page.waitForURL(/wa\.me\/918435307499/, { timeout: 9000 });
+  ok('return from Canva opens WhatsApp to the studio number automatically', decodeURIComponent(page.url()).includes('DAF3'));
+  await page.context().close(); }
 // 9. after Canva: the return page and the design list send the customer to the studio WhatsApp
 { state.canva = { configured: true, connected: true, displayName: 'Asha' }; const page = await newPage();
   await page.addInitScript(() => localStorage.setItem('shrishti-canva-last', JSON.stringify({ title: 'Wedding card', serviceId: 'hindu-wedding-invitations', viewUrl: 'https://www.canva.com/design/DAF2/view' })));
-  await page.goto(BASE + '/canva/done'); await page.waitForSelector('[data-testid="done-whatsapp"]');
+  await page.goto(BASE + '/canva/done?stay=1'); await page.waitForSelector('[data-testid="done-whatsapp"]');
   const href = await page.getByTestId('done-whatsapp').getAttribute('href');
   ok('return page offers WhatsApp to the studio number with the design link in the message', /^https:\/\/wa\.me\/918435307499\?text=/.test(href ?? '') && decodeURIComponent(href ?? '').includes('https://www.canva.com/design/DAF2/view'));
   await page.goto(BASE + '/account?tab=canva'); await page.waitForSelector('[data-testid="design-whatsapp"]');
