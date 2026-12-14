@@ -95,6 +95,7 @@ function Header() {
               <Link to="/login" className="text-xs font-bold text-[#1e2024] transition hover:text-[#e42b52]">{t('cta.login')}</Link>
             )
           ) : null}
+          <Link to="/admin" className="hidden rounded-full border border-[#e4ddd4] px-3 py-1.5 text-[11px] font-bold text-[#5d616a] transition hover:border-[#e42b52] hover:text-[#e42b52] xl:inline-block" data-testid="owner-login-link">Owner login</Link>
         </div>
 
         <button
@@ -148,6 +149,7 @@ function Header() {
                 </div>
               )
             ) : null}
+            <Link to="/admin" className="text-center text-xs font-bold text-[#5d616a]">Owner login</Link>
           </div>
         </div>
       ) : null}
