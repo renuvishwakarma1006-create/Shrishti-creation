@@ -195,7 +195,7 @@ export function CanvaDonePage() {
   const design = lastDesign.get();
   const href = whatsappLink(settings, whatsappMessage(settings.studioName, design ?? {}));
   const stay = query.get('stay') === '1';
-  const [seconds, setSeconds] = useState(3);
+  const [seconds, setSeconds] = useState(1);
   const [cancelled, setCancelled] = useState(false);
   // Customers arrive here from Canva's return button: after a short moment WhatsApp opens on its own with the message ready.
   useEffect(() => {
