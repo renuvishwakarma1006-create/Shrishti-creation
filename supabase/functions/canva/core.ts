@@ -69,12 +69,12 @@ export function parseTokenKey(value: string): Uint8Array<ArrayBuffer> {
   while (std.length % 4) std += '=';
   try { return unb64(std); } catch { throw new Error('CANVA_TOKEN_KEY is not valid base64'); }
 }
-/** A proper 32-byte key (base64 or hex) is used as is. Any other secret of at least 32 characters is stretched to 32 bytes with SHA-256. */
+/** A proper 32-byte key (base64 or hex) is used as is. Any other secret of at least 16 characters is stretched to 32 bytes with SHA-256. */
 async function keyBytes(value: string): Promise<Uint8Array<ArrayBuffer>> {
   try { const raw = parseTokenKey(value); if (raw.length === 32) return raw; } catch { /* fall through */ }
   const text = value.replace(/[\s"']/g, '');
-  if (text.length >= 32) return new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode(text)));
-  throw new Error(`CANVA_TOKEN_KEY is only ${text.length} characters long after cleanup; it must be at least 32 (best: 32 random bytes, base64 encoded)`);
+  if (text.length >= 16) return new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode(text)));
+  throw new Error(`CANVA_TOKEN_KEY is only ${text.length} characters long after cleanup; it must be at least 16 (best: 32 random bytes, base64 encoded)`);
 }
 async function aesKey(keyB64: string): Promise<CryptoKey> {
   return crypto.subtle.importKey('raw', await keyBytes(keyB64), 'AES-GCM', false, ['encrypt', 'decrypt']);

@@ -265,7 +265,7 @@ test('token key is read leniently (spaces, quotes, url-safe, hex) and must be 32
     assert.deepEqual(Buffer.from(parseTokenKey(v)), raw);
   }
   assert.equal(await decrypt(await encrypt('hello', `"${std}" `), std), 'hello');
-  await assert.rejects(() => encrypt('x', Buffer.alloc(16, 1).toString('base64')), /at least 32/);
+  await assert.rejects(() => encrypt('x', Buffer.alloc(9, 1).toString('base64')), /at least 16/);
   const phrase = 'aB3dE5gH7jK9mN1pQ3sT5vW7yZ9bD1fH3jL5';
   assert.equal(await decrypt(await encrypt('hi', phrase), `"${phrase}"`), 'hi');
 });
