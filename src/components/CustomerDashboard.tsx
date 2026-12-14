@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ArrowUpRight, Check, Link2, Loader2, Palette, Unplug } from 'lucide-react';
+import { ArrowUpRight, Check, Link2, Loader2, MessageCircle, Palette, Unplug } from 'lucide-react';
 import { Link, useRouter } from '@/lib/router';
 import { supabase } from '@/lib/supabase';
 import { useServices } from '@/lib/services';
 import { useAuth } from '@/lib/auth';
-import { canvaApi, CALLBACK_PATH, CanvaCallError, type CanvaDesignInfo, type CanvaStatus } from '@/lib/canva';
+import { useCatalog } from '@/lib/store';
+import { whatsappLink } from '@/lib/whatsapp';
+import { canvaApi, canvaIntent, lastDesign, CALLBACK_PATH, CanvaCallError, type CanvaDesignInfo, type CanvaStatus } from '@/lib/canva';
 import { Badge, Button, Field, Select, StateMessage, TextInput } from '@/components/ui';
 
 /** Customer dashboard sections: Canva connection and design records, orders, enquiries. Nothing here pretends Canva editing happens on Shrishti. */
@@ -32,6 +34,11 @@ function Pending({ what }: { what: string }) {
   return <p className="rounded-xl bg-[#faf8f5] p-4 text-sm leading-6 text-[#686a70]"><Badge tone="muted">Setup pending</Badge> <span className="ml-2">{what} will appear here once the studio finishes enabling this feature. Your enquiries are still received normally.</span></p>;
 }
 
+export function whatsappMessage(studioName: string, d: { title?: string; serviceId?: string; viewUrl?: string }): string {
+  const link = d.viewUrl ? ` Design link: ${d.viewUrl}` : '';
+  return `Hello ${studioName}, I have finished my design${d.title ? ` "${d.title}"` : ''} in Canva${d.serviceId ? ` for ${d.serviceId.replace(/-/g, ' ')}` : ''}.${link} Please check it and tell me the next step.`;
+}
+
 export function CanvaPanel({ presetServiceId }: { presetServiceId?: string }) {
   const { services } = useServices();
   const [status, setStatus] = useState<CanvaStatus | null>(null);
@@ -41,6 +48,8 @@ export function CanvaPanel({ presetServiceId }: { presetServiceId?: string }) {
   const [serviceId, setServiceId] = useState(presetServiceId ?? '');
   const [title, setTitle] = useState('');
   const [exportMsg, setExportMsg] = useState('');
+  const { database } = useCatalog();
+  const settings = database.settings;
   const canvaServices = services.filter((s) => s.canva);
   const messageOf = (e: unknown) => (e instanceof CanvaCallError ? e.message : 'Something went wrong. Please try again.');
 
@@ -74,14 +83,14 @@ export function CanvaPanel({ presetServiceId }: { presetServiceId?: string }) {
     setBusy('create'); setError('');
     try {
       const { design } = await canvaApi.createDesign({ title: title.trim() || service.title, serviceId: service.id, spec: service.canva });
-      window.open(design.editUrl, '_blank', 'noopener');
+      lastDesign.set(design); window.open(design.editUrl, '_blank', 'noopener');
       setTitle(''); await loadDesigns();
     } catch (e) { setError(messageOf(e)); }
     setBusy('');
   };
   const open = async (d: CanvaDesignInfo) => {
     setBusy(`open-${d.canvaDesignId}`); setError('');
-    try { const { design } = await canvaApi.getDesign(d.canvaDesignId); window.open(design.editUrl || design.viewUrl, '_blank', 'noopener'); } catch (e) { setError(messageOf(e)); }
+    try { const { design } = await canvaApi.getDesign(d.canvaDesignId); lastDesign.set(design); window.open(design.editUrl || design.viewUrl, '_blank', 'noopener'); } catch (e) { setError(messageOf(e)); }
     setBusy('');
   };
   const save = async (d: CanvaDesignInfo) => {
@@ -144,6 +153,7 @@ export function CanvaPanel({ presetServiceId }: { presetServiceId?: string }) {
                     <Button variant="outline" onClick={() => void open(d)} disabled={busy === `open-${d.canvaDesignId}`}>Open in Canva <ArrowUpRight size={13} /></Button>
                     {!d.saved ? <Button variant="outline" onClick={() => void save(d)}>Save link</Button> : null}
                     <Button variant="outline" onClick={() => void exportDesign(d, 'pdf')} disabled={busy === `export-${d.canvaDesignId}`}>Export PDF</Button>
+                    <a href={whatsappLink(settings, whatsappMessage(settings.studioName, d))} target="_blank" rel="noreferrer" className="button-outline !px-4 !py-2 text-xs" data-testid="design-whatsapp"><MessageCircle size={13} /> Send on WhatsApp</a>
                     <Link to={`/quote?link=${encodeURIComponent(d.viewUrl || d.editUrl)}`} className="button-dark !px-4 !py-2 text-xs">Send for printing</Link>
                   </div>
                 </li>
@@ -177,6 +187,24 @@ export function EnquiriesPanel() {
   );
 }
 
+/** Where Canva's "return" button brings the customer after editing: one tap sends the design to the studio on WhatsApp. */
+export function CanvaDonePage() {
+  const { database } = useCatalog();
+  const settings = database.settings;
+  const design = lastDesign.get();
+  const href = whatsappLink(settings, whatsappMessage(settings.studioName, design ?? {}));
+  return (
+    <div className="mx-auto max-w-md px-6 py-24 text-center" data-testid="canva-done">
+      <Check className="mx-auto text-[#1c8a4a]" size={32} />
+      <h1 className="mt-4 font-display text-2xl font-semibold">Finished your design in Canva?</h1>
+      <p className="mt-3 text-sm leading-6 text-[#686a70]">Send it to {settings.studioName} on WhatsApp and we will check it, confirm the price and start printing.</p>
+      <a href={href} target="_blank" rel="noreferrer" className="button-coral mt-6 inline-flex" data-testid="done-whatsapp"><MessageCircle size={16} /> Send my design on WhatsApp</a>
+      <p className="mt-4 text-xs text-[#99999e]">WhatsApp opens with your message ready. Nothing is sent until you press send.</p>
+      <Link to="/account" className="mt-6 inline-block text-sm font-bold text-[#e42b52] underline">Back to my dashboard</Link>
+    </div>
+  );
+}
+
 /** Landing page for Canva's redirect: validates the state with the server and connects the account. */
 export function CanvaCallbackPage() {
   const { query, navigate } = useRouter();
@@ -190,7 +218,15 @@ export function CanvaCallbackPage() {
     if (denied) { setFailed(true); setMessage('Canva access was not approved, so nothing was connected.'); return; }
     if (!code || !state) { setFailed(true); setMessage('This page is only opened by Canva after you approve access.'); return; }
     let live = true;
-    void canvaApi.callback(code, state).then(() => { if (live) navigate('/account?canva=connected', { replace: true }); }).catch((e) => { if (live) { setFailed(true); setMessage(e instanceof CanvaCallError ? e.message : 'We could not finish connecting Canva.'); } });
+    void canvaApi.callback(code, state).then(async () => {
+      if (!live) return;
+      const intent = canvaIntent.take();
+      if (intent) {
+        try { setMessage('Opening your new design in Canva…'); const { design } = await canvaApi.createDesign({ title: intent.title, serviceId: intent.serviceId, spec: intent.spec }); lastDesign.set(design); window.location.replace(design.editUrl); return; }
+        catch { /* fall back to the dashboard, where the design can be started again */ }
+      }
+      if (live) navigate('/account?canva=connected', { replace: true });
+    }).catch((e) => { if (live) { setFailed(true); setMessage(e instanceof CanvaCallError ? e.message : 'We could not finish connecting Canva.'); } });
     return () => { live = false; };
   }, [query, navigate, ready, user]);
   return (

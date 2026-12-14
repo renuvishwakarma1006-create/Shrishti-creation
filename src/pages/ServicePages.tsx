@@ -5,12 +5,34 @@ import { randomId, useCatalog } from '@/lib/store';
 import { formatPrice, useServices } from '@/lib/services';
 import { useAuth } from '@/lib/auth';
 import { whatsappLink } from '@/lib/whatsapp';
+import { CanvaCallError, quickDesign } from '@/lib/canva';
 import { ReviewsPanel } from '@/components/Reviews';
 import type { Service, ServiceCategory } from '@/data/services';
 import type { Enquiry } from '@/lib/types';
-import { Badge, Breadcrumbs, Container, EmptyState, Eyebrow, Field, LinkButton, Section, Select, StateMessage, TextArea, TextInput } from '@/components/ui';
+import { Button, Badge, Breadcrumbs, Container, EmptyState, Eyebrow, Field, LinkButton, Section, Select, StateMessage, TextArea, TextInput } from '@/components/ui';
 
 /** Public service catalogue: categories, category pages, service detail, and the quote / order request form. */
+
+/** One click: opens a new Canva design sized for this service (asks to connect Canva once, then returns straight to the editor). */
+function DesignInCanvaButton({ service }: { service: Service }) {
+  const { user } = useAuth();
+  const { navigate } = useRouter();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  if (!service.canva) return null;
+  const go = async () => {
+    if (!user) { navigate('/login'); return; }
+    setBusy(true); setError('');
+    try { await quickDesign({ serviceId: service.id, title: service.title, spec: service.canva! }); }
+    catch (e) { setError(e instanceof CanvaCallError ? e.message : 'Something went wrong. Please try again.'); setBusy(false); }
+  };
+  return (
+    <div className="sm:contents">
+      <Button variant="dark" onClick={() => void go()} disabled={busy} className="justify-center" data-testid="design-in-canva">{busy ? 'Opening Canva…' : 'Design it in Canva'} <ArrowRight size={15} /></Button>
+      {error ? <p className="w-full text-xs font-bold text-[#c0392b]" role="alert">{error}</p> : null}
+    </div>
+  );
+}
 
 function ServiceTile({ service, category }: { service: Service; category?: ServiceCategory }) {
   const accent = category?.accent ?? '#1e2024';
@@ -133,13 +155,13 @@ export function ServiceDetailPage({ categoryId, serviceId }: { categoryId: strin
               <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
                 <LinkButton variant="coral" href={`/quote?service=${service.id}&intent=order`} className="justify-center"><Sparkles size={15} /> Order this service</LinkButton>
                 <LinkButton variant="outline" href={`/quote?service=${service.id}`} className="justify-center">Send an enquiry</LinkButton>
-                {service.canva ? <LinkButton variant="dark" href={`/account?canva=${service.id}`} className="justify-center">Design it in Canva <ArrowRight size={15} /></LinkButton> : null}
+                <DesignInCanvaButton service={service} />
                 <LinkButton variant="outline" href={whatsappLink(database.settings, `Hello ${database.settings.studioName}, I am interested in: ${service.title}`)} external className="justify-center"><MessageCircle size={15} /> WhatsApp</LinkButton>
               </div>
               {service.canva ? (
                 <div className="mt-6 rounded-2xl border border-[#ebe5de] p-5 text-sm leading-6 text-[#686a70]">
                   <p className="detail-label">Prefer to design it yourself?</p>
-                  <p className="mt-2">Connect your Canva account, open a new design sized for this service in Canva, finish it there, then come back and send us the link or file for printing or polishing. Editing happens in Canva, not on this website.</p>
+                  <p className="mt-2">Tap the button: your first time you approve Canva once, and a new design sized for this service opens straight away. Finish it there, then send us the link for printing or polishing. Editing happens in Canva, not on this website.</p>
                 </div>
               ) : null}
             </div>

@@ -1,7 +1,7 @@
 // Run with:  node --experimental-strip-types --test supabase/functions/canva/tests/core.test.ts
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createHandler, encrypt, decrypt, pkceChallenge, sha256Hex, parseAllowedOrigins, REFRESH_MARGIN_MS, type Connection, type DesignRow, type Deps, type Store } from '../core.ts';
+import { createHandler, parseTokenKey, encrypt, decrypt, pkceChallenge, sha256Hex, parseAllowedOrigins, REFRESH_MARGIN_MS, type Connection, type DesignRow, type Deps, type Store } from '../core.ts';
 
 const KEY = Buffer.alloc(32, 7).toString('base64');
 const CONFIG = { clientId: 'cid', clientSecret: 'secret-xyz', redirectUri: 'https://shrishti-creation.vercel.app/canva/callback', tokenKey: KEY };
@@ -256,4 +256,16 @@ test('no response ever contains an access token, refresh token, client secret or
   const bodies = [await t.post({ action: 'status' }), await t.post({ action: 'list-designs' }), await t.post({ action: 'admin-status' }, 'tadmin'), await t.post({ action: 'start' })];
   const all = JSON.stringify(bodies.map((b) => b.json));
   for (const secret of ['AT1', 'RT1', 'secret-xyz']) assert.ok(!all.includes(secret), `leaked ${secret}`);
+});
+
+test('token key is read leniently (spaces, quotes, url-safe, hex) and must be 32 bytes', async () => {
+  const raw = Buffer.from(Array.from({ length: 32 }, (_, i) => 250 - i));
+  const std = raw.toString('base64');
+  for (const v of [std, `  "${std}"\n`, std.replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''), raw.toString('hex')]) {
+    assert.deepEqual(Buffer.from(parseTokenKey(v)), raw);
+  }
+  assert.equal(await decrypt(await encrypt('hello', `"${std}" `), std), 'hello');
+  await assert.rejects(() => encrypt('x', Buffer.alloc(9, 1).toString('base64')), /at least 16/);
+  const phrase = 'aB3dE5gH7jK9mN1pQ3sT5vW7yZ9bD1fH3jL5';
+  assert.equal(await decrypt(await encrypt('hi', phrase), `"${phrase}"`), 'hi');
 });

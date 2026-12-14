@@ -174,4 +174,33 @@ const fnCalls = (a) => calls.filter((c) => c.p === '/functions/v1/canva' && c.bo
   ok('?canva=<service> preselects that service', (await page.locator('select[aria-label="Service for the new Canva design"]').inputValue()) === 'hindu-wedding-invitations');
   await page.context().close(); }
 
+// 8. one tap from a service page: first time goes to Canva approval and remembers the service; later it opens the editor directly
+{ state.canva = { configured: true, connected: false }; const page = await newPage(); calls.length = 0; const saved = [];
+  await page.exposeFunction('__rec', (k, v) => saved.push([k, v]));
+  await page.addInitScript(() => { const o = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { window.__rec(k, v); return o.call(this, k, v); }; });
+  await page.goto(BASE + '/services/wedding-invitations/hindu-wedding-invitations'); await page.getByTestId('design-in-canva').click();
+  await page.waitForURL(/canva\.com\/api\/oauth\/authorize/, { timeout: 8000 });
+  ok('one tap, not connected: goes straight to Canva approval and remembers the service', fnCalls('start').length === 1 && fnCalls('create-design').length === 0 && saved.some(([k, v]) => k === 'shrishti-canva-intent' && /hindu-wedding-invitations/.test(v)));
+  await page.context().close(); }
+{ state.canva = { configured: true, connected: false }; const page = await newPage(); calls.length = 0;
+  await page.addInitScript(() => localStorage.setItem('shrishti-canva-intent', JSON.stringify({ serviceId: 'hindu-wedding-invitations', title: 'Wedding', spec: { kind: 'preset', name: 'doc' } })));
+  await page.goto(BASE + '/canva/callback?code=CODE&state=good'); await page.waitForURL(/canva\.com\/design\/DAF2/, { timeout: 8000 });
+  ok('after approval, the new design opens in Canva without another click', fnCalls('callback').length === 1 && fnCalls('create-design').length === 1);
+  await page.context().close(); }
+{ state.canva = { configured: true, connected: true, displayName: 'Asha' }; const page = await newPage(); calls.length = 0;
+  await page.goto(BASE + '/services/wedding-invitations/hindu-wedding-invitations'); await page.getByTestId('design-in-canva').click();
+  await page.waitForURL(/canva\.com\/design\/DAF2/, { timeout: 8000 });
+  ok('one tap, already connected: opens the editor directly', fnCalls('start').length === 0 && fnCalls('create-design').length === 1);
+  await page.context().close(); }
+
+// 9. after Canva: the return page and the design list send the customer to the studio WhatsApp
+{ state.canva = { configured: true, connected: true, displayName: 'Asha' }; const page = await newPage();
+  await page.addInitScript(() => localStorage.setItem('shrishti-canva-last', JSON.stringify({ title: 'Wedding card', serviceId: 'hindu-wedding-invitations', viewUrl: 'https://www.canva.com/design/DAF2/view' })));
+  await page.goto(BASE + '/canva/done'); await page.waitForSelector('[data-testid="done-whatsapp"]');
+  const href = await page.getByTestId('done-whatsapp').getAttribute('href');
+  ok('return page offers WhatsApp to the studio number with the design link in the message', /^https:\/\/wa\.me\/918435307499\?text=/.test(href ?? '') && decodeURIComponent(href ?? '').includes('https://www.canva.com/design/DAF2/view'));
+  await page.goto(BASE + '/account?tab=canva'); await page.waitForSelector('[data-testid="design-whatsapp"]');
+  ok('each Canva design in the dashboard has a Send on WhatsApp button', (await page.locator('[data-testid="design-whatsapp"]').count()) >= 1);
+  await page.context().close(); }
+
 console.log(`--- PASS: ${pass}  FAIL: ${fail}`); await browser.close(); process.exit(fail ? 1 : 0);
