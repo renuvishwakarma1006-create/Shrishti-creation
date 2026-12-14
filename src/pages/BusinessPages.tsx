@@ -9,6 +9,7 @@ import { mailLink, telLink, whatsappLink } from '@/lib/whatsapp';
 import { BUSINESS_TYPES, findBusiness } from '@/data/businesses';
 import { Breadcrumbs, Container, Eyebrow, Reveal, Section } from '@/components/ui';
 import { ReviewsPanel } from '@/components/Reviews';
+import { DesignInCanvaButton } from '@/pages/ServicePages';
 
 export function OwnerCard() {
   const { database } = useCatalog();
@@ -98,6 +99,7 @@ export function BusinessDetailPage({ id }: { id: string }) {
                     <div className="mt-4 flex flex-wrap gap-2">
                       <Link to={`/quote?service=${gfx.serviceId}&intent=order`} className="rounded-full bg-[#e42b52] px-4 py-2 text-xs font-bold text-white">{t('cta.order')}</Link>
                       {svc ? <Link to={`/services/${svc.categoryId}/${svc.id}`} className="rounded-full border border-[#e4ddd4] px-4 py-2 text-xs font-bold">Details</Link> : null}
+                      {svc?.canva ? <DesignInCanvaButton service={svc} title={`${b.name}: ${gfx.title}`} label="Design it myself" /> : null}
                     </div>
                   </div>
                 </article>
@@ -115,7 +117,7 @@ export function BusinessDetailPage({ id }: { id: string }) {
             {templates.map((tpl) => (
               <article key={tpl.id} className="overflow-hidden rounded-2xl bg-white">
                 {tpl.image ? <img src={tpl.image} alt={tpl.title} loading="lazy" className="aspect-[1.2] w-full object-cover" /> : null}
-                <div className="p-4"><h3 className="text-sm font-bold">{tpl.title}</h3>{tpl.canvaUrl ? <a href={tpl.canvaUrl} target="_blank" rel="noreferrer" className="mt-2 inline-block text-xs font-bold text-[#e42b52]">Open in Canva</a> : null}</div>
+                <div className="p-4"><h3 className="text-sm font-bold">{tpl.title}</h3>{(() => { const base = services.find((s) => s.categoryId === tpl.categoryId && s.canva); return base ? <div className="mt-3 flex"><DesignInCanvaButton service={base} title={tpl.title} label="Design it in Canva" /></div> : tpl.canvaUrl ? <a href={tpl.canvaUrl} target="_blank" rel="noreferrer" className="mt-2 inline-block text-xs font-bold text-[#e42b52]">Open in Canva</a> : null; })()}</div>
               </article>
             ))}
           </div>

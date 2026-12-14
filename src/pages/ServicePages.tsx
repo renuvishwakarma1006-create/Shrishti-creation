@@ -14,7 +14,7 @@ import { Button, Badge, Breadcrumbs, Container, EmptyState, Eyebrow, Field, Link
 /** Public service catalogue: categories, category pages, service detail, and the quote / order request form. */
 
 /** One click: opens a new Canva design sized for this service (asks to connect Canva once, then returns straight to the editor). */
-function DesignInCanvaButton({ service }: { service: Service }) {
+export function DesignInCanvaButton({ service, label, title }: { service: Service; label?: string; title?: string }) {
   const { user } = useAuth();
   const { navigate } = useRouter();
   const [busy, setBusy] = useState(false);
@@ -23,12 +23,12 @@ function DesignInCanvaButton({ service }: { service: Service }) {
   const go = async () => {
     if (!user) { navigate('/login'); return; }
     setBusy(true); setError('');
-    try { await quickDesign({ serviceId: service.id, title: service.title, spec: service.canva! }); }
+    try { await quickDesign({ serviceId: service.id, title: title ?? service.title, spec: service.canva! }); }
     catch (e) { setError(e instanceof CanvaCallError ? e.message : 'Something went wrong. Please try again.'); setBusy(false); }
   };
   return (
     <div className="sm:contents">
-      <Button variant="dark" onClick={() => void go()} disabled={busy} className="justify-center" data-testid="design-in-canva">{busy ? 'Opening Canva…' : 'Design it in Canva'} <ArrowRight size={15} /></Button>
+      <Button variant="dark" onClick={() => void go()} disabled={busy} className="justify-center" data-testid="design-in-canva">{busy ? 'Opening Canva…' : (label ?? 'Design it in Canva')} <ArrowRight size={15} /></Button>
       {error ? <p className="w-full text-xs font-bold text-[#c0392b]" role="alert">{error}</p> : null}
     </div>
   );
