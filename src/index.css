@@ -19,7 +19,7 @@
 @tailwind utilities;
 
 :root {
-  font-family: 'Instrument Sans Variable', 'Noto Sans Devanagari Variable', 'Noto Sans Gujarati Variable', 'Segoe UI', sans-serif;
+  font-family: 'Plus Jakarta Sans Variable', 'Instrument Sans Variable', 'Noto Sans Devanagari Variable', 'Noto Sans Gujarati Variable', 'Segoe UI', sans-serif;
   color: #1e2024;
   background: #fbfaf8;
   font-synthesis: none;
@@ -37,8 +37,8 @@ button { cursor: pointer; }
 .editor-shell :focus-visible { outline-color: #ffaf70; }
 img, video, canvas { max-width: 100%; }
 
-.font-display { font-family: 'Instrument Sans Variable', 'Noto Sans Devanagari Variable', 'Noto Sans Gujarati Variable', 'Segoe UI', sans-serif; letter-spacing: -0.02em; }
-.site-3d .font-display, .site-3d h1, .site-3d h2 { font-weight: 500; }
+.font-display { font-family: 'Plus Jakarta Sans Variable', 'Instrument Sans Variable', 'Noto Sans Devanagari Variable', 'Noto Sans Gujarati Variable', 'Segoe UI', sans-serif; letter-spacing: -0.035em; }
+.site-3d .font-display, .site-3d h1, .site-3d h2 { font-weight: 600; letter-spacing: -0.035em; line-height: 1.08; }
 .font-serif { font-family: 'Playfair Display', Georgia, serif; }
 
 .nav-link { position: relative; color: #62646b; font-size: 13px; font-weight: 700; transition: color .2s ease; }
