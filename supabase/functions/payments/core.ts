@@ -87,3 +87,32 @@ export async function handleWebhook(input: { rawBody: string; signature: string 
   }
   return { status: 200, body: { ok: true, note: 'event ignored' } };
 }
+
+/* ------------------------------------------------------------------ creating a payment (server decides the amount) */
+export type QuoteRow = { id: string; user_id: string | null; order_id: string | null; total_amount: number | string; status: string; valid_until: string | null };
+export type PlanResult = { ok: true; amountPaise: number } | { ok: false; status: number; code: string; message: string };
+
+/** The amount is always taken from the studio's approved quotation, never from the browser. */
+export function planPayment(quote: QuoteRow | null, userId: string, today: string): PlanResult {
+  if (!quote || quote.user_id !== userId) return { ok: false, status: 404, code: 'no-quotation', message: 'We could not find that quotation on your account.' };
+  if (quote.status !== 'approved') return { ok: false, status: 409, code: 'not-approved', message: 'Approve the quotation first, then pay.' };
+  if (quote.valid_until && quote.valid_until < today) return { ok: false, status: 409, code: 'expired', message: 'This quotation has expired. Please ask the studio for a new one.' };
+  if (!quote.order_id) return { ok: false, status: 409, code: 'no-order', message: 'The studio has not linked this quotation to an order yet.' };
+  let amountPaise: number;
+  try { amountPaise = rupeesToPaise(Number(quote.total_amount)); } catch { return { ok: false, status: 409, code: 'bad-amount', message: 'This quotation has no payable amount.' }; }
+  return { ok: true, amountPaise };
+}
+
+type FetchLike = (url: string, init: { method: string; headers: Record<string, string>; body: string }) => Promise<{ ok: boolean; status: number; json(): Promise<unknown> }>;
+
+/** Creates the order at Razorpay (server to server, secret key never reaches the browser). */
+export async function createRazorpayOrder(fetchFn: FetchLike, keyId: string, keySecret: string, input: { amountPaise: number; receipt: string }): Promise<string> {
+  const res = await fetchFn('https://api.razorpay.com/v1/orders', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', authorization: `Basic ${btoa(`${keyId}:${keySecret}`)}` },
+    body: JSON.stringify({ amount: input.amountPaise, currency: 'INR', receipt: input.receipt.slice(0, 40) }),
+  });
+  const data = (await res.json()) as { id?: string };
+  if (!res.ok || !data.id) throw new Error(`razorpay order failed (${res.status})`);
+  return data.id;
+}
