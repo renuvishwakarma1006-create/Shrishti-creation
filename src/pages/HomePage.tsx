@@ -55,6 +55,52 @@ function WordReveal({ text }: { text: string }) {
   );
 }
 
+/** Number that counts up the first time it scrolls into view (shows the final value at once when motion is reduced). */
+function CountUp({ to }: { to: number }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const [value, setValue] = useState(0);
+  useEffect(() => {
+    const node = ref.current;
+    const still = typeof IntersectionObserver === 'undefined' || (typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+    if (!node || still) { setValue(to); return; }
+    let raf = 0;
+    const io = new IntersectionObserver((entries) => {
+      if (!entries.some((e) => e.isIntersecting)) return;
+      io.disconnect();
+      const start = performance.now();
+      const tick = (now: number) => { const k = Math.min(1, (now - start) / 1400); setValue(Math.round(to * (1 - Math.pow(1 - k, 3)))); if (k < 1) raf = requestAnimationFrame(tick); };
+      raf = requestAnimationFrame(tick);
+    });
+    io.observe(node);
+    return () => { io.disconnect(); cancelAnimationFrame(raf); };
+  }, [to]);
+  return <span ref={ref}>{value}</span>;
+}
+
+/** Category rows like the reference site: big title, tag chips, hairline dividers, and a picture that follows the pointer. */
+function CategoryList({ categories, services }: { categories: { id: string; name: string; description: string }[]; services: { categoryId: string; title: string }[] }) {
+  const [hover, setHover] = useState<{ id: string; x: number; y: number } | null>(null);
+  const active = hover ? categories.find((c) => c.id === hover.id) : undefined;
+  return (
+    <div className="nv-list" data-testid="category-list" onMouseLeave={() => setHover(null)}>
+      {categories.map((c) => (
+        <div key={c.id} onMouseMove={(e) => setHover({ id: c.id, x: e.clientX, y: e.clientY })}>
+        <Link to={`/services/${c.id}`} className="nv-row">
+          <span className="nv-title font-display">{c.name}</span>
+          <span className="flex flex-wrap gap-2" aria-hidden="true">
+            {services.filter((x) => x.categoryId === c.id).slice(0, 3).map((x) => <span key={x.title} className="nv-chip">{x.title}</span>)}
+          </span>
+          <span className="nv-mark hidden md:block" aria-hidden="true" />
+        </Link>
+        </div>
+      ))}
+      <div className={`nv-float ${active ? 'on' : ''}`} style={{ left: hover?.x ?? 0, top: hover?.y ?? 0 }} aria-hidden="true">
+        {active ? <img src={mockupDataUri(`${active.id}:float`, { palette: PALETTE_BY_CATEGORY[active.id] ?? 'coral', title: active.name, width: 480, height: 480 })} alt="" /> : null}
+      </div>
+    </div>
+  );
+}
+
 export default function HomePage() {
   const { database } = useCatalog();
   const { t } = useLang();
@@ -67,7 +113,7 @@ export default function HomePage() {
       <Section className="pb-6 pt-6 sm:pt-8">
         <Container>
           <div className="landing-hero relative overflow-hidden rounded-[2rem] px-5 pb-8 pt-8 sm:px-10 sm:pt-10 lg:rounded-[2.5rem] lg:px-14" data-testid="landing-hero">
-            <span className="spark" style={{ left: '1.5%', top: '3%', animationDelay: '0s' }} aria-hidden="true" />
+            <span className="spark" style={{ left: '30%', top: '2.5%', animationDelay: '0s' }} aria-hidden="true" />
             <span className="spark" style={{ right: '5%', top: '9%', animationDelay: '1.1s' }} aria-hidden="true" />
             <span className="spark" style={{ left: '44%', top: '10%', animationDelay: '2s', width: 14, height: 14 }} aria-hidden="true" />
             <div className="relative z-10 grid gap-6 text-xs sm:grid-cols-[1fr_auto_1fr] sm:items-start" aria-hidden="true">
@@ -177,28 +223,27 @@ export default function HomePage() {
         </Container>
       </Section>
 
-      <Section className="py-12 lg:py-16">
+      <Section className="relative py-12 lg:py-16">
         <Container>
           <Eyebrow>What we do</Eyebrow>
           <div className="flex flex-wrap items-end justify-between gap-4">
             <h2 className="max-w-2xl font-display text-3xl font-semibold leading-tight tracking-[-0.03em] sm:text-4xl">Every kind of design and print job, in one studio.</h2>
             <Link to="/services" className="text-xs font-bold text-[#e42b52]">All services</Link>
           </div>
-          <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {categories.map((c, i) => (
-              <Reveal key={c.id} delay={i * 30}>
-                <Link to={`/services/${c.id}`} className="group relative flex h-full flex-col justify-between overflow-hidden rounded-[1.25rem] border border-[#ebe5de] bg-white p-6 transition hover:-translate-y-1 hover:shadow-[0_18px_40px_rgba(42,31,24,0.08)]">
-                  <span className="absolute inset-x-0 top-0 h-1" style={{ background: c.accent }} />
-                  <div>
-                    <h3 className="font-display text-lg font-semibold leading-tight tracking-[-0.02em]">{c.name}</h3>
-                    <p className="mt-2 text-sm leading-6 text-[#777981]">{c.description}</p>
-                  </div>
-                  <span className="mt-5 inline-flex items-center gap-1 text-xs font-bold text-[#e42b52]">View services <ArrowUpRight size={13} /></span>
-                </Link>
-              </Reveal>
-            ))}
-          </div>
+          <div className="mt-10"><CategoryList categories={categories} services={services} /></div>
         </Container>
+      </Section>
+
+      <Section className="py-10 lg:py-14">
+        <Container><div data-testid="studio-numbers">
+          {[[categories.length, 'Categories', 'From wedding cards to flex banners, logos and video.'], [services.length, 'Design and print services', 'Each one starts with a written quotation you approve first.'], [BUSINESS_TYPES.length, 'Business types served', 'Ready-made graphic sets for shops, clinics, schools and more.']].map(([n, label, text]) => (
+            <div key={String(label)} className="nv-stat">
+              <p className="text-sm font-semibold text-[#3c3e43]">({label})</p>
+              <p className="nv-num font-display"><CountUp to={Number(n)} /></p>
+              <p className="max-w-xs text-xs leading-5 text-[#777981]">{text}</p>
+            </div>
+          ))}
+        </div></Container>
       </Section>
 
       {SHOWCASES.map((sc, idx) => {
