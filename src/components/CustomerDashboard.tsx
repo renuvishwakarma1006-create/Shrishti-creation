@@ -190,17 +190,31 @@ export function EnquiriesPanel() {
 /** Where Canva's "return" button brings the customer after editing: one tap sends the design to the studio on WhatsApp. */
 export function CanvaDonePage() {
   const { database } = useCatalog();
+  const { query } = useRouter();
   const settings = database.settings;
   const design = lastDesign.get();
   const href = whatsappLink(settings, whatsappMessage(settings.studioName, design ?? {}));
+  const stay = query.get('stay') === '1';
+  const [seconds, setSeconds] = useState(3);
+  const [cancelled, setCancelled] = useState(false);
+  // Customers arrive here from Canva's return button: after a short moment WhatsApp opens on its own with the message ready.
+  useEffect(() => {
+    if (stay || cancelled) return;
+    if (seconds <= 0) { window.location.assign(href); return; }
+    const t = window.setTimeout(() => setSeconds((n) => n - 1), 1000);
+    return () => window.clearTimeout(t);
+  }, [seconds, stay, cancelled, href]);
   return (
     <div className="mx-auto max-w-md px-6 py-24 text-center" data-testid="canva-done">
       <Check className="mx-auto text-[#1c8a4a]" size={32} />
-      <h1 className="mt-4 font-display text-2xl font-semibold">Finished your design in Canva?</h1>
-      <p className="mt-3 text-sm leading-6 text-[#686a70]">Send it to {settings.studioName} on WhatsApp and we will check it, confirm the price and start printing.</p>
-      <a href={href} target="_blank" rel="noreferrer" className="button-coral mt-6 inline-flex" data-testid="done-whatsapp"><MessageCircle size={16} /> Send my design on WhatsApp</a>
+      <h1 className="mt-4 font-display text-2xl font-semibold">Design finished in Canva</h1>
+      <p className="mt-3 text-sm leading-6 text-[#686a70]">
+        {stay || cancelled ? `Send it to ${settings.studioName} on WhatsApp and we will check it, confirm the price and start printing.` : `Opening ${settings.studioName} on WhatsApp in ${seconds}…`}
+      </p>
+      <a href={href} target="_blank" rel="noreferrer" className="button-coral mt-6 inline-flex" data-testid="done-whatsapp"><MessageCircle size={16} /> Open WhatsApp now</a>
       <p className="mt-4 text-xs text-[#99999e]">WhatsApp opens with your message ready. Nothing is sent until you press send.</p>
-      <Link to="/account" className="mt-6 inline-block text-sm font-bold text-[#e42b52] underline">Back to my dashboard</Link>
+      {!stay && !cancelled ? <button type="button" onClick={() => setCancelled(true)} className="mt-4 block w-full text-xs font-bold text-[#686a70] underline">Stay on this page</button> : null}
+      <Link to="/account" className="mt-4 inline-block text-sm font-bold text-[#e42b52] underline">Back to my dashboard</Link>
     </div>
   );
 }
