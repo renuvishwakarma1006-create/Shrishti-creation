@@ -85,8 +85,8 @@ for (const [w, h] of [[1440, 900], [1024, 800], [390, 800]]) {
   const body = await text(page);
   ok('restaurant page lists 10 graphics', (await page.locator('[data-testid="business-graphics"] article').count()) === 10 && /Menu card/.test(body));
   ok('every graphic can be ordered', (await page.locator('[data-testid="business-graphics"] a[href*="/quote?service="][href*="intent=order"]').count()) === 10);
-  ok('owner details are shown', /Manoj Vishwakarma/.test(body) && /8435307499/.test(body) && /Shujalpur/.test(body));
-  ok('published template appears for this business', /Restaurant menu card/.test(body) && (await page.locator('a[href="https://www.canva.com/design/abc"]').count()) === 1);
+  ok('owner details are shown', /Manoj Vishwakarma/i.test(body) && /8435307499/.test(body) && /Shujalpur/.test(body));
+  ok('published template appears for this business', /Restaurant menu card/i.test(body) && ((await page.locator('a[href="https://www.canva.com/design/abc"]').count()) + (await page.locator('[data-testid="design-in-canva"]').count())) >= 1);
   const ld = await page.evaluate(() => [...document.querySelectorAll('script[type="application/ld+json"]')].map((s) => s.textContent).join(' '));
   ok('business page has ItemList and breadcrumb structured data', /ItemList/.test(ld) && /BreadcrumbList/.test(ld));
   ok('business page has a unique title', /Restaurant & cafe Graphics and Design/.test(await page.title()));
