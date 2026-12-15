@@ -138,7 +138,7 @@ kbd{background:#f6e6cf;border-radius:5px;padding:0 5px;font:600 13px Mukta}
     <div class="panel">
       <div class="tabs">
         <button data-tab="kites" class="on">Patange (12)</button>
-        <button data-tab="manja">Manja (12)</button>
+        <button data-tab="manja">Manja (24)</button>
         <button data-tab="how">Kaise khelein</button>
       </div>
       <div id="tabBody"></div>
@@ -177,26 +177,39 @@ const KITES = [
 ];
 
 const MANJAS = [
-  { id: 'sooti', name: 'Sada Sooti Dhaga', col: '#f4f1ea', sh: 2, str: 3, len: 120, price: 0 },
-  { id: 'bareilly', name: 'Bareilly Classic', col: '#ff6fae', sh: 4, str: 4, len: 150, price: 0 },
-  { id: 'lucknowi', name: 'Lucknowi Sheesha', col: '#2fbf71', sh: 5, str: 5, len: 170, price: 150 },
-  { id: 'rampuri', name: 'Rampuri Kaala', col: '#222222', sh: 6, str: 5, len: 180, price: 250 },
-  { id: 'jaipur', name: 'Jaipur Lal', col: '#e01e37', sh: 6, str: 6, len: 190, price: 380 },
-  { id: 'uttarayan', name: 'Ahmedabad Uttarayan', col: '#ffd60a', sh: 7, str: 6, len: 200, price: 520 },
-  { id: 'surat', name: 'Surat Kanch', col: '#ff8c00', sh: 8, str: 6, len: 210, price: 700 },
-  { id: 'panda', name: 'Delhi-6 Panda', col: '#2667ff', sh: 7, str: 8, len: 220, price: 900 },
-  { id: 'hyd', name: 'Hyderabadi Neela', col: '#4cc9f0', sh: 9, str: 7, len: 230, price: 1150 },
-  { id: 'mumbai', name: 'Mumbai Masala', col: '#9d4edd', sh: 8, str: 9, len: 250, price: 1450 },
-  { id: 'golden', name: 'Golden Bareilly Pro', col: '#e9c46a', sh: 9, str: 9, len: 270, price: 1850 },
-  { id: 'shahi', name: 'Shahi Raja Manja', col: '#b5179e', sh: 10, str: 10, len: 300, price: 2500 },
+  { id: 'sooti', name: 'Sada Sooti Dhaga', col: '#f4f1ea', sh: 3, str: 3, len: 130, price: 0 },
+  { id: 'bareilly', name: 'Bareilly Classic', col: '#ff6fae', sh: 5, str: 4, len: 160, price: 0 },
+  { id: 'lucknowi', name: 'Lucknowi Sheesha', col: '#2fbf71', sh: 5, str: 5, len: 170, price: 0 },
+  { id: 'kesari', name: 'Kesari Dhaga', col: '#ff9933', sh: 5, str: 5, len: 170, price: 0 },
+  { id: 'rampuri', name: 'Rampuri Kaala', col: '#222222', sh: 6, str: 5, len: 180, price: 50 },
+  { id: 'gulabi', name: 'Gulabi Kanch', col: '#ff85c0', sh: 6, str: 5, len: 180, price: 80 },
+  { id: 'jaipur', name: 'Jaipur Lal', col: '#e01e37', sh: 6, str: 6, len: 190, price: 120 },
+  { id: 'banaras', name: 'Banarasi Zari', col: '#d4a017', sh: 6, str: 7, len: 190, price: 160 },
+  { id: 'uttarayan', name: 'Ahmedabad Uttarayan', col: '#ffd60a', sh: 7, str: 6, len: 200, price: 200 },
+  { id: 'indore', name: 'Indori Hara', col: '#80b918', sh: 7, str: 6, len: 200, price: 240 },
+  { id: 'surat', name: 'Surat Kanch', col: '#ff8c00', sh: 8, str: 6, len: 210, price: 280 },
+  { id: 'agra', name: 'Agra Safed Sheesha', col: '#e8f1ff', sh: 7, str: 7, len: 210, price: 320 },
+  { id: 'panda', name: 'Delhi-6 Panda', col: '#2667ff', sh: 7, str: 8, len: 220, price: 380 },
+  { id: 'bhopal', name: 'Bhopali Bhoora', col: '#8d5524', sh: 8, str: 7, len: 220, price: 440 },
+  { id: 'hyd', name: 'Hyderabadi Neela', col: '#4cc9f0', sh: 9, str: 7, len: 230, price: 500 },
+  { id: 'kolkata', name: 'Kolkata Laal-Safed', col: '#ff4d6d', sh: 8, str: 8, len: 230, price: 560 },
+  { id: 'mumbai', name: 'Mumbai Masala', col: '#9d4edd', sh: 8, str: 9, len: 250, price: 640 },
+  { id: 'patna', name: 'Patna Toofani', col: '#00b4d8', sh: 9, str: 8, len: 250, price: 720 },
+  { id: 'firozi', name: 'Firozi Bijli', col: '#2ec4b6', sh: 9, str: 8, len: 260, price: 800 },
+  { id: 'golden', name: 'Golden Bareilly Pro', col: '#e9c46a', sh: 9, str: 9, len: 270, price: 900 },
+  { id: 'chandi', name: 'Chandi Taar', col: '#c0c0c0', sh: 9, str: 9, len: 280, price: 1000 },
+  { id: 'agni', name: 'Agni Baan', col: '#ff3c00', sh: 10, str: 8, len: 280, price: 1150 },
+  { id: 'baadshah', name: 'Baadshah Kaala Hira', col: '#111a2e', sh: 10, str: 9, len: 290, price: 1300 },
+  { id: 'shahi', name: 'Shahi Raja Manja', col: '#b5179e', sh: 10, str: 10, len: 300, price: 1500 },
 ];
 
 const NAMES = ['Pappu', 'Golu', 'Raju Bhai', 'Chintu', 'Bablu', 'Monty', 'Sonu', 'Munna', 'Guddu', 'Bunty', 'Lalli', 'Tinku', 'Kallu Ustad', 'Pinky', 'Rinku'];
 
 /* ================= SAVE ================= */
 const SAVE_KEY = 'patang3d.v1';
-let save = { coins: 0, kites: ['chand', 'tiranga'], manjas: ['sooti', 'bareilly'], kite: 'chand', manja: 'bareilly', cuts: 0, loot: 0 };
+let save = { coins: 0, kites: ['chand', 'tiranga'], manjas: ['sooti', 'bareilly', 'lucknowi', 'kesari'], kite: 'chand', manja: 'bareilly', cuts: 0, loot: 0 };
 try { const s = JSON.parse(localStorage.getItem(SAVE_KEY)); if (s) save = Object.assign(save, s); } catch (e) { }
+if (!save.bonus2) { save.bonus2 = 1; save.coins += 500; ['sooti', 'bareilly', 'lucknowi', 'kesari'].forEach(id => save.manjas.includes(id) || save.manjas.push(id)); }
 const persist = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) { } };
 const kiteDef = id => KITES.find(k => k.id === id) || KITES[0];
 const manjaDef = id => MANJAS.find(m => m.id === id) || MANJAS[0];
@@ -424,7 +437,7 @@ function drawLine(line) {
   const arr = line.mesh.geometry.attributes.position.array, cp = camera.position;
   for (let i = 0; i < NP; i++) {
     const P = line.pts[i], Q = line.pts[Math.min(i + 1, NP - 1)], R = line.pts[Math.max(i - 1, 0)];
-    _v1.subVectors(Q, R).normalize(); _v2.subVectors(cp, P); const w = Math.max(.02, _v2.length() * .0017);
+    _v1.subVectors(Q, R).normalize(); _v2.subVectors(cp, P); const w = Math.max(.007, _v2.length() * .0007);
     _v3.crossVectors(_v1, _v2).normalize().multiplyScalar(w);
     arr[i * 6] = P.x + _v3.x; arr[i * 6 + 1] = P.y + _v3.y; arr[i * 6 + 2] = P.z + _v3.z;
     arr[i * 6 + 3] = P.x - _v3.x; arr[i * 6 + 4] = P.y - _v3.y; arr[i * 6 + 5] = P.z - _v3.z;
@@ -532,13 +545,13 @@ function applyLoadout() {
 
 /* AI */
 const ai = [];
-function aiLevel() { return Math.min(MANJAS.length - 1, Math.floor(save.cuts / 3) + Math.floor(Math.random() * 4)); }
+function aiLevel() { return Math.min(MANJAS.length - 1, Math.floor(save.cuts / 2) + Math.floor(Math.random() * 6)); }
 function relaunchAI(f) {
   const used = ai.filter(o => o !== f).map(o => o.name), free = NAMES.filter(n => !used.includes(n)); f.name = free[Math.floor(Math.random() * free.length)];
   setKite(f, KITES[Math.floor(Math.random() * KITES.length)]); setManja(f, MANJAS[aiLevel()]);
   f.L = 25; f.el = .5; f.az = (Math.random() - .5) * .6; f.th = Math.PI / 2; f.health = 100; f.alive = true; f.line.mesh.visible = true;
   f.tL = 60 + Math.random() * 90; f.tAz = 0; f.tEl = .8; f.timer = 0; f.hunt = false;
-  f.aggr = .25 + Math.min(.5, save.cuts * .03) + Math.random() * .2; f.skill = .6 + Math.random() * .4;
+  f.aggr = .4 + Math.min(.4, save.cuts * .03) + Math.random() * .2; f.skill = .6 + Math.random() * .4;
   f.tag.material.map = nameTex(f.name); f.tag.material.needsUpdate = true;
 }
 function nameTex(n) { const cv = document.createElement('canvas'); cv.width = 256; cv.height = 64; const c = cv.getContext('2d'); c.fillStyle = 'rgba(58,11,18,.75)'; c.beginPath(); c.roundRect ? c.roundRect(4, 8, 248, 48, 22) : c.rect(4, 8, 248, 48); c.fill(); c.fillStyle = '#fff'; c.font = '700 30px "Baloo 2",sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(n, 128, 34); const t = new THREE.CanvasTexture(cv); return t; }
@@ -639,7 +652,7 @@ function updatePlayer(dt) {
     f.az -= f.az * .12 * dt;
     if (inp.give) { const old = f.L; f.L = Math.min(f.md.len, f.L + 14 * power * dt); f.el += .015 * dt * power; f.motion = f.L > old ? 1.25 : .3; }
     else if (inp.reel) { f.L = Math.max(14, f.L - 16 * dt); f.motion = 1.1; f.el += .03 * dt; }
-    else f.motion = .25;
+    else f.motion = .6;
   }
   f.az = THREE.MathUtils.clamp(f.az, -1.3, 1.3); f.el = THREE.MathUtils.clamp(f.el, .015, 1.38);
   f.pull = THREE.MathUtils.lerp(f.pull, inp.pull ? .5 + .5 * Math.sin(time * 14) : 0, 1 - Math.exp(-dt * 12));
@@ -682,7 +695,7 @@ function cut(winner, loser) {
   } else {
     loser.respawn = 5 + Math.random() * 4;
     if (winner.isPlayer && started) {
-      const reward = 60 + MANJAS.indexOf(loser.md) * 15; save.coins += reward; save.cuts++; persist(); updHud();
+      const reward = 80 + MANJAS.indexOf(loser.md) * 10; save.coins += reward; save.cuts++; persist(); updHud();
       showMsg('BO KAATA!', `${loser.name} ki patang kaati · +${reward} sikke`); sfx('cut'); setTimeout(() => sfx('coin'), 250); say('Bo kaata!');
     } else feed(`${winner.name} ne ${loser.name} ki patang kaati`);
   }
@@ -705,19 +718,19 @@ function simulate(dt) {
   for (let i = 0; i < flyers.length; i++) for (let j = i + 1; j < flyers.length; j++) {
     const a = flyers[i], b = flyers[j]; if (!a.alive || !b.alive) continue;
     const P = new THREE.Vector3(), d = linesTouch(a.line, b.line, P), key = i + '-' + j;
-    locks[key] = d < 1.3 || (locks[key] && d < 4.5);
+    locks[key] = d < 2.6 || (locks[key] && d < 9);
     if (locks[key]) {
       a.lastContact = b.lastContact = 0; penchPts.push(P);
       const dmgB = a.md.sh * a.motion * 10 / (b.md.str * .9 + 2) * (.8 + Math.random() * .4);
-      const dmgA = b.md.sh * b.motion * 10 / (a.md.str * .9 + 2) * (.8 + Math.random() * .4);
-      a.health -= dmgA * dt * 2.6; b.health -= dmgB * dt * 2.6;
+      const dmgA = b.md.sh * b.motion * 10 / (a.md.str * .9 + 2) * (.8 + Math.random() * .4) * (a.isPlayer ? .55 : 1);
+      a.health -= dmgA * dt * 9; b.health -= dmgB * dt * 9;
       if (a.isPlayer && d < best) { best = d; playerPench = b; }
       if (b.isPlayer && d < best) { best = d; playerPench = a; }
       if (a.health <= 0 && b.health <= 0) { (a.health < b.health ? cut(b, a) : cut(a, b)); }
       else if (a.health <= 0) cut(b, a); else if (b.health <= 0) cut(a, b);
     }
   }
-  for (const f of flyers) { f.lastContact += dt; if (f.lastContact > 1.5 && f.alive) f.health = Math.min(100, f.health + 25 * dt); }
+  for (const f of flyers) { f.lastContact += dt; if (f.lastContact > 3 && f.alive) f.health = Math.min(100, f.health + 15 * dt); }
   // spark
   if (penchPts.length) { spark.visible = true; spark.position.copy(penchPts[0]); const s = 2 + Math.random() * 2.5; spark.scale.set(s, s, 1); } else spark.visible = false;
   // pench UI
