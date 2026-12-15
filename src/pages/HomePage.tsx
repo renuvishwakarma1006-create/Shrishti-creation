@@ -10,6 +10,7 @@ import { useLang } from '@/lib/i18n';
 import { mockupDataUri } from '@/lib/mockups';
 import { BUSINESS_TYPES } from '@/data/businesses';
 import { ReviewsPanel } from '@/components/Reviews';
+import { LaptopShowcase } from '@/components/LaptopShowcase';
 import { QuickStartForm, openQuickStart } from '@/components/QuickStart';
 
 const Scene3D = lazy(() => import('@/components/Scene3D'));
@@ -161,6 +162,8 @@ export default function HomePage() {
           </div>
         </Container>
       </Section>
+
+      <Section className="overflow-hidden bg-[#121316] py-6" id="laptop"><Container><LaptopShowcase images={SCENE_IMAGES} /></Container></Section>
 
       <Section className="overflow-hidden py-8 lg:py-12" id="design-gallery"><Container>
         <div className="grid items-center gap-4 rounded-[2rem] border border-[#eadfd3] bg-white px-6 py-8 shadow-[0_30px_70px_-40px_rgba(30,32,36,.4)] lg:grid-cols-[0.8fr_1.2fr] lg:px-12" data-testid="home-gallery">
