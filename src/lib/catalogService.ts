@@ -425,6 +425,21 @@ async function selectAll(table: string, failures: ReadFailure[]): Promise<Row[]>
   return (data ?? []) as Row[];
 }
 
+/**
+ * Saved customer designs carry large preview pictures (a few MB each), so reading all of them can run out of time.
+ * That must never hide the studio's enquiries and orders: only the newest few are read, and if even that fails the
+ * designs list is left empty (with a console note) while everything else still loads.
+ */
+async function selectRecentProjects(): Promise<Row[]> {
+  if (!supabase) return [];
+  const { data, error } = await supabase.from('design_projects').select('*').order('created_at', { ascending: false }).limit(8);
+  if (error) {
+    console.error(`[catalogService] public.design_projects could not be read (${error.message}); the rest of the studio data still loads.`);
+    return [];
+  }
+  return (data ?? []) as Row[];
+}
+
 async function fetchFromSupabase(seed: Database, includePrivate: boolean): Promise<Database> {
   const failures: ReadFailure[] = [];
   // The public catalogue: readable by anonymous visitors (RLS policies allow it).
@@ -442,7 +457,7 @@ async function fetchFromSupabase(seed: Database, includePrivate: boolean): Promi
   // the caller has verified the user is an authenticated admin. Anonymous pages never touch them,
   // so they never trigger a permission-denied error.
   const [projectRows, enquiryRows]: [Row[], Row[]] = includePrivate
-    ? await Promise.all([selectAll('design_projects', failures), selectAll(ENQUIRY_TABLE, failures)])
+    ? await Promise.all([selectRecentProjects(), selectAll(ENQUIRY_TABLE, failures)])
     : [[], []];
 
   lastReadFailures = failures;
