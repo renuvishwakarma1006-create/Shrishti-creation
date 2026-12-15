@@ -29,6 +29,8 @@ export interface EnquiryRow {
   print_options: { label: string; value: string }[];
   notes: string;
   preview_url: string;
+  product_image: string;
+  product_details: string;
   channel: 'whatsapp';
   status: 'new';
   /** Only present when LINK_ENQUIRIES_TO_USER is on (needs migration 003) and the caller is signed in. */
@@ -114,6 +116,9 @@ export function parseEnquiry(body: Record<string, unknown>): Parsed {
   const quantity = text(body.quantity, 100);
   const notes = text(body.notes, 2000, true);
   const previewUrl = cleanPreviewUrl(body.previewUrl);
+  // Product photo link (https or in-site path only; a data: picture is never stored) and a short description.
+  const productImage = cleanPreviewUrl(body.productImage);
+  const productDetails = text(body.productDetails, 600, true);
 
   if (name === null) return { ok: false, error: 'Your name is too long (80 characters maximum).' };
   if (phone === null) return { ok: false, error: 'Please enter a valid phone number (10 to 15 digits) or leave it empty.' };
@@ -121,6 +126,8 @@ export function parseEnquiry(body: Record<string, unknown>): Parsed {
   if (productName === '') return { ok: false, error: 'Please choose what you need.' };
   if (notes === null) return { ok: false, error: 'Notes are too long (2000 characters maximum).' };
   if (previewUrl === null) return { ok: false, error: 'Invalid preview link.' };
+  if (productImage === null) return { ok: false, error: 'Invalid product photo link.' };
+  if (productDetails === null) return { ok: false, error: 'Product details are too long (600 characters maximum).' };
 
   const rawOptions = body.printOptions ?? [];
   if (!Array.isArray(rawOptions) || rawOptions.length > 20) return { ok: false, error: 'Invalid print options.' };
@@ -152,6 +159,8 @@ export function parseEnquiry(body: Record<string, unknown>): Parsed {
       print_options: printOptions,
       notes,
       preview_url: previewUrl,
+      product_image: productImage,
+      product_details: productDetails,
       channel: 'whatsapp',
       status: 'new',
     },

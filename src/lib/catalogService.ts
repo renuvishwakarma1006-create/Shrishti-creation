@@ -314,6 +314,8 @@ function rowToEnquiry(row: Row): Enquiry {
     printOptions: (row.print_options as Enquiry['printOptions'] | null) ?? [],
     notes: String(row.notes ?? ''),
     previewUrl: String(row.preview_url ?? ''),
+    productImage: String(row.product_image ?? ''),
+    productDetails: String(row.product_details ?? ''),
     channel: 'whatsapp',
     status: (row.status as Enquiry['status']) ?? 'new',
   };
@@ -334,6 +336,8 @@ function enquiryToRow(enquiry: Enquiry): Row {
     print_options: enquiry.printOptions,
     notes: enquiry.notes,
     preview_url: enquiry.previewUrl,
+    product_image: enquiry.productImage ?? '',
+    product_details: enquiry.productDetails ?? '',
     channel: enquiry.channel,
     status: enquiry.status,
   };
@@ -539,6 +543,8 @@ async function submitEnquiryViaFunction(row: Row, website: string): Promise<Enqu
     printOptions: row.print_options,
     notes: row.notes,
     previewUrl: row.preview_url,
+    productImage: row.product_image,
+    productDetails: row.product_details,
     projectId: row.project_id,
     shareToken: row.share_token,
     website,
