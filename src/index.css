@@ -278,3 +278,9 @@ html:lang(en) .font-wide { text-transform: uppercase; }
 .site-3d h1.font-display, .site-3d h2.font-display, .site-3d h3.font-display.nv-title { font-family: 'Michroma', 'Noto Sans Devanagari Variable', sans-serif; font-weight: 400; }
 .site-3d .landing-hero h1 { font-size: clamp(1.35rem, 2.6vw, 2.3rem) !important; }
 .site-3d h1, .site-3d h2 { text-shadow: none !important; }
+
+/* ---- 3D logo (header, left corner): layered depth shadow, slow swing, tilts on hover ---- */
+.logo-3d { transform-style: preserve-3d; transform-origin: 50% 60%; filter: drop-shadow(1px 1px 0 rgba(228,43,82,.35)) drop-shadow(2px 2px 0 rgba(228,43,82,.25)) drop-shadow(3px 4px 0 rgba(240,115,62,.2)) drop-shadow(8px 14px 14px rgba(30,32,36,.28)); animation: logo-swing 6s ease-in-out infinite; transition: transform .35s cubic-bezier(.2,.7,.2,1); }
+a:hover > .logo-3d, .logo-3d:hover { animation-play-state: paused; transform: perspective(600px) rotateY(-18deg) rotateX(8deg) scale(1.04); }
+@keyframes logo-swing { 0%, 100% { transform: perspective(600px) rotateY(-9deg) rotateX(3deg); } 50% { transform: perspective(600px) rotateY(9deg) rotateX(-2deg); } }
+@media (prefers-reduced-motion: reduce) { .logo-3d { animation: none; transform: perspective(600px) rotateY(-8deg) rotateX(3deg); } }
