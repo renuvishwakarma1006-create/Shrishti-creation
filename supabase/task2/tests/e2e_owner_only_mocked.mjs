@@ -11,13 +11,14 @@ let pass = 0, fail = 0; const ok = (n, c) => { (c ? pass++ : fail++); console.lo
 const browser = await chromium.launch();
 async function newPage(w = 1440, h = 900) {
   const ctx = await browser.newContext({ viewport: { width: w, height: h } }); const page = await ctx.newPage();
-  const seen = []; page.seen = seen;
+  const seen = []; page.seen = seen; page.enquiries = [];
   page.on('pageerror', (e) => console.log('  pageerror', e.message));
   await page.route('https://mock.supabase.co/**', async (route) => {
     const req = route.request(); const url = new URL(req.url()); const p = url.pathname;
     seen.push(p);
     if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
     const reply = (status, body) => route.fulfill({ status, headers: { ...cors, 'content-type': 'application/json' }, body: JSON.stringify(body) });
+    if (p === '/functions/v1/submit-enquiry') { try { page.enquiries.push(req.postDataJSON()); } catch {} return reply(200, { ok: true, id: 'srv-1', ack: 'not-configured' }); }
     if (p === '/auth/v1/recover') return reply(200, {});
     if (p === '/auth/v1/token') return reply(400, { code: 400, error_code: 'invalid_credentials', msg: 'Invalid login credentials' });
     if (p.startsWith('/rest/v1/')) return reply(200, []);
@@ -75,5 +76,21 @@ for (const gone of ['/login', '/signup', '/account', '/canva/done', '/canva/call
   await page.locator('[data-testid="studio-numbers"]').scrollIntoViewIfNeeded(); await page.waitForTimeout(2200);
   ok('studio numbers count up to the real totals (88 services)', /88/.test(await page.locator('[data-testid="studio-numbers"]').innerText()));
   ok('page keeps the original light colours and the footer has the giant wordmark', (await page.evaluate(() => getComputedStyle(document.querySelector('.site-3d')).backgroundColor)) === 'rgb(251, 250, 248)' && (await page.locator('[data-testid="footer-wordmark"]').count()) === 1);
+  await done(page); }
+{ const page = await newPage(); await page.goto(BASE + '/'); await page.waitForSelector('[data-testid="quick-start-card"]');
+  ok('home has the one-step quick start card', (await page.locator('[data-testid="quick-start-card"] form[aria-label="Quick start"]').count()) === 1);
+  await page.locator('[data-testid="header-start"]').click(); await page.waitForSelector('[data-testid="quick-start-modal"]');
+  ok('header Start Your Design opens the quick start dialog (no page change)', new URL(page.url()).pathname === '/');
+  const modal = page.locator('[data-testid="quick-start-modal"]');
+  await modal.locator('button[type="submit"]').click();
+  ok('empty form asks for the name first', /tell us your name/i.test(await modal.innerText()));
+  await modal.locator('input[autocomplete="name"]').fill('Test Customer'); await modal.locator('button[type="submit"]').click();
+  ok('missing brief is refused with a clear message', /little about what you need/i.test(await modal.innerText()));
+  await modal.locator('select').selectOption({ index: 3 }); await modal.locator('textarea').fill('200 visiting cards, blue and gold'); await modal.locator('button[type="submit"]').click();
+  await page.waitForSelector('[data-testid="quick-start-done"]');
+  const sent = page.enquiries[0];
+  ok('valid request is sent through submit-enquiry as Quick start with the brief', sent && sent.templateName === 'Quick start' && /visiting cards/.test(sent.notes) && sent.customerName === 'Test Customer' && sent.website === '');
+  ok('confirmation offers WhatsApp', (await page.locator('[data-testid="quick-start-done"] a[href*="wa.me"]').count()) === 1);
+  ok('no account or login request was made', !page.seen.some((x) => x.startsWith('/auth/v1/token') || x.startsWith('/auth/v1/signup')));
   await done(page); }
 console.log(`--- PASS: ${pass}  FAIL: ${fail}`); await browser.close(); srv.close(); process.exit(fail ? 1 : 0);
