@@ -150,6 +150,7 @@ kbd{background:#f6e6cf;border-radius:5px;padding:0 5px;font:600 13px Mukta}
         <p>छत पर चढ़ो, पतंग उड़ाओ, पेंच लड़ाओ और सबकी पतंग काटो!</p>
       </div>
       <div class="coins">सिक्के: <span id="mCoins">0</span></div>
+      <div id="toast" role="status" style="position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#3a0b12;color:#fff;font:700 18px 'Baloo 2',sans-serif;padding:12px 22px;border-radius:14px;z-index:60;display:none;max-width:92%;text-align:center"></div>
     </div>
     <div class="panel">
       <div class="tabs" id="tabs"></div>
@@ -256,25 +257,25 @@ const MANJAS = [
   { id: 'baadshah', name: 'बादशाह काला हीरा', col: '#111a2e', sh: 10, str: 9, len: 290, price: 1300 },
   { id: 'shahi', name: 'शाही राजा मांझा', col: '#b5179e', sh: 10, str: 10, len: 300, price: 1500 },
   // चाइनीज़ (सिर्फ़ खेल में)
-  { id: 'mono', cn: 1, name: 'मोनो काइट फ़ाइटर', col: '#f2f2f2', sh: 9, str: 10, len: 320, price: 1200 },
-  { id: 'mono_gold', cn: 1, name: 'मोनो काइट फ़ाइटर गोल्ड', col: '#e9b20e', sh: 10, str: 10, len: 330, price: 1500 },
-  { id: 'mono_super', cn: 1, name: 'मोनो काइट सुपर फ़ाइटर', col: '#ff2e63', sh: 10, str: 10, len: 340, price: 1800 },
-  { id: 'mono_plus', cn: 1, name: 'मोनो काइट प्लस', col: '#08d9d6', sh: 10, str: 10, len: 350, price: 2000 },
-  { id: 'mono_red', cn: 1, name: 'मोनो काइट रेड', col: '#e01e37', sh: 10, str: 10, len: 350, price: 2200 },
-  { id: 'mono_black', cn: 1, name: 'मोनो काइट ब्लैक', col: '#101010', sh: 10, str: 10, len: 360, price: 2400 },
-  { id: 'cobra', cn: 1, name: 'ब्लैक कोबरा', col: '#0b0b0b', sh: 10, str: 10, len: 360, price: 2000 },
-  { id: 'cobra_plus', cn: 1, name: 'ब्लैक कोबरा प्लस', col: '#1c1c1c', sh: 10, str: 10, len: 370, price: 2300 },
-  { id: 'cobra_red', cn: 1, name: 'रेड कोबरा', col: '#c1121f', sh: 10, str: 10, len: 370, price: 2400 },
-  { id: 'cobra_green', cn: 1, name: 'ग्रीन कोबरा', col: '#2b9348', sh: 10, str: 10, len: 370, price: 2500 },
-  { id: 'cobra_blue', cn: 1, name: 'ब्लू कोबरा', col: '#1d4ed8', sh: 10, str: 10, len: 380, price: 2600 },
-  { id: 'cobra_white', cn: 1, name: 'व्हाइट कोबरा', col: '#fafafa', sh: 10, str: 10, len: 380, price: 2700 },
-  { id: 'cobra_gold', cn: 1, name: 'गोल्डन कोबरा', col: '#d4af37', sh: 10, str: 10, len: 390, price: 2900 },
-  { id: 'cobra_pro', cn: 1, name: 'कोबरा प्रो', col: '#7b2cbf', sh: 10, str: 10, len: 400, price: 3200 },
-  { id: 'cobra_fighter', cn: 1, name: 'कोबरा सुपर फ़ाइटर', col: '#ff5400', sh: 10, str: 10, len: 400, price: 3500 },
-  { id: 'king_cobra', cn: 1, name: 'किंग कोबरा', col: '#3c096c', sh: 10, str: 10, len: 420, price: 4000 },
+  { id: 'mono', cn: 1, name: 'मोनो काइट फ़ाइटर', col: '#f2f2f2', sh: 9, str: 10, len: 320, price: 0 },
+  { id: 'mono_gold', cn: 1, name: 'मोनो काइट फ़ाइटर गोल्ड', col: '#e9b20e', sh: 10, str: 10, len: 330, price: 100 },
+  { id: 'mono_super', cn: 1, name: 'मोनो काइट सुपर फ़ाइटर', col: '#ff2e63', sh: 10, str: 10, len: 340, price: 150 },
+  { id: 'mono_plus', cn: 1, name: 'मोनो काइट प्लस', col: '#08d9d6', sh: 10, str: 10, len: 350, price: 200 },
+  { id: 'mono_red', cn: 1, name: 'मोनो काइट रेड', col: '#e01e37', sh: 10, str: 10, len: 350, price: 250 },
+  { id: 'mono_black', cn: 1, name: 'मोनो काइट ब्लैक', col: '#101010', sh: 10, str: 10, len: 360, price: 300 },
+  { id: 'cobra', cn: 1, name: 'ब्लैक कोबरा', col: '#0b0b0b', sh: 10, str: 10, len: 360, price: 0 },
+  { id: 'cobra_plus', cn: 1, name: 'ब्लैक कोबरा प्लस', col: '#1c1c1c', sh: 10, str: 10, len: 370, price: 100 },
+  { id: 'cobra_red', cn: 1, name: 'रेड कोबरा', col: '#c1121f', sh: 10, str: 10, len: 370, price: 150 },
+  { id: 'cobra_green', cn: 1, name: 'ग्रीन कोबरा', col: '#2b9348', sh: 10, str: 10, len: 370, price: 200 },
+  { id: 'cobra_blue', cn: 1, name: 'ब्लू कोबरा', col: '#1d4ed8', sh: 10, str: 10, len: 380, price: 250 },
+  { id: 'cobra_white', cn: 1, name: 'व्हाइट कोबरा', col: '#fafafa', sh: 10, str: 10, len: 380, price: 300 },
+  { id: 'cobra_gold', cn: 1, name: 'गोल्डन कोबरा', col: '#d4af37', sh: 10, str: 10, len: 390, price: 400 },
+  { id: 'cobra_pro', cn: 1, name: 'कोबरा प्रो', col: '#7b2cbf', sh: 10, str: 10, len: 400, price: 500 },
+  { id: 'cobra_fighter', cn: 1, name: 'कोबरा सुपर फ़ाइटर', col: '#ff5400', sh: 10, str: 10, len: 400, price: 600 },
+  { id: 'king_cobra', cn: 1, name: 'किंग कोबरा', col: '#3c096c', sh: 10, str: 10, len: 420, price: 700 },
 ];
 // Chinese manja: extra power inside the game
-MANJAS.forEach(m => { m.pw = m.cn ? 1.35 + (m.price - 1200) / 9000 : 1; });
+MANJAS.forEach(m => { m.pw = m.cn ? 1.3 + m.price / 2000 : 1; });
 
 /* ================= CHARKHI / GIRRI ================= */
 const CHARKHIS = [
@@ -304,6 +305,8 @@ if (!save.bonus3) { save.bonus3 = 1; save.coins += 500; }
 ['sooti', 'bareilly', 'lucknowi', 'kesari'].forEach(id => save.manjas.includes(id) || save.manjas.push(id));
 if (!save.charkhis) save.charkhis = ['saadi', 'baans'];
 KITES.forEach(k => { if (k.price === 0 && !save.kites.includes(k.id)) save.kites.push(k.id); });
+MANJAS.forEach(m => { if (m.price === 0 && !save.manjas.includes(m.id)) save.manjas.push(m.id); });
+CHARKHIS.forEach(m => { if (m.price === 0 && !save.charkhis.includes(m.id)) save.charkhis.push(m.id); });
 const persist = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) { } };
 persist();
 const kiteDef = id => KITES.find(k => k.id === id) || KITES[0];
@@ -405,17 +408,18 @@ function charkhiPreview(d) {
   c.fillStyle = d.col; c.beginPath(); c.arc(75, 75, 10, 0, 7); c.fill(); c.fillRect(70, 75, 10, 72);
   return cv;
 }
+let toastT; function toast(t) { const e = $('toast'); e.textContent = t; e.style.display = 'block'; clearTimeout(toastT); toastT = setTimeout(() => e.style.display = 'none', 2600); }
 function pick(kind, id) {
   const map = { kite: [KITES, 'kites'], manja: [MANJAS, 'manjas'], charkhi: [CHARKHIS, 'charkhis'] }[kind];
   const def = map[0].find(x => x.id === id), owned = save[map[1]];
   if (!owned.includes(id)) {
-    if (save.coins < def.price) { flashCoins(); return; }
-    save.coins -= def.price; owned.push(id); sfx('coin');
+    if (save.coins < def.price) { flashCoins(`${def.price - save.coins} सिक्के और चाहिए। पतंग काट कर सिक्के कमाओ!`); return; }
+    save.coins -= def.price; owned.push(id); sfx('coin'); toast(def.price ? `${def.name} ख़रीदा, ${def.price} सिक्के लगे` : `${def.name} चुना गया`);
   }
   save[kind] = id; persist(); renderMenu();
   if (started) applyLoadout();
 }
-function flashCoins() { const e = document.querySelector('.coins'); e.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.15)', background: '#ffd0d0' }, { transform: 'scale(1)' }], { duration: 400 }); }
+function flashCoins(t) { toast(t); const e = document.querySelector('.coins'); e.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.15)', background: '#ffd0d0' }, { transform: 'scale(1)' }], { duration: 400 }); }
 $('bGo').onclick = () => { initAudio(); $('menu').style.display = 'none'; $('hud').style.display = 'block'; if (!started) { started = true; applyLoadout(); } paused = false; clock.getDelta(); };
 function openMenu() { paused = true; renderMenu(); $('menu').style.display = 'flex'; }
 $('bMenu').onclick = openMenu;
