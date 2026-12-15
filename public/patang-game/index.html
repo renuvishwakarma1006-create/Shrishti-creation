@@ -4,124 +4,140 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Patang Baazi 3D</title>
-<meta name="claude:search" content="A 3D kite flying and kite fighting game set on Indian rooftops during a kite festival. The player stands on a roof, flies a fighter kite with realistic spin-and-pull control, crosses lines with rival flyers to cut their kites, and earns coins to unlock many kites and manja (kite strings). Bright sky, colourful houses, Hinglish interface; similar to Uttarayan or Makar Sankranti patang games.">
+<meta name="claude:search" content="A 3D kite flying and kite fighting game in Hindi, set on Indian rooftops during a kite festival. The player flies a fighter kite with spin-and-pull control, crosses lines with rival flyers to cut their kites, and earns coins to unlock over five hundred kites, many manja strings and spools (charkhi). Bright sky, colourful houses, landscape mode for phones; similar to Uttarayan or Makar Sankranti patang games.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Mukta:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
 :root{--sky:#1f74c4;--ink:#3a0b12;--saffron:#ff8a00;--pink:#e3197c;--ivory:#fff8ec;--card:#fff;--line:#f0dcc0}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;overflow:hidden;background:var(--sky);font:16px/1.45 Mukta,system-ui,sans-serif;color:var(--ink);user-select:none;-webkit-user-select:none;touch-action:none}
-canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block}
-button{font:inherit;cursor:pointer;border:0;color:inherit}
-button:focus-visible{outline:3px solid var(--saffron);outline-offset:2px}
-h1,h2,h3{font-family:"Baloo 2",Mukta,sans-serif;margin:0;line-height:1.05}
-#loading{position:fixed;inset:0;display:grid;place-items:center;background:var(--sky);color:#fff;font:700 22px "Baloo 2",sans-serif;z-index:50}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--sky);font:16px/1.45 Mukta,"Noto Sans Devanagari",system-ui,sans-serif;color:var(--ink);user-select:none;-webkit-user-select:none;touch-action:none}
+#stage{position:fixed;inset:0;overflow:hidden}
+canvas#c{position:absolute;inset:0;width:100%;height:100%;display:block}
+button,select{font:inherit;cursor:pointer;border:0;color:inherit}
+button:focus-visible,select:focus-visible{outline:3px solid var(--saffron);outline-offset:2px}
+h1,h2,h3{font-family:"Baloo 2",Mukta,sans-serif;margin:0;line-height:1.1}
+#loading{position:absolute;inset:0;display:grid;place-items:center;background:var(--sky);color:#fff;font:700 22px "Baloo 2",sans-serif;z-index:50}
 /* HUD */
-#hud{position:fixed;inset:0;pointer-events:none;z-index:5;display:none}
+#hud{position:absolute;inset:0;pointer-events:none;z-index:5;display:none}
 .pill{background:rgba(255,248,236,.92);border-radius:14px;padding:6px 12px;box-shadow:0 2px 10px rgba(0,0,0,.15);font-weight:600;font-size:15px}
-#tl{position:absolute;top:10px;left:10px;display:flex;flex-wrap:wrap;gap:6px;max-width:60%}
+#tl{position:absolute;top:10px;left:10px;display:flex;flex-wrap:wrap;gap:8px;max-width:48%}
 #tl b{color:var(--pink);font-family:"Baloo 2";font-size:18px}
-#tr{position:absolute;top:10px;right:10px;display:flex;gap:6px;pointer-events:auto}
-#tr button{background:rgba(255,248,236,.92);border-radius:12px;min-width:44px;height:44px;padding:0 12px;font-weight:700;box-shadow:0 2px 10px rgba(0,0,0,.15)}
-#tc{position:absolute;top:62px;left:50%;transform:translateX(-50%);display:flex;gap:6px;flex-wrap:wrap;justify-content:center;width:min(560px,94vw)}
-#dorbar{width:110px;height:8px;background:#f1d9b8;border-radius:5px;overflow:hidden;display:inline-block;vertical-align:middle;margin-left:6px}
-#dorfill{height:100%;background:var(--saffron);width:30%}
-#msg{position:absolute;top:30%;left:50%;transform:translate(-50%,-50%);font:800 clamp(40px,9vw,92px) "Baloo 2",sans-serif;color:#fff;text-shadow:0 4px 0 var(--pink),0 8px 22px rgba(0,0,0,.35);white-space:nowrap;opacity:0;text-align:center}
+#tr{position:absolute;top:10px;right:10px;display:flex;gap:14px;pointer-events:auto;flex-wrap:wrap;justify-content:flex-end;max-width:50%}
+#tr button{background:rgba(255,248,236,.94);border-radius:14px;min-width:52px;height:48px;padding:0 14px;font:700 16px "Baloo 2";box-shadow:0 2px 10px rgba(0,0,0,.18)}
+#tc{position:absolute;top:66px;left:50%;transform:translateX(-50%);display:flex;gap:8px;flex-wrap:wrap;justify-content:center;width:min(580px,94%)}
+#dorbar{width:100px;height:8px;background:#f1d9b8;border-radius:5px;overflow:hidden;display:inline-block;vertical-align:middle;margin-left:6px}
+#dorfill{height:100%;background:var(--saffron);width:30%;display:block}
+#msg{position:absolute;top:32%;left:50%;transform:translate(-50%,-50%);font:800 clamp(40px,8vmax,88px) "Baloo 2",sans-serif;color:#fff;text-shadow:0 4px 0 var(--pink),0 8px 22px rgba(0,0,0,.35);white-space:nowrap;opacity:0;text-align:center}
 #msg small{display:block;font-size:.32em;text-shadow:0 2px 6px rgba(0,0,0,.5)}
 #msg.show{animation:pop 2.2s ease-out forwards}
 @keyframes pop{0%{opacity:0;transform:translate(-50%,-50%) scale(.4)}12%{opacity:1;transform:translate(-50%,-50%) scale(1.12)}22%{transform:translate(-50%,-50%) scale(1)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-62%) scale(1)}}
-#pench{position:absolute;top:118px;left:50%;transform:translateX(-50%);width:min(380px,92vw);display:none}
+#pench{position:absolute;top:118px;left:50%;transform:translateX(-50%);width:min(380px,92%);display:none}
 #pench .pill{padding:10px 14px}
 #pench h3{font-size:20px;color:var(--pink);text-align:center;margin-bottom:4px}
 .bar{height:12px;border-radius:6px;background:#f1d9b8;overflow:hidden;margin:3px 0 6px}
 .bar i{display:block;height:100%;width:100%;transition:width .1s}
-.row{display:flex;justify-content:space-between;font-size:14px}
-#feed{position:absolute;left:10px;bottom:130px;display:flex;flex-direction:column;gap:4px;max-width:70vw}
+.row{display:flex;justify-content:space-between;font-size:14px;gap:8px}
+#feed{position:absolute;left:10px;bottom:150px;display:flex;flex-direction:column;gap:4px;max-width:60%}
 #feed div{background:rgba(58,11,18,.72);color:#fff;border-radius:10px;padding:3px 10px;font-size:14px;animation:fade 6s forwards}
 @keyframes fade{0%,80%{opacity:1}100%{opacity:0}}
-#help{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);font-size:14px;text-align:center;width:max-content;max-width:96vw}
-#touch{position:absolute;inset:auto 0 0 0;display:none;justify-content:space-between;align-items:flex-end;padding:12px;pointer-events:none}
-#touch .grp{display:flex;gap:10px;pointer-events:auto;align-items:flex-end}
-.tb{width:72px;height:72px;border-radius:50%;background:rgba(255,248,236,.9);font:800 15px "Baloo 2";box-shadow:0 3px 12px rgba(0,0,0,.25);display:grid;place-items:center;line-height:1}
-.tb.big{width:104px;height:104px;background:var(--saffron);color:#fff;font-size:20px}
-.tb.on{transform:scale(.93);filter:brightness(.9)}
-body.touch #touch{display:flex}body.touch #help{display:none}body.touch #feed{bottom:130px}
+#help{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);font-size:14px;text-align:center;width:max-content;max-width:96%}
+#touch{position:absolute;inset:auto 0 0 0;display:none;justify-content:space-between;align-items:flex-end;padding:16px 22px;pointer-events:none}
+#touch .grp{display:flex;gap:22px;pointer-events:auto;align-items:flex-end}
+.tb{width:78px;height:78px;border-radius:50%;background:rgba(255,248,236,.92);font:800 17px "Baloo 2";box-shadow:0 3px 12px rgba(0,0,0,.25);display:grid;place-items:center;line-height:1}
+.tb.big{width:112px;height:112px;background:var(--saffron);color:#fff;font-size:24px}
+.tb.give{background:#2a9d8f;color:#fff}
+.tb.on{transform:scale(.92);filter:brightness(.88)}
+body.touch #touch{display:flex}body.touch #help{display:none}
+body.lefty #touch{flex-direction:row-reverse}body.lefty #touch .grp{flex-direction:row-reverse}
 /* Menu */
-#menu{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;background:rgba(18,72,130,.55);backdrop-filter:blur(3px);overflow:auto}
-#menu .wrap{width:min(1100px,100%);margin:0 auto;padding:18px 16px 28px;display:flex;flex-direction:column;gap:14px}
+#menu{position:absolute;inset:0;z-index:20;display:flex;flex-direction:column;background:rgba(18,72,130,.6);backdrop-filter:blur(3px);overflow:auto;touch-action:pan-y}
+#menu .wrap{width:min(1120px,100%);margin:0 auto;padding:18px 16px 28px;display:flex;flex-direction:column;gap:14px}
 .top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;color:#fff}
-.top h1{font-size:clamp(38px,7vw,60px);font-weight:800;text-shadow:0 3px 0 var(--pink)}
+.top h1{font-size:clamp(36px,6vw,58px);font-weight:800;text-shadow:0 3px 0 var(--pink)}
 .top p{margin:4px 0 0;font-size:17px;opacity:.95}
 .coins{background:var(--ivory);color:var(--ink);border-radius:16px;padding:8px 16px;font:800 22px "Baloo 2"}
-.panel{background:var(--ivory);border-radius:20px;padding:14px;box-shadow:0 10px 40px rgba(0,0,0,.25)}
-.tabs{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
-.tabs button{padding:10px 18px;border-radius:12px;background:#f6e6cf;font:700 18px "Baloo 2";min-height:44px}
-.tabs button.on{background:var(--ink);color:#fff}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.panel{background:var(--ivory);border-radius:20px;padding:16px;box-shadow:0 10px 40px rgba(0,0,0,.25)}
+.tabs{display:flex;gap:14px;margin-bottom:16px;flex-wrap:wrap}
+.tabs button{padding:12px 20px;border-radius:14px;background:#f6e6cf;font:700 18px "Baloo 2";min-height:52px;box-shadow:0 3px 0 #e2c9a5}
+.tabs button.on{background:var(--ink);color:#fff;box-shadow:0 3px 0 #000}
+.filters{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:14px}
+.filters button,.filters select{padding:8px 16px;border-radius:12px;background:#fff;border:2px solid var(--line);font:600 16px Mukta;min-height:44px}
+.filters button.on{border-color:var(--pink);color:var(--pink)}
+.pager{display:flex;gap:14px;align-items:center;justify-content:center;margin-top:16px;flex-wrap:wrap}
+.pager button{padding:10px 22px;border-radius:12px;background:var(--ink);color:#fff;font:700 17px "Baloo 2";min-height:46px}
+.pager button:disabled{opacity:.35;cursor:default}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
 .card{background:var(--card);border:2px solid var(--line);border-radius:16px;padding:10px;text-align:left;display:flex;flex-direction:column;gap:4px;position:relative}
 .card.sel{border-color:var(--saffron);box-shadow:0 0 0 3px rgba(255,138,0,.3)}
-.card.lock{opacity:.92}
-.card h3{font-size:17px}
+.card h3{font-size:16px}
 .card canvas{width:100%;aspect-ratio:1;display:block}
 .sw{height:54px;border-radius:10px;background:#f7ecd9;position:relative;overflow:hidden}
 .sw i{position:absolute;left:-10%;right:-10%;top:50%;height:4px;transform:rotate(-14deg);border-radius:3px}
-.st{display:grid;grid-template-columns:72px 1fr;align-items:center;gap:6px;font-size:13px}
+.st{display:grid;grid-template-columns:82px 1fr;align-items:center;gap:6px;font-size:13px}
 .st span{height:7px;border-radius:4px;background:#f1d9b8;overflow:hidden}
 .st span i{display:block;height:100%;background:var(--pink)}
 .price{font:800 15px "Baloo 2";color:var(--pink)}
-.tag{position:absolute;top:8px;right:8px;background:var(--ink);color:#fff;font-size:12px;padding:1px 8px;border-radius:8px}
-.go{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.tag{position:absolute;z-index:1;top:8px;right:8px;background:var(--ink);color:#fff;font-size:12px;padding:1px 8px;border-radius:8px}
+.tag.cn{background:#b00020;left:8px;right:auto}
+.go{display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap}
 .go .sel-info{font-size:16px}
-.go button{background:var(--saffron);color:#fff;font:800 26px "Baloo 2";padding:10px 40px;border-radius:16px;box-shadow:0 4px 0 #c45f00;min-height:56px}
-.howto{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px;font-size:15px}
+.go button{background:var(--saffron);color:#fff;font:800 26px "Baloo 2";padding:10px 44px;border-radius:16px;box-shadow:0 4px 0 #c45f00;min-height:58px}
+.howto{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;font-size:15px}
 .howto div{background:#fff;border-radius:12px;padding:8px 12px;border:1px solid var(--line)}
 .howto b{color:var(--pink)}
+.sets{display:flex;flex-direction:column;gap:16px;max-width:560px}
+.sets button{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 18px;border-radius:14px;background:#fff;border:2px solid var(--line);font:700 18px "Baloo 2";min-height:58px;text-align:left}
+.sets button b{background:var(--ink);color:#fff;border-radius:10px;padding:2px 12px;white-space:nowrap}
+.sets button b.on{background:#1a9e5a}
+.sets p{margin:-8px 4px 0;font-size:14px;opacity:.8}
 kbd{background:#f6e6cf;border-radius:5px;padding:0 5px;font:600 13px Mukta}
-.note{font-size:13px;opacity:.8;margin:6px 2px 0}
-@media (prefers-reduced-motion:reduce){#msg.show{animation-duration:2.2s;animation-name:fadeOnly}@keyframes fadeOnly{0%,80%{opacity:1}100%{opacity:0}}}
+.note{font-size:14px;margin:6px 2px 0;color:#fff}
+@media (prefers-reduced-motion:reduce){#msg.show{animation-name:fadeOnly}@keyframes fadeOnly{0%,80%{opacity:1}100%{opacity:0}}}
 </style>
 </head>
 <body>
-<div id="loading">Patang taiyaar ho rahi hai...</div>
+<div id="stage">
+<div id="loading">पतंग तैयार हो रही है...</div>
 <canvas id="c"></canvas>
 
 <div id="hud">
   <div id="tl">
-    <div class="pill">Sikke <b id="hCoins">0</b></div>
-    <div class="pill">Kaati <b id="hCuts">0</b></div>
-    <div class="pill">Looti <b id="hLoot">0</b></div>
+    <div class="pill">सिक्के <b id="hCoins">0</b></div>
+    <div class="pill">काटी <b id="hCuts">0</b></div>
+    <div class="pill">लूटी <b id="hLoot">0</b></div>
   </div>
   <div id="tr">
-    <button id="bCam" title="Camera badlo (C)">Camera</button>
-    <button id="bSnd" title="Awaaz">Awaaz</button>
-    <button id="bMenu" title="Menu (Esc)">Menu</button>
+    <button id="bCam" title="कैमरा बदलो (C)">कैमरा</button>
+    <button id="bLand" title="फ़ोन आड़ा करके खेलो">आड़ा</button>
+    <button id="bSnd" title="आवाज़">आवाज़</button>
+    <button id="bMenu" title="मेनू (Esc)">मेनू</button>
   </div>
   <div id="tc">
-    <div class="pill" id="hWind">Hawa: 12 km/h</div>
-    <div class="pill" id="hHeight">Unchai: 0 m</div>
-    <div class="pill">Dor <span id="hDor">0/0</span><span id="dorbar"><span id="dorfill"></span></span></div>
+    <div class="pill" id="hWind">हवा</div>
+    <div class="pill" id="hHeight">ऊंचाई</div>
+    <div class="pill">डोर <span id="hDor">0/0</span><span id="dorbar"><span id="dorfill"></span></span></div>
   </div>
   <div id="pench"><div class="pill">
-    <h3 id="pTitle">PENCH!</h3>
-    <div class="row"><span>Aapka manja</span><span id="pMe">100</span></div>
+    <h3 id="pTitle">पेंच!</h3>
+    <div class="row"><span>आपका मांझा</span><span id="pMe">100</span></div>
     <div class="bar"><i id="pMeBar" style="background:#1a9e5a"></i></div>
-    <div class="row"><span id="pOppName">Dushman</span><span id="pOpp">100</span></div>
+    <div class="row"><span id="pOppName">दुश्मन</span><span id="pOpp">100</span></div>
     <div class="bar"><i id="pOppBar" style="background:#e3197c"></i></div>
-    <div class="row" style="justify-content:center;opacity:.8">Khinch ya Dheel do, khade mat raho!</div>
+    <div class="row" style="justify-content:center;opacity:.8">खींचो या ढील दो, खड़े मत रहो!</div>
   </div></div>
   <div id="msg"></div>
   <div id="feed"></div>
-  <div id="help" class="pill"><kbd>Space</kbd>/Left click: Khinch &nbsp; <kbd>S</kbd>/Right click: Dheel &nbsp; <kbd>A</kbd><kbd>D</kbd>: Ghumao &nbsp; <kbd>R</kbd>: Lapeto &nbsp; <kbd>C</kbd>: Camera</div>
+  <div id="help" class="pill"><kbd>Space</kbd>/बायां क्लिक: खींचो &nbsp; <kbd>S</kbd>/दायां क्लिक: ढील &nbsp; <kbd>A</kbd><kbd>D</kbd>: घुमाओ &nbsp; <kbd>R</kbd>: लपेटो &nbsp; <kbd>C</kbd>: कैमरा</div>
   <div id="touch">
     <div class="grp">
-      <button class="tb" id="tL">Baayen</button>
-      <button class="tb" id="tR">Daayen</button>
+      <button class="tb" id="tL">बाएं</button>
+      <button class="tb" id="tR">दाएं</button>
     </div>
     <div class="grp">
-      <button class="tb" id="tReel">Lapeto</button>
-      <button class="tb" id="tGive">Dheel</button>
-      <button class="tb big" id="tPull">Khinch</button>
+      <button class="tb" id="tReel">लपेटो</button>
+      <button class="tb give" id="tGive">ढील</button>
+      <button class="tb big" id="tPull">खींचो</button>
     </div>
   </div>
 </div>
@@ -130,135 +146,268 @@ kbd{background:#f6e6cf;border-radius:5px;padding:0 5px;font:600 13px Mukta}
   <div class="wrap">
     <div class="top">
       <div>
-        <h1>Patang Baazi 3D</h1>
-        <p>Chhat par chadho, patang udao, pench ladao aur sabki patang kaato!</p>
+        <h1>पतंगबाज़ी 3D</h1>
+        <p>छत पर चढ़ो, पतंग उड़ाओ, पेंच लड़ाओ और सबकी पतंग काटो!</p>
       </div>
-      <div class="coins">Sikke: <span id="mCoins">0</span></div>
+      <div class="coins">सिक्के: <span id="mCoins">0</span></div>
     </div>
     <div class="panel">
-      <div class="tabs">
-        <button data-tab="kites" class="on">Patange (12)</button>
-        <button data-tab="manja">Manja (24)</button>
-        <button data-tab="how">Kaise khelein</button>
-      </div>
+      <div class="tabs" id="tabs"></div>
       <div id="tabBody"></div>
     </div>
     <div class="panel go">
       <div class="sel-info" id="selInfo"></div>
-      <button id="bGo">Udao!</button>
+      <button id="bGo">उड़ाओ!</button>
     </div>
-    <p class="note" style="color:#fff">Yeh sirf game hai. Asli zindagi mein Chinese/nylon manja kabhi na lein, woh logon aur panchhiyon ke liye jaanleva hai.</p>
+    <p class="note">यह सिर्फ़ खेल है। असली ज़िंदगी में चाइनीज़/नायलॉन मांझा कभी न लें, यह प्रतिबंधित है और लोगों व पंछियों के लिए जानलेवा है।</p>
   </div>
+</div>
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 {
-/* ================= DATA ================= */
+/* ================= DRAW HELPERS ================= */
 const S = 256;
 const p = (x, y) => [(x + 1) / 2 * S, (1 - y) / 2 * S];
 function circ(c, x, y, r, col) { const [a, b] = p(x, y); c.fillStyle = col; c.beginPath(); c.arc(a, b, r * S / 2, 0, 7); c.fill(); }
 function star(c, x, y, r, col, n = 5) { const [a, b] = p(x, y); c.fillStyle = col; c.beginPath(); for (let i = 0; i < n * 2; i++) { const rr = (i % 2 ? r * .45 : r) * S / 2, an = -Math.PI / 2 + i * Math.PI / n; c.lineTo(a + Math.cos(an) * rr, b + Math.sin(an) * rr); } c.fill(); }
+function poly(c, pts, col) { c.fillStyle = col; c.beginPath(); pts.forEach(([x, y], i) => { const [a, b] = p(x, y); i ? c.lineTo(a, b) : c.moveTo(a, b); }); c.closePath(); c.fill(); }
 function rnd(seed) { return () => (seed = (seed * 16807) % 2147483647) / 2147483647; }
+const fill = (c, col) => { c.fillStyle = col; c.fillRect(0, 0, S, S); };
 
+/* ================= KITES (520+) ================= */
 const KITES = [
-  { id: 'chand', name: 'Chaand Tara', price: 0, sp: 6, ag: 6, st: 6, tail: '#ffffff', draw(c) { c.fillStyle = '#d62828'; c.fillRect(0, 0, S, S); circ(c, 0, .25, .34, '#fff'); circ(c, .12, .3, .3, '#d62828'); star(c, .3, .05, .12, '#fff'); } },
-  { id: 'tiranga', name: 'Tiranga', price: 0, sp: 6, ag: 7, st: 6, tail: '#138808', draw(c) { c.fillStyle = '#ff9933'; c.fillRect(0, 0, S, S * .42); c.fillStyle = '#fff'; c.fillRect(0, S * .42, S, S * .3); c.fillStyle = '#138808'; c.fillRect(0, S * .72, S, S * .3); const [a, b] = p(0, .13); c.strokeStyle = '#000080'; c.lineWidth = 3; c.beginPath(); c.arc(a, b, 15, 0, 7); c.stroke(); for (let i = 0; i < 24; i++) { c.beginPath(); c.moveTo(a, b); c.lineTo(a + Math.cos(i * .2618) * 15, b + Math.sin(i * .2618) * 15); c.lineWidth = 1; c.stroke(); } } },
-  { id: 'adha', name: 'Adha-Adha', price: 120, sp: 7, ag: 7, st: 5, tail: '#7209b7', draw(c) { c.fillStyle = '#ffd60a'; c.fillRect(0, 0, S / 2, S); c.fillStyle = '#7209b7'; c.fillRect(S / 2, 0, S / 2, S); circ(c, 0, .15, .16, '#fff'); } },
-  { id: 'aankh', name: 'Aankh Wali', price: 200, sp: 7, ag: 8, st: 5, tail: '#e63946', draw(c) { c.fillStyle = '#161616'; c.fillRect(0, 0, S, S); const [a, b] = p(0, .2); c.fillStyle = '#fff'; c.beginPath(); c.ellipse(a, b, 58, 32, 0, 0, 7); c.fill(); circ(c, 0, .2, .2, '#e63946'); circ(c, 0, .2, .09, '#000'); circ(c, .06, .26, .035, '#fff'); } },
-  { id: 'patta', name: 'Patte Wali', price: 300, sp: 8, ag: 6, st: 7, tail: '#3a86ff', draw(c) { const cols = ['#ff006e', '#fb5607', '#ffbe0b', '#3a86ff', '#8338ec', '#06d6a0']; cols.forEach((k, i) => { c.fillStyle = k; c.fillRect(i * S / 6, 0, S / 6 + 1, S); }); } },
-  { id: 'bhoot', name: 'Kaala Bhoot', price: 400, sp: 8, ag: 8, st: 5, tail: '#ffffff', draw(c) { c.fillStyle = '#1b1b1b'; c.fillRect(0, 0, S, S); const r = rnd(7); for (let i = 0; i < 40; i++) { c.fillStyle = '#fff'; c.beginPath(); c.arc(r() * S, r() * S, 3 + r() * 7, 0, 7); c.fill(); } } },
-  { id: 'gulabi', name: 'Gulabi Jaipur', price: 550, sp: 7, ag: 8, st: 7, tail: '#ffd166', draw(c) { c.fillStyle = '#ff5d8f'; c.fillRect(0, 0, S, S); [[0, .2], [-.35, -.05], [.35, -.05], [0, -.4], [0, .62]].forEach(([x, y]) => { for (let k = 0; k < 6; k++) { const an = k * 1.047; circ(c, x + Math.cos(an) * .07, y + Math.sin(an) * .07, .06, '#fff'); } circ(c, x, y, .05, '#ffd166'); }); } },
-  { id: 'samandar', name: 'Hara Samandar', price: 700, sp: 8, ag: 7, st: 8, tail: '#023e8a', draw(c) { c.fillStyle = '#2a9d8f'; c.fillRect(0, 0, S, S); c.strokeStyle = '#e9f5db'; c.lineWidth = 9; for (let j = 0; j < 6; j++) { c.beginPath(); for (let x = 0; x <= S; x += 8) c.lineTo(x, j * 46 + 12 + Math.sin(x / 22 + j) * 10); c.stroke(); } } },
-  { id: 'sitara', name: 'Neela Sitara', price: 900, sp: 9, ag: 8, st: 6, tail: '#ffd60a', draw(c) { c.fillStyle = '#14213d'; c.fillRect(0, 0, S, S); star(c, 0, .15, .55, '#ffd60a'); star(c, 0, .15, .25, '#fca311'); } },
-  { id: 'chaukhana', name: 'Chaukhana', price: 1100, sp: 8, ag: 9, st: 7, tail: '#d00000', draw(c) { for (let i = 0; i < 8; i++)for (let j = 0; j < 8; j++) { c.fillStyle = (i + j) % 2 ? '#d00000' : '#fff'; c.fillRect(i * 32, j * 32, 32, 32); } } },
-  { id: 'sunehri', name: 'Sunehri Suraj', price: 1400, sp: 9, ag: 9, st: 8, tail: '#9d0208', draw(c) { const g = c.createRadialGradient(S / 2, S * .42, 10, S / 2, S * .42, S * .7); g.addColorStop(0, '#fff3b0'); g.addColorStop(.4, '#ffba08'); g.addColorStop(1, '#dc2f02'); c.fillStyle = g; c.fillRect(0, 0, S, S); c.strokeStyle = '#9d0208'; c.lineWidth = 4; const [a, b] = p(0, .15); for (let i = 0; i < 16; i++) { c.beginPath(); c.moveTo(a + Math.cos(i * .3927) * 34, b + Math.sin(i * .3927) * 34); c.lineTo(a + Math.cos(i * .3927) * 60, b + Math.sin(i * .3927) * 60); c.stroke(); } } },
-  { id: 'mor', name: 'Mor Pankh', price: 1900, sp: 10, ag: 10, st: 9, tail: '#06d6a0', draw(c) { c.fillStyle = '#0a9396'; c.fillRect(0, 0, S, S); const [a, b] = p(0, .12); [['#ee9b00', 88, 64], ['#005f73', 70, 50], ['#94d2bd', 52, 38], ['#001219', 34, 24], ['#3a0ca3', 18, 13]].forEach(([k, rx, ry]) => { c.fillStyle = k; c.beginPath(); c.ellipse(a, b, rx * .7, ry * 1.2, 0, 0, 7); c.fill(); }); } },
+  { id: 'chand', name: 'लाल चांद-तारा', price: 0, sp: 6, ag: 6, st: 6, tail: '#ffffff', draw(c) { fill(c, '#d62828'); circ(c, 0, .25, .34, '#fff'); circ(c, .12, .3, .3, '#d62828'); star(c, .3, .05, .12, '#fff'); } },
+  { id: 'tiranga', name: 'तिरंगा', price: 0, sp: 6, ag: 7, st: 6, tail: '#138808', draw(c) { c.fillStyle = '#ff9933'; c.fillRect(0, 0, S, S * .42); c.fillStyle = '#fff'; c.fillRect(0, S * .42, S, S * .3); c.fillStyle = '#138808'; c.fillRect(0, S * .72, S, S * .3); const [a, b] = p(0, .13); c.strokeStyle = '#000080'; c.lineWidth = 3; c.beginPath(); c.arc(a, b, 15, 0, 7); c.stroke(); for (let i = 0; i < 24; i++) { c.beginPath(); c.moveTo(a, b); c.lineTo(a + Math.cos(i * .2618) * 15, b + Math.sin(i * .2618) * 15); c.lineWidth = 1; c.stroke(); } } },
+  { id: 'adha', name: 'आधी-आधी', price: 120, sp: 7, ag: 7, st: 5, tail: '#7209b7', draw(c) { c.fillStyle = '#ffd60a'; c.fillRect(0, 0, S / 2, S); c.fillStyle = '#7209b7'; c.fillRect(S / 2, 0, S / 2, S); circ(c, 0, .15, .16, '#fff'); } },
+  { id: 'aankh', name: 'आंख वाली', price: 200, sp: 7, ag: 8, st: 5, tail: '#e63946', draw(c) { fill(c, '#161616'); const [a, b] = p(0, .2); c.fillStyle = '#fff'; c.beginPath(); c.ellipse(a, b, 58, 32, 0, 0, 7); c.fill(); circ(c, 0, .2, .2, '#e63946'); circ(c, 0, .2, .09, '#000'); circ(c, .06, .26, .035, '#fff'); } },
+  { id: 'patta', name: 'सतरंगी पट्टे', price: 300, sp: 8, ag: 6, st: 7, tail: '#3a86ff', draw(c) { ['#ff006e', '#fb5607', '#ffbe0b', '#3a86ff', '#8338ec', '#06d6a0'].forEach((k, i) => { c.fillStyle = k; c.fillRect(i * S / 6, 0, S / 6 + 1, S); }); } },
+  { id: 'bhoot', name: 'काला भूत', price: 400, sp: 8, ag: 8, st: 5, tail: '#ffffff', draw(c) { fill(c, '#1b1b1b'); const r = rnd(7); for (let i = 0; i < 40; i++) { c.fillStyle = '#fff'; c.beginPath(); c.arc(r() * S, r() * S, 3 + r() * 7, 0, 7); c.fill(); } } },
+  { id: 'gulabi', name: 'गुलाबी जयपुर', price: 550, sp: 7, ag: 8, st: 7, tail: '#ffd166', draw(c) { fill(c, '#ff5d8f'); [[0, .2], [-.35, -.05], [.35, -.05], [0, -.4], [0, .62]].forEach(([x, y]) => { for (let k = 0; k < 6; k++) { const an = k * 1.047; circ(c, x + Math.cos(an) * .07, y + Math.sin(an) * .07, .06, '#fff'); } circ(c, x, y, .05, '#ffd166'); }); } },
+  { id: 'samandar', name: 'हरा समंदर', price: 700, sp: 8, ag: 7, st: 8, tail: '#023e8a', draw(c) { fill(c, '#2a9d8f'); c.strokeStyle = '#e9f5db'; c.lineWidth = 9; for (let j = 0; j < 6; j++) { c.beginPath(); for (let x = 0; x <= S; x += 8) c.lineTo(x, j * 46 + 12 + Math.sin(x / 22 + j) * 10); c.stroke(); } } },
+  { id: 'sitara', name: 'नीला सितारा', price: 900, sp: 9, ag: 8, st: 6, tail: '#ffd60a', draw(c) { fill(c, '#14213d'); star(c, 0, .15, .55, '#ffd60a'); star(c, 0, .15, .25, '#fca311'); } },
+  { id: 'chaukhana', name: 'चौखाना', price: 1100, sp: 8, ag: 9, st: 7, tail: '#d00000', draw(c) { for (let i = 0; i < 8; i++)for (let j = 0; j < 8; j++) { c.fillStyle = (i + j) % 2 ? '#d00000' : '#fff'; c.fillRect(i * 32, j * 32, 32, 32); } } },
+  { id: 'sunehri', name: 'सुनहरा सूरज', price: 1400, sp: 9, ag: 9, st: 8, tail: '#9d0208', draw(c) { const g = c.createRadialGradient(S / 2, S * .42, 10, S / 2, S * .42, S * .7); g.addColorStop(0, '#fff3b0'); g.addColorStop(.4, '#ffba08'); g.addColorStop(1, '#dc2f02'); c.fillStyle = g; c.fillRect(0, 0, S, S); c.strokeStyle = '#9d0208'; c.lineWidth = 4; const [a, b] = p(0, .15); for (let i = 0; i < 16; i++) { c.beginPath(); c.moveTo(a + Math.cos(i * .3927) * 34, b + Math.sin(i * .3927) * 34); c.lineTo(a + Math.cos(i * .3927) * 60, b + Math.sin(i * .3927) * 60); c.stroke(); } } },
+  { id: 'mor', name: 'मोर पंख', price: 1900, sp: 10, ag: 10, st: 9, tail: '#06d6a0', draw(c) { fill(c, '#0a9396'); const [a, b] = p(0, .12); [['#ee9b00', 88, 64], ['#005f73', 70, 50], ['#94d2bd', 52, 38], ['#001219', 34, 24], ['#3a0ca3', 18, 13]].forEach(([k, rx, ry]) => { c.fillStyle = k; c.beginPath(); c.ellipse(a, b, rx * .7, ry * 1.2, 0, 0, 7); c.fill(); }); } },
 ];
+const COLORS = [['लाल', '#d62828'], ['पीली', '#ffd60a'], ['हरी', '#2a9d3a'], ['नीली', '#1d4ed8'], ['गुलाबी', '#ff5d8f'], ['काली', '#1b1b1b'], ['सफ़ेद', '#ffffff'], ['केसरिया', '#ff9933'], ['बैंगनी', '#7209b7'], ['आसमानी', '#4cc9f0'], ['भूरी', '#8d5524'], ['सुनहरी', '#e9b20e'], ['फ़िरोज़ी', '#2ec4b6'], ['मैरून', '#800020']];
+const PATTERNS = [
+  ['चांद-तारा', (c, a, b) => { fill(c, a); circ(c, 0, .25, .34, b); circ(c, .12, .3, .3, a); star(c, .3, .05, .12, b); }],
+  ['आधी-आधी', (c, a, b) => { c.fillStyle = a; c.fillRect(0, 0, S / 2, S); c.fillStyle = b; c.fillRect(S / 2, 0, S / 2, S); }],
+  ['ऊपर-नीचे', (c, a, b) => { c.fillStyle = a; c.fillRect(0, 0, S, S * .45); c.fillStyle = b; c.fillRect(0, S * .45, S, S); }],
+  ['तिरछी', (c, a, b) => { fill(c, a); poly(c, [[-1, 1], [1, 1], [-1, -1]], b); }],
+  ['धारीदार', (c, a, b) => { for (let i = 0; i < 8; i++) { c.fillStyle = i % 2 ? a : b; c.fillRect(i * S / 8, 0, S / 8 + 1, S); } }],
+  ['लहरिया', (c, a, b) => { fill(c, a); c.strokeStyle = b; c.lineWidth = 10; for (let j = 0; j < 6; j++) { c.beginPath(); for (let x = 0; x <= S; x += 8) c.lineTo(x, j * 46 + 12 + Math.sin(x / 22 + j) * 10); c.stroke(); } }],
+  ['चौखाना', (c, a, b) => { for (let i = 0; i < 8; i++)for (let j = 0; j < 8; j++) { c.fillStyle = (i + j) % 2 ? a : b; c.fillRect(i * 32, j * 32, 32, 32); } }],
+  ['बिंदी वाली', (c, a, b) => { fill(c, a); for (let i = 0; i < 6; i++)for (let j = 0; j < 6; j++) { c.fillStyle = b; c.beginPath(); c.arc(20 + i * 44 + (j % 2) * 22, 20 + j * 44, 9, 0, 7); c.fill(); } }],
+  ['सितारा', (c, a, b) => { fill(c, a); star(c, 0, .15, .55, b); }],
+  ['आंख वाली', (c, a, b) => { fill(c, a); const [x, y] = p(0, .2); c.fillStyle = '#fff'; c.beginPath(); c.ellipse(x, y, 58, 32, 0, 0, 7); c.fill(); circ(c, 0, .2, .2, b); circ(c, 0, .2, .09, '#000'); }],
+  ['फूल वाली', (c, a, b) => { fill(c, a); [[0, .2], [-.35, -.05], [.35, -.05], [0, -.4]].forEach(([x, y]) => { for (let k = 0; k < 6; k++) circ(c, x + Math.cos(k * 1.047) * .08, y + Math.sin(k * 1.047) * .08, .065, b); circ(c, x, y, .05, '#ffd166'); }); }],
+  ['सूरज', (c, a, b) => { fill(c, a); circ(c, 0, .15, .28, b); c.strokeStyle = b; c.lineWidth = 5; const [x, y] = p(0, .15); for (let i = 0; i < 16; i++) { c.beginPath(); c.moveTo(x + Math.cos(i * .3927) * 42, y + Math.sin(i * .3927) * 42); c.lineTo(x + Math.cos(i * .3927) * 70, y + Math.sin(i * .3927) * 70); c.stroke(); } }],
+  ['मोरपंखी', (c, a, b) => { fill(c, a); const [x, y] = p(0, .12); [[b, 62, 76], ['#ffffff', 46, 58], [a, 32, 42], ['#001219', 18, 24]].forEach(([k, rx, ry]) => { c.fillStyle = k; c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, 7); c.fill(); }); }],
+  ['दिल वाली', (c, a, b) => { fill(c, a); const [x, y] = p(0, .1); c.fillStyle = b; c.beginPath(); c.moveTo(x, y + 50); c.bezierCurveTo(x - 90, y - 10, x - 40, y - 70, x, y - 30); c.bezierCurveTo(x + 40, y - 70, x + 90, y - 10, x, y + 50); c.fill(); }],
+  ['किनारी', (c, a, b) => { fill(c, b); poly(c, [[0, .8], [.62, .2], [0, -.66], [-.62, .2]], a); }],
+  ['क्रॉस', (c, a, b) => { fill(c, a); c.fillStyle = b; c.fillRect(S * .42, 0, S * .16, S); c.fillRect(0, S * .36, S, S * .16); }],
+  ['डायमंड', (c, a, b) => { fill(c, a); [[.8, b], [.55, a], [.3, b]].forEach(([r, k]) => poly(c, [[0, .15 + r], [r, .15], [0, .15 - r], [-r, .15]], k)); }],
+  ['ज़िगज़ैग', (c, a, b) => { fill(c, a); c.strokeStyle = b; c.lineWidth = 12; for (let j = 0; j < 5; j++) { c.beginPath(); for (let i = 0; i <= 8; i++) c.lineTo(i * 32, 24 + j * 52 + (i % 2) * 22); c.stroke(); } }],
+  ['टोपी वाली', (c, a, b) => { fill(c, a); poly(c, [[0, 1.1], [.6, .5], [-.6, .5]], b); poly(c, [[0, -1], [.35, -.62], [-.35, -.62]], b); }],
+  ['गोला', (c, a, b) => { fill(c, a); circ(c, 0, .12, .5, b); circ(c, 0, .12, .25, a); }],
+  ['बीच पट्टी', (c, a, b) => { fill(c, a); c.fillStyle = b; c.fillRect(0, S * .36, S, S * .22); }],
+  ['चार खाने', (c, a, b) => { c.fillStyle = a; c.fillRect(0, 0, S / 2, S * .45); c.fillRect(S / 2, S * .45, S / 2, S); c.fillStyle = b; c.fillRect(S / 2, 0, S / 2, S * .45); c.fillRect(0, S * .45, S / 2, S); }],
+];
+{
+  const r = rnd(20250114), used = new Set();
+  let n = 0;
+  while (n < 508) {
+    const pt = Math.floor(r() * PATTERNS.length), a = Math.floor(r() * COLORS.length); let b = Math.floor(r() * COLORS.length); if (b === a) continue;
+    const key = pt + '-' + a + '-' + b; if (used.has(key)) continue; used.add(key);
+    const size = r(), sp = 3 + Math.floor(r() * 8), ag = Math.min(10, 3 + Math.floor(r() * 6) + (size < .35 ? 2 : 0)), st = Math.min(10, 3 + Math.floor(r() * 6) + (size > .65 ? 2 : 0));
+    const sizeName = size < .35 ? 'छोटी गुड्डी' : size > .65 ? 'बड़ा ढग्गा' : 'मध्यम पतंग';
+    KITES.push({ id: 'g' + n, gen: true, pt, a, b, name: `${COLORS[a][0]}-${COLORS[b][0]} ${PATTERNS[pt][0]}`, size: .85 + size * .35, sizeName, w: .74 + r() * .2, tailType: Math.floor(r() * 3), tail: COLORS[b][1], sp, ag, st, price: Math.max(0, (sp + ag + st - 14) * 70) });
+    n++;
+  }
+}
 
+/* ================= MANJA ================= */
 const MANJAS = [
-  { id: 'sooti', name: 'Sada Sooti Dhaga', col: '#f4f1ea', sh: 3, str: 3, len: 130, price: 0 },
-  { id: 'bareilly', name: 'Bareilly Classic', col: '#ff6fae', sh: 5, str: 4, len: 160, price: 0 },
-  { id: 'lucknowi', name: 'Lucknowi Sheesha', col: '#2fbf71', sh: 5, str: 5, len: 170, price: 0 },
-  { id: 'kesari', name: 'Kesari Dhaga', col: '#ff9933', sh: 5, str: 5, len: 170, price: 0 },
-  { id: 'rampuri', name: 'Rampuri Kaala', col: '#222222', sh: 6, str: 5, len: 180, price: 50 },
-  { id: 'gulabi', name: 'Gulabi Kanch', col: '#ff85c0', sh: 6, str: 5, len: 180, price: 80 },
-  { id: 'jaipur', name: 'Jaipur Lal', col: '#e01e37', sh: 6, str: 6, len: 190, price: 120 },
-  { id: 'banaras', name: 'Banarasi Zari', col: '#d4a017', sh: 6, str: 7, len: 190, price: 160 },
-  { id: 'uttarayan', name: 'Ahmedabad Uttarayan', col: '#ffd60a', sh: 7, str: 6, len: 200, price: 200 },
-  { id: 'indore', name: 'Indori Hara', col: '#80b918', sh: 7, str: 6, len: 200, price: 240 },
-  { id: 'surat', name: 'Surat Kanch', col: '#ff8c00', sh: 8, str: 6, len: 210, price: 280 },
-  { id: 'agra', name: 'Agra Safed Sheesha', col: '#e8f1ff', sh: 7, str: 7, len: 210, price: 320 },
-  { id: 'panda', name: 'Delhi-6 Panda', col: '#2667ff', sh: 7, str: 8, len: 220, price: 380 },
-  { id: 'bhopal', name: 'Bhopali Bhoora', col: '#8d5524', sh: 8, str: 7, len: 220, price: 440 },
-  { id: 'hyd', name: 'Hyderabadi Neela', col: '#4cc9f0', sh: 9, str: 7, len: 230, price: 500 },
-  { id: 'kolkata', name: 'Kolkata Laal-Safed', col: '#ff4d6d', sh: 8, str: 8, len: 230, price: 560 },
-  { id: 'mumbai', name: 'Mumbai Masala', col: '#9d4edd', sh: 8, str: 9, len: 250, price: 640 },
-  { id: 'patna', name: 'Patna Toofani', col: '#00b4d8', sh: 9, str: 8, len: 250, price: 720 },
-  { id: 'firozi', name: 'Firozi Bijli', col: '#2ec4b6', sh: 9, str: 8, len: 260, price: 800 },
-  { id: 'golden', name: 'Golden Bareilly Pro', col: '#e9c46a', sh: 9, str: 9, len: 270, price: 900 },
-  { id: 'chandi', name: 'Chandi Taar', col: '#c0c0c0', sh: 9, str: 9, len: 280, price: 1000 },
-  { id: 'agni', name: 'Agni Baan', col: '#ff3c00', sh: 10, str: 8, len: 280, price: 1150 },
-  { id: 'baadshah', name: 'Baadshah Kaala Hira', col: '#111a2e', sh: 10, str: 9, len: 290, price: 1300 },
-  { id: 'shahi', name: 'Shahi Raja Manja', col: '#b5179e', sh: 10, str: 10, len: 300, price: 1500 },
+  { id: 'sooti', name: 'सादा सूती धागा', col: '#f4f1ea', sh: 3, str: 3, len: 130, price: 0 },
+  { id: 'bareilly', name: 'बरेली क्लासिक', col: '#ff6fae', sh: 5, str: 4, len: 160, price: 0 },
+  { id: 'lucknowi', name: 'लखनवी शीशा', col: '#2fbf71', sh: 5, str: 5, len: 170, price: 0 },
+  { id: 'kesari', name: 'केसरी धागा', col: '#ff9933', sh: 5, str: 5, len: 170, price: 0 },
+  { id: 'rampuri', name: 'रामपुरी काला', col: '#222222', sh: 6, str: 5, len: 180, price: 50 },
+  { id: 'gulabi', name: 'गुलाबी कांच', col: '#ff85c0', sh: 6, str: 5, len: 180, price: 80 },
+  { id: 'jaipur', name: 'जयपुरी लाल', col: '#e01e37', sh: 6, str: 6, len: 190, price: 120 },
+  { id: 'banaras', name: 'बनारसी ज़री', col: '#d4a017', sh: 6, str: 7, len: 190, price: 160 },
+  { id: 'uttarayan', name: 'अहमदाबादी उत्तरायण', col: '#ffd60a', sh: 7, str: 6, len: 200, price: 200 },
+  { id: 'indore', name: 'इंदौरी हरा', col: '#80b918', sh: 7, str: 6, len: 200, price: 240 },
+  { id: 'surat', name: 'सूरती कांच', col: '#ff8c00', sh: 8, str: 6, len: 210, price: 280 },
+  { id: 'agra', name: 'आगरा सफ़ेद शीशा', col: '#e8f1ff', sh: 7, str: 7, len: 210, price: 320 },
+  { id: 'panda', name: 'दिल्ली-6 पांडा', col: '#2667ff', sh: 7, str: 8, len: 220, price: 380 },
+  { id: 'bhopal', name: 'भोपाली भूरा', col: '#8d5524', sh: 8, str: 7, len: 220, price: 440 },
+  { id: 'hyd', name: 'हैदराबादी नीला', col: '#4cc9f0', sh: 9, str: 7, len: 230, price: 500 },
+  { id: 'kolkata', name: 'कोलकाता लाल-सफ़ेद', col: '#ff4d6d', sh: 8, str: 8, len: 230, price: 560 },
+  { id: 'mumbai', name: 'मुंबई मसाला', col: '#9d4edd', sh: 8, str: 9, len: 250, price: 640 },
+  { id: 'patna', name: 'पटना तूफ़ानी', col: '#00b4d8', sh: 9, str: 8, len: 250, price: 720 },
+  { id: 'firozi', name: 'फ़िरोज़ी बिजली', col: '#2ec4b6', sh: 9, str: 8, len: 260, price: 800 },
+  { id: 'golden', name: 'गोल्डन बरेली प्रो', col: '#e9c46a', sh: 9, str: 9, len: 270, price: 900 },
+  { id: 'chandi', name: 'चांदी तार', col: '#c0c0c0', sh: 9, str: 9, len: 280, price: 1000 },
+  { id: 'agni', name: 'अग्नि बाण', col: '#ff3c00', sh: 10, str: 8, len: 280, price: 1150 },
+  { id: 'baadshah', name: 'बादशाह काला हीरा', col: '#111a2e', sh: 10, str: 9, len: 290, price: 1300 },
+  { id: 'shahi', name: 'शाही राजा मांझा', col: '#b5179e', sh: 10, str: 10, len: 300, price: 1500 },
+  // चाइनीज़ (सिर्फ़ खेल में)
+  { id: 'mono', cn: 1, name: 'मोनो काइट फ़ाइटर', col: '#f2f2f2', sh: 9, str: 10, len: 320, price: 1200 },
+  { id: 'mono_gold', cn: 1, name: 'मोनो काइट फ़ाइटर गोल्ड', col: '#e9b20e', sh: 10, str: 10, len: 330, price: 1500 },
+  { id: 'mono_super', cn: 1, name: 'मोनो काइट सुपर फ़ाइटर', col: '#ff2e63', sh: 10, str: 10, len: 340, price: 1800 },
+  { id: 'mono_plus', cn: 1, name: 'मोनो काइट प्लस', col: '#08d9d6', sh: 10, str: 10, len: 350, price: 2000 },
+  { id: 'mono_red', cn: 1, name: 'मोनो काइट रेड', col: '#e01e37', sh: 10, str: 10, len: 350, price: 2200 },
+  { id: 'mono_black', cn: 1, name: 'मोनो काइट ब्लैक', col: '#101010', sh: 10, str: 10, len: 360, price: 2400 },
+  { id: 'cobra', cn: 1, name: 'ब्लैक कोबरा', col: '#0b0b0b', sh: 10, str: 10, len: 360, price: 2000 },
+  { id: 'cobra_plus', cn: 1, name: 'ब्लैक कोबरा प्लस', col: '#1c1c1c', sh: 10, str: 10, len: 370, price: 2300 },
+  { id: 'cobra_red', cn: 1, name: 'रेड कोबरा', col: '#c1121f', sh: 10, str: 10, len: 370, price: 2400 },
+  { id: 'cobra_green', cn: 1, name: 'ग्रीन कोबरा', col: '#2b9348', sh: 10, str: 10, len: 370, price: 2500 },
+  { id: 'cobra_blue', cn: 1, name: 'ब्लू कोबरा', col: '#1d4ed8', sh: 10, str: 10, len: 380, price: 2600 },
+  { id: 'cobra_white', cn: 1, name: 'व्हाइट कोबरा', col: '#fafafa', sh: 10, str: 10, len: 380, price: 2700 },
+  { id: 'cobra_gold', cn: 1, name: 'गोल्डन कोबरा', col: '#d4af37', sh: 10, str: 10, len: 390, price: 2900 },
+  { id: 'cobra_pro', cn: 1, name: 'कोबरा प्रो', col: '#7b2cbf', sh: 10, str: 10, len: 400, price: 3200 },
+  { id: 'cobra_fighter', cn: 1, name: 'कोबरा सुपर फ़ाइटर', col: '#ff5400', sh: 10, str: 10, len: 400, price: 3500 },
+  { id: 'king_cobra', cn: 1, name: 'किंग कोबरा', col: '#3c096c', sh: 10, str: 10, len: 420, price: 4000 },
+];
+// Chinese manja: extra power inside the game
+MANJAS.forEach(m => { m.pw = m.cn ? 1.35 + (m.price - 1200) / 9000 : 1; });
+
+/* ================= CHARKHI / GIRRI ================= */
+const CHARKHIS = [
+  { id: 'saadi', name: 'सादी लकड़ी की चरखी', col: '#8b5a2b', give: 1, reel: 1, extra: 0, price: 0 },
+  { id: 'baans', name: 'बांस की चरखी', col: '#c9a227', give: 1.1, reel: 1.05, extra: 10, price: 0 },
+  { id: 'sheesham', name: 'शीशम की चरखी', col: '#5c3317', give: 1.2, reel: 1.15, extra: 20, price: 100 },
+  { id: 'chhoti', name: 'छोटी हल्की गिर्री', col: '#e76f51', give: 1.35, reel: 1.3, extra: 0, price: 160 },
+  { id: 'peetal', name: 'पीतल वाली चरखी', col: '#d4a017', give: 1.3, reel: 1.25, extra: 30, price: 220 },
+  { id: 'tez', name: 'तेज़ घूमने वाली गिर्री', col: '#e63946', give: 1.55, reel: 1.4, extra: 20, price: 320 },
+  { id: 'steel', name: 'स्टील की चरखी', col: '#adb5bd', give: 1.4, reel: 1.5, extra: 40, price: 450 },
+  { id: 'badi', name: 'बड़ी गिर्री', col: '#264653', give: 1.3, reel: 1.2, extra: 90, price: 600 },
+  { id: 'jaipuri', name: 'जयपुरी नक्काशी चरखी', col: '#9d0208', give: 1.5, reel: 1.5, extra: 60, price: 750 },
+  { id: 'bareilly', name: 'बरेली स्पेशल चरखी', col: '#3a0ca3', give: 1.65, reel: 1.6, extra: 70, price: 900 },
+  { id: 'toofani', name: 'तूफ़ानी गिर्री', col: '#0077b6', give: 1.9, reel: 1.8, extra: 80, price: 1100 },
+  { id: 'sunehri', name: 'सुनहरी चरखी', col: '#ffb703', give: 1.8, reel: 1.9, extra: 110, price: 1300 },
+  { id: 'raja', name: 'राजा चरखी', col: '#b5179e', give: 2.1, reel: 2.1, extra: 150, price: 1600 },
 ];
 
-const NAMES = ['Pappu', 'Golu', 'Raju Bhai', 'Chintu', 'Bablu', 'Monty', 'Sonu', 'Munna', 'Guddu', 'Bunty', 'Lalli', 'Tinku', 'Kallu Ustad', 'Pinky', 'Rinku'];
+const NAMES = ['पप्पू', 'गोलू', 'राजू भाई', 'चिंटू', 'बबलू', 'मोंटी', 'सोनू', 'मुन्ना', 'गुड्डू', 'बंटी', 'लल्ली', 'टिंकू', 'कल्लू उस्ताद', 'पिंकी', 'रिंकू'];
 
 /* ================= SAVE ================= */
 const SAVE_KEY = 'patang3d.v1';
-let save = { coins: 0, kites: ['chand', 'tiranga'], manjas: ['sooti', 'bareilly', 'lucknowi', 'kesari'], kite: 'chand', manja: 'bareilly', cuts: 0, loot: 0 };
+let save = { coins: 0, kites: ['chand', 'tiranga'], manjas: ['sooti', 'bareilly', 'lucknowi', 'kesari'], charkhis: ['saadi', 'baans'], kite: 'chand', manja: 'bareilly', charkhi: 'saadi', cuts: 0, loot: 0, land: false, lefty: false, muted: false };
 try { const s = JSON.parse(localStorage.getItem(SAVE_KEY)); if (s) save = Object.assign(save, s); } catch (e) { }
-if (!save.bonus2) { save.bonus2 = 1; save.coins += 500; ['sooti', 'bareilly', 'lucknowi', 'kesari'].forEach(id => save.manjas.includes(id) || save.manjas.push(id)); }
+if (!save.bonus2) { save.bonus2 = 1; save.coins += 500; }
+if (!save.bonus3) { save.bonus3 = 1; save.coins += 500; }
+['sooti', 'bareilly', 'lucknowi', 'kesari'].forEach(id => save.manjas.includes(id) || save.manjas.push(id));
+if (!save.charkhis) save.charkhis = ['saadi', 'baans'];
+KITES.forEach(k => { if (k.price === 0 && !save.kites.includes(k.id)) save.kites.push(k.id); });
 const persist = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) { } };
+persist();
 const kiteDef = id => KITES.find(k => k.id === id) || KITES[0];
 const manjaDef = id => MANJAS.find(m => m.id === id) || MANJAS[0];
+const charkhiDef = id => CHARKHIS.find(m => m.id === id) || CHARKHIS[0];
+let muted = !!save.muted;
 
 /* ================= MENU ================= */
 const $ = id => document.getElementById(id);
-let tab = 'kites', started = false, paused = true;
+let tab = 'kites', started = false, paused = true, kPage = 0, kFilter = 'all', kPat = -1;
+const PER = 24;
+const TABS = [['kites', `पतंगें (${KITES.length})`], ['desi', `देसी मांझा (${MANJAS.filter(m => !m.cn).length})`], ['cn', `चाइनीज़ मांझा (${MANJAS.filter(m => m.cn).length})`], ['charkhi', `चरखी / गिर्री (${CHARKHIS.length})`], ['set', 'सेटिंग'], ['how', 'कैसे खेलें']];
+$('tabs').innerHTML = TABS.map(([k, n]) => `<button data-tab="${k}">${n}</button>`).join('');
+$('tabs').querySelectorAll('button').forEach(b => b.onclick = () => { tab = b.dataset.tab; renderMenu(); });
+
 function kitePreview(def, size = 150) {
   const cv = document.createElement('canvas'); cv.width = cv.height = size; const c = cv.getContext('2d');
-  const tex = kiteTexCanvas(def); const q = (x, y) => [(x + 1) / 2 * size, (1 - y) / 2 * size * .95 + size * .02];
-  c.save(); c.beginPath(); [[0, 1.05], [.86, .2], [0, -.92], [-.86, .2]].forEach(([x, y], i) => { const [a, b] = q(x, y); i ? c.lineTo(a, b) : c.moveTo(a, b); }); c.closePath(); c.clip(); c.drawImage(tex, 0, 0, size, size); c.restore(); c.strokeStyle = 'rgba(0,0,0,.25)'; c.lineWidth = 1.5; c.beginPath(); [[0, 1.05], [.86, .2], [0, -.92], [-.86, .2]].forEach(([x, y], i) => { const [a, b] = q(x, y); i ? c.lineTo(a, b) : c.moveTo(a, b); }); c.closePath(); c.stroke();
+  const tex = kiteTexCanvas(def, false), w = def.w || .86;
+  const q = (x, y) => [(x + 1) / 2 * size, (1 - y) / 2 * size * .86 + size * .02];
+  const outline = () => { c.beginPath(); [[0, 1.05], [w, .2], [0, -.92], [-w, .2]].forEach(([x, y], i) => { const [a, b] = q(x, y); i ? c.lineTo(a, b) : c.moveTo(a, b); }); c.closePath(); };
+  c.save(); outline(); c.clip(); c.drawImage(tex, 0, 0, size, size * .86 + size * .02); c.restore();
+  c.strokeStyle = 'rgba(0,0,0,.25)'; c.lineWidth = 1.5; outline(); c.stroke();
   c.strokeStyle = '#5a3a1a'; c.lineWidth = 2; c.beginPath(); let [a, b] = q(0, 1.05); c.moveTo(a, b); [a, b] = q(0, -.92); c.lineTo(a, b); c.stroke();
-  c.beginPath(); [a, b] = q(-.86, .2); c.moveTo(a, b); const [m1, m2] = q(0, 1.0); const [e1, e2] = q(.86, .2); c.quadraticCurveTo(m1, m2 - size * .12, e1, e2); c.stroke();
-  c.fillStyle = def.tail; c.beginPath(); [a, b] = q(0, -.88); c.moveTo(a, b); [a, b] = q(-.2, -1.05); c.lineTo(a, b); [a, b] = q(.2, -1.05); c.lineTo(a, b); c.fill();
+  c.beginPath(); [a, b] = q(-w, .2); c.moveTo(a, b); const [m1, m2] = q(0, 1.0); const [e1, e2] = q(w, .2); c.quadraticCurveTo(m1, m2 - size * .12, e1, e2); c.stroke();
+  const tt = def.tailType ?? 1; c.fillStyle = def.tail;
+  if (tt === 1) { c.beginPath(); [a, b] = q(0, -.88); c.moveTo(a, b); [a, b] = q(-.2, -1.05); c.lineTo(a, b); [a, b] = q(.2, -1.05); c.lineTo(a, b); c.fill(); }
+  if (tt === 2) { [a, b] = q(0, -.9); c.fillRect(a - 3, b, 6, size * .2); }
   return cv;
 }
-function statRow(label, v) { return `<div class="st">${label}<span><i style="width:${v * 10}%"></i></span></div>`; }
+function statRow(label, v) { return `<div class="st">${label}<span><i style="width:${Math.min(100, v * 10)}%"></i></span></div>`; }
+function priceLine(own, price, fem) { return `<div class="price">${own ? (fem ? 'आपकी है' : 'आपका है') : price + ' सिक्कों में लो'}</div>`; }
+function kiteList() {
+  return KITES.filter(k => (kFilter === 'all' || (kFilter === 'mine' && save.kites.includes(k.id)) || (kFilter === 'free' && k.price === 0) || (kFilter === 'buy' && !save.kites.includes(k.id) && k.price <= save.coins)) && (kPat < 0 || k.pt === kPat));
+}
 function renderMenu() {
   $('mCoins').textContent = save.coins;
   const body = $('tabBody');
-  document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
+  $('tabs').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
   if (tab === 'kites') {
-    body.innerHTML = `<div class="grid">${KITES.map(k => {
-      const own = save.kites.includes(k.id);
-      return `<button class="card ${save.kite === k.id ? 'sel' : ''} ${own ? '' : 'lock'}" data-k="${k.id}">${save.kite === k.id ? '<span class="tag">Chuni hui</span>' : ''}<div class="pv"></div><h3>${k.name}</h3>${statRow('Raftaar', k.sp)}${statRow('Ghumaav', k.ag)}${statRow('Santulan', k.st)}<div class="price">${own ? 'Aapki hai' : k.price + ' sikke me lo'}</div></button>`;
-    }).join('')}</div>`;
+    const list = kiteList(), pages = Math.max(1, Math.ceil(list.length / PER)); kPage = Math.min(kPage, pages - 1);
+    const items = list.slice(kPage * PER, kPage * PER + PER);
+    body.innerHTML = `<div class="filters">
+      ${[['all', 'सभी'], ['mine', 'मेरी पतंगें'], ['free', 'मुफ़्त'], ['buy', 'जो ख़रीद सकते हो']].map(([k, n]) => `<button data-f="${k}" class="${kFilter === k ? 'on' : ''}">${n}</button>`).join('')}
+      <select id="patSel" aria-label="डिज़ाइन"><option value="-1">सारे डिज़ाइन</option>${PATTERNS.map(([n], i) => `<option value="${i}" ${kPat === i ? 'selected' : ''}>${n}</option>`).join('')}</select>
+      <span>${list.length} पतंगें</span></div>
+      <div class="grid">${items.map(k => {
+        const own = save.kites.includes(k.id);
+        return `<button class="card ${save.kite === k.id ? 'sel' : ''}" data-k="${k.id}">${save.kite === k.id ? '<span class="tag">चुनी हुई</span>' : ''}<div class="pv"></div><h3>${k.name}</h3>${k.sizeName ? `<div style="font-size:13px">${k.sizeName}</div>` : ''}${statRow('रफ़्तार', k.sp)}${statRow('घुमाव', k.ag)}${statRow('संतुलन', k.st)}${priceLine(own, k.price, true)}</button>`;
+      }).join('') || '<p>कोई पतंग नहीं मिली।</p>'}</div>
+      <div class="pager"><button id="pgPrev" ${kPage ? '' : 'disabled'}>पिछला</button><span>पेज ${kPage + 1} / ${pages}</span><button id="pgNext" ${kPage < pages - 1 ? '' : 'disabled'}>अगला</button></div>`;
     body.querySelectorAll('.card').forEach(el => { el.querySelector('.pv').appendChild(kitePreview(kiteDef(el.dataset.k))); el.onclick = () => pick('kite', el.dataset.k); });
-  } else if (tab === 'manja') {
-    body.innerHTML = `<div class="grid">${MANJAS.map(m => {
-      const own = save.manjas.includes(m.id);
-      return `<button class="card ${save.manja === m.id ? 'sel' : ''}" data-m="${m.id}">${save.manja === m.id ? '<span class="tag">Chuna hua</span>' : ''}<div class="sw"><i style="background:${m.col};box-shadow:0 0 0 1px rgba(0,0,0,.15)"></i></div><h3>${m.name}</h3>${statRow('Dhaar', m.sh)}${statRow('Majbooti', m.str)}<div class="st">Lambai<b>${m.len} m</b></div><div class="price">${own ? 'Aapka hai' : m.price + ' sikke me lo'}</div></button>`;
-    }).join('')}</div>`;
+    body.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { kFilter = b.dataset.f; kPage = 0; renderMenu(); });
+    $('patSel').onchange = e => { kPat = +e.target.value; kPage = 0; renderMenu(); };
+    $('pgPrev').onclick = () => { kPage--; renderMenu(); $('menu').scrollTop = 0; };
+    $('pgNext').onclick = () => { kPage++; renderMenu(); $('menu').scrollTop = 0; };
+  } else if (tab === 'desi' || tab === 'cn') {
+    const list = MANJAS.filter(m => tab === 'cn' ? m.cn : !m.cn);
+    body.innerHTML = (tab === 'cn' ? '<p style="margin:0 0 12px">मोनो काइट फ़ाइटर और कोबरा सीरीज़। खेल में ये सबसे ताक़तवर हैं, पर असली ज़िंदगी में ये प्रतिबंधित और ख़तरनाक हैं।</p>' : '') +
+      `<div class="grid">${list.map(m => {
+        const own = save.manjas.includes(m.id);
+        return `<button class="card ${save.manja === m.id ? 'sel' : ''}" data-m="${m.id}">${save.manja === m.id ? '<span class="tag">चुना हुआ</span>' : ''}${m.cn ? '<span class="tag cn">चाइनीज़</span>' : ''}<div class="sw"><i style="background:${m.col};box-shadow:0 0 0 1px rgba(0,0,0,.15)"></i></div><h3>${m.name}</h3>${statRow('धार', m.sh * m.pw)}${statRow('मज़बूती', m.str * m.pw)}<div class="st">लंबाई<b>${m.len} मीटर</b></div>${priceLine(own, m.price)}</button>`;
+      }).join('')}</div>`;
     body.querySelectorAll('.card').forEach(el => el.onclick = () => pick('manja', el.dataset.m));
+  } else if (tab === 'charkhi') {
+    body.innerHTML = `<p style="margin:0 0 12px">चरखी (गिर्री) से तय होता है कि ढील कितनी तेज़ जाएगी, डोर कितनी जल्दी लिपटेगी और कितनी ज़्यादा डोर आएगी।</p><div class="grid">${CHARKHIS.map(m => {
+      const own = save.charkhis.includes(m.id);
+      return `<button class="card ${save.charkhi === m.id ? 'sel' : ''}" data-c="${m.id}">${save.charkhi === m.id ? '<span class="tag">चुनी हुई</span>' : ''}<div class="pv"></div><h3>${m.name}</h3>${statRow('ढील रफ़्तार', m.give * 4.5)}${statRow('लपेट रफ़्तार', m.reel * 4.5)}<div class="st">ज़्यादा डोर<b>+${m.extra} मीटर</b></div>${priceLine(own, m.price, true)}</button>`;
+    }).join('')}</div>`;
+    body.querySelectorAll('.card').forEach(el => { el.querySelector('.pv').appendChild(charkhiPreview(charkhiDef(el.dataset.c))); el.onclick = () => pick('charkhi', el.dataset.c); });
+  } else if (tab === 'set') {
+    body.innerHTML = `<div class="sets">
+      <button id="sLand">फ़ोन आड़ा करके खेलें (लैंडस्केप) <b class="${save.land ? 'on' : ''}">${save.land ? 'चालू' : 'बंद'}</b></button>
+      <p>चालू करने पर खेल फ़ोन के एक तरफ़ से, आड़े में दिखेगा। फ़ोन को घुमा कर पकड़ें।</p>
+      <button id="sLefty">बटन किस तरफ़ <b>${save.lefty ? 'खींचो बाईं तरफ़' : 'खींचो दाईं तरफ़'}</b></button>
+      <button id="sSnd">आवाज़ <b class="${muted ? '' : 'on'}">${muted ? 'बंद' : 'चालू'}</b></button>
+    </div>`;
+    $('sLand').onclick = () => { toggleLand(); renderMenu(); };
+    $('sLefty').onclick = () => { save.lefty = !save.lefty; persist(); applyPrefs(); renderMenu(); };
+    $('sSnd').onclick = () => { toggleSound(); renderMenu(); };
   } else {
     body.innerHTML = `<div class="howto">
-      <div><b>Khinch</b> (Space / Left click / Khinch button): patang jis taraf naak kare, us taraf tez bhaagti hai. Dor thodi andar aati hai.</div>
-      <div><b>Dheel</b> (S / Right click): dor chhodo, patang door aur upar jaati hai. Dheel mein patang ghoomti rehti hai.</div>
-      <div><b>Ghumao</b> (A / D): patang ki naak modo. Sahi disha aaye tab Khincho, bilkul asli patang ki tarah.</div>
-      <div><b>Pench</b>: apni dor kisi ki dor se ladao. Khinch ya Dheel karte raho, jiska manja tez, wo jeetega. <b>Bo Kaata!</b></div>
-      <div><b>Loot</b>: kati hui girti patang ko apni dor se chhoo lo, sikke milenge.</div>
-      <div><b>Sikke</b> se nayi patange aur tez manja kharido. <kbd>R</kbd> se dor lapeto, <kbd>C</kbd> se camera badlo.</div>
+      <div><b>खींचो</b> (Space / बायां क्लिक / खींचो बटन): पतंग जिस तरफ़ नाक करे, उस तरफ़ तेज़ भागती है।</div>
+      <div><b>ढील</b> (S / दायां क्लिक): डोर छोड़ो, पतंग दूर और ऊपर जाती है। ढील में पतंग घूमती रहती है।</div>
+      <div><b>घुमाओ</b> (A / D या बाएं-दाएं बटन): पतंग की नाक मोड़ो। सही दिशा आए तब खींचो।</div>
+      <div><b>पेंच</b>: अपनी डोर किसी की डोर से लड़ाओ और खींचते या ढील देते रहो। जिसका मांझा तेज़, वो जीतेगा। <b>बो काटा!</b></div>
+      <div><b>लूट</b>: कटी हुई गिरती पतंग को अपनी डोर से छू लो, सिक्के मिलेंगे।</div>
+      <div><b>सिक्कों</b> से नई पतंगें, मांझा और चरखी ख़रीदो। <kbd>R</kbd> से डोर लपेटो, <kbd>C</kbd> से कैमरा बदलो।</div>
+      <div><b>मोबाइल</b>: सेटिंग में "फ़ोन आड़ा करके खेलें" चालू करो, फिर फ़ोन घुमा कर दोनों हाथों से खेलो।</div>
     </div>`;
   }
-  const k = kiteDef(save.kite), m = manjaDef(save.manja);
-  $('selInfo').innerHTML = `Patang: <b>${k.name}</b> &nbsp;·&nbsp; Manja: <b>${m.name}</b>`;
-  $('bGo').textContent = started ? 'Wapas khelo' : 'Udao!';
+  const k = kiteDef(save.kite), m = manjaDef(save.manja), ch = charkhiDef(save.charkhi);
+  $('selInfo').innerHTML = `पतंग: <b>${k.name}</b> &nbsp;·&nbsp; मांझा: <b>${m.name}</b> &nbsp;·&nbsp; चरखी: <b>${ch.name}</b>`;
+  $('bGo').textContent = started ? 'वापस खेलो' : 'उड़ाओ!';
+}
+function charkhiPreview(d) {
+  const cv = document.createElement('canvas'); cv.width = cv.height = 150; const c = cv.getContext('2d');
+  c.fillStyle = d.col; c.beginPath(); for (let i = 0; i < 6; i++) c.lineTo(75 + Math.cos(i * 1.047) * 58, 75 + Math.sin(i * 1.047) * 58); c.fill();
+  c.fillStyle = manjaDef(save.manja).col; c.beginPath(); c.arc(75, 75, 36, 0, 7); c.fill(); c.strokeStyle = 'rgba(0,0,0,.2)'; c.lineWidth = 1; for (let r = 14; r < 36; r += 4) { c.beginPath(); c.arc(75, 75, r, 0, 7); c.stroke(); }
+  c.fillStyle = d.col; c.beginPath(); c.arc(75, 75, 10, 0, 7); c.fill(); c.fillRect(70, 75, 10, 72);
+  return cv;
 }
 function pick(kind, id) {
-  const list = kind === 'kite' ? KITES : MANJAS, def = list.find(x => x.id === id), owned = kind === 'kite' ? save.kites : save.manjas;
+  const map = { kite: [KITES, 'kites'], manja: [MANJAS, 'manjas'], charkhi: [CHARKHIS, 'charkhis'] }[kind];
+  const def = map[0].find(x => x.id === id), owned = save[map[1]];
   if (!owned.includes(id)) {
     if (save.coins < def.price) { flashCoins(); return; }
     save.coins -= def.price; owned.push(id); sfx('coin');
@@ -267,21 +416,37 @@ function pick(kind, id) {
   if (started) applyLoadout();
 }
 function flashCoins() { const e = document.querySelector('.coins'); e.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.15)', background: '#ffd0d0' }, { transform: 'scale(1)' }], { duration: 400 }); }
-document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { tab = b.dataset.tab; renderMenu(); });
 $('bGo').onclick = () => { initAudio(); $('menu').style.display = 'none'; $('hud').style.display = 'block'; if (!started) { started = true; applyLoadout(); } paused = false; clock.getDelta(); };
 function openMenu() { paused = true; renderMenu(); $('menu').style.display = 'flex'; }
 $('bMenu').onclick = openMenu;
 
+/* ================= LAYOUT / LANDSCAPE ================= */
+const stage = $('stage'); let W = innerWidth, H = innerHeight;
+function layout() {
+  const rot = save.land && innerHeight > innerWidth;
+  W = rot ? innerHeight : innerWidth; H = rot ? innerWidth : innerHeight;
+  stage.style.cssText = rot ? `position:fixed;inset:auto;top:0;left:${innerWidth}px;width:${W}px;height:${H}px;transform:rotate(90deg);transform-origin:0 0` : '';
+  if (window.renderer) { renderer.setSize(W, H, false); camera.aspect = W / H; camera.updateProjectionMatrix(); }
+}
+async function toggleLand() {
+  save.land = !save.land; persist();
+  if (save.land) { try { if (!document.fullscreenElement) await document.documentElement.requestFullscreen(); await screen.orientation.lock('landscape'); } catch (e) { } }
+  else { try { screen.orientation.unlock(); } catch (e) { } }
+  layout(); applyPrefs();
+}
+function applyPrefs() { document.body.classList.toggle('lefty', !!save.lefty); $('bLand').textContent = save.land ? 'सीधा' : 'आड़ा'; $('bSnd').textContent = muted ? 'आवाज़ बंद' : 'आवाज़'; }
+$('bLand').onclick = () => toggleLand();
+addEventListener('resize', layout); addEventListener('orientationchange', () => setTimeout(layout, 200));
+
 /* ================= THREE SETUP ================= */
-const renderer = new THREE.WebGLRenderer({ canvas: $('c'), antialias: true });
+const renderer = window.renderer = new THREE.WebGLRenderer({ canvas: $('c'), antialias: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.outputEncoding = THREE.sRGBEncoding;
 const scene = new THREE.Scene();
 scene.fog = new THREE.Fog(0xf6dcc0, 180, 760);
 const camera = new THREE.PerspectiveCamera(58, 1, 0.3, 2000);
-function resize() { renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
-addEventListener('resize', resize); resize();
+layout();
 
 scene.add(new THREE.HemisphereLight(0xcfe8ff, 0xb08b5a, 0.75));
 const sun = new THREE.DirectionalLight(0xfff1d6, 1.0);
@@ -289,7 +454,6 @@ sun.position.set(-60, 120, 40); sun.castShadow = true;
 sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, { left: -50, right: 50, top: 50, bottom: -50, near: 10, far: 300 });
 scene.add(sun); scene.add(sun.target);
 
-// Sky dome
 const sky = new THREE.Mesh(new THREE.SphereGeometry(1200, 32, 16), new THREE.ShaderMaterial({
   side: THREE.BackSide, depthWrite: false, fog: false,
   vertexShader: 'varying vec3 vP;void main(){vP=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
@@ -300,11 +464,9 @@ function glowTex(inner, outer) { const cv = document.createElement('canvas'); cv
 const sunSpr = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex('rgba(255,250,220,1)', 'rgba(255,220,150,0)'), fog: false, depthWrite: false }));
 sunSpr.scale.set(260, 260, 1); sunSpr.position.set(-500, 420, -700); scene.add(sunSpr);
 
-// Ground
 const ground = new THREE.Mesh(new THREE.PlaneGeometry(3000, 3000), new THREE.MeshLambertMaterial({ color: 0xc9b38a }));
 ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
 
-// Window texture
 function wallTex() {
   const cv = document.createElement('canvas'); cv.width = cv.height = 128; const c = cv.getContext('2d');
   c.fillStyle = '#fff'; c.fillRect(0, 0, 128, 128);
@@ -314,32 +476,27 @@ function wallTex() {
 }
 const wallT = wallTex();
 const HOUSE_COLS = [0xf4a6a6, 0xffd6a5, 0xfdffb6, 0xcaffbf, 0x9bf6ff, 0xa0c4ff, 0xffc6ff, 0xf1e3c8, 0xe9c46a, 0xf4a261, 0xe5989b, 0xd8e2dc, 0xffffff, 0xb5e48c];
-const ROOF_SPOTS = []; // [x,z,h,player?]
-ROOF_SPOTS.push([0, 0, 9, true]);
+const ROOF_SPOTS = [[0, 0, 9, true]];
 [[-42, -22], [46, -36], [-78, -80], [82, -96], [-18, -118], [26, 40], [-60, 34], [110, -20]].forEach(([x, z]) => ROOF_SPOTS.push([x, z, 7 + Math.random() * 7, false]));
 
-function makeHouse(x, z, w, d, h, col, parapet) {
+function makeHouse(x, z, w, d, h, col) {
   const g = new THREE.Group();
-  const mat = new THREE.MeshLambertMaterial({ color: col, map: wallT });
+  const mat = new THREE.MeshLambertMaterial({ color: col, map: wallT.clone() });
+  mat.map.needsUpdate = true; mat.map.repeat.set(w / 7, h / 4.5);
   const box = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
-  box.material.map = wallT.clone(); box.material.map.needsUpdate = true; box.material.map.repeat.set(w / 7, h / 4.5);
   box.position.y = h / 2; box.castShadow = box.receiveShadow = true; g.add(box);
   const roof = new THREE.Mesh(new THREE.BoxGeometry(w, .2, d), new THREE.MeshLambertMaterial({ color: 0xd9cbb3 }));
   roof.position.y = h + .1; roof.receiveShadow = true; g.add(roof);
-  if (parapet) {
-    const pm = new THREE.MeshLambertMaterial({ color: col });
-    [[0, d / 2, w, .3], [0, -d / 2, w, .3], [w / 2, 0, .3, d], [-w / 2, 0, .3, d]].forEach(([px, pz, pw, pd]) => {
-      const m = new THREE.Mesh(new THREE.BoxGeometry(pw, 1, pd), pm); m.position.set(px, h + .6, pz); m.castShadow = m.receiveShadow = true; g.add(m);
-    });
-  }
+  const pm = new THREE.MeshLambertMaterial({ color: col });
+  [[0, d / 2, w, .3], [0, -d / 2, w, .3], [w / 2, 0, .3, d], [-w / 2, 0, .3, d]].forEach(([px, pz, pw, pd]) => {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(pw, 1, pd), pm); m.position.set(px, h + .6, pz); m.castShadow = m.receiveShadow = true; g.add(m);
+  });
   g.position.set(x, 0, z); scene.add(g); return g;
 }
-// special roofs
 ROOF_SPOTS.forEach(([x, z, h, pl], i) => {
-  makeHouse(x, z, pl ? 16 : 12, pl ? 16 : 12, h, pl ? 0xf7b267 : HOUSE_COLS[i % HOUSE_COLS.length], true);
-  if (!pl || true) { const tank = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.1, 1.8, 12), new THREE.MeshLambertMaterial({ color: 0x222222 })); tank.position.set(x + (pl ? 6 : 3.5), h + 1.1, z + (pl ? -6 : 3.5)); tank.castShadow = true; scene.add(tank); }
+  makeHouse(x, z, pl ? 16 : 12, pl ? 16 : 12, h, pl ? 0xf7b267 : HOUSE_COLS[i % HOUSE_COLS.length]);
+  const tank = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.1, 1.8, 12), new THREE.MeshLambertMaterial({ color: 0x222222 })); tank.position.set(x + (pl ? 6 : 3.5), h + 1.1, z + (pl ? -6 : 3.5)); tank.castShadow = true; scene.add(tank);
 });
-// city filler (instanced)
 {
   const spots = [];
   for (let x = -260; x <= 260; x += 21) for (let z = -330; z <= 160; z += 21) {
@@ -349,35 +506,27 @@ ROOF_SPOTS.forEach(([x, z, h, pl], i) => {
     spots.push([jx, jz, 10 + Math.random() * 8, 10 + Math.random() * 8, 5 + Math.random() * 13 + (Math.hypot(jx, jz) > 200 ? Math.random() * 10 : 0)]);
   }
   const geo = new THREE.BoxGeometry(1, 1, 1); geo.translate(0, .5, 0);
-  const mat = new THREE.MeshLambertMaterial({ map: wallT });
-  const im = new THREE.InstancedMesh(geo, mat, spots.length);
+  const im = new THREE.InstancedMesh(geo, new THREE.MeshLambertMaterial({ map: wallT }), spots.length);
   const m4 = new THREE.Matrix4(), col = new THREE.Color();
   spots.forEach(([x, z, w, d, h], i) => { m4.makeScale(w, h, d); m4.setPosition(x, 0, z); im.setMatrixAt(i, m4); im.setColorAt(i, col.setHex(HOUSE_COLS[i % HOUSE_COLS.length])); });
   im.receiveShadow = true; scene.add(im);
-  // tanks + trees
-  const tg = new THREE.CylinderGeometry(1, 1, 1.6, 10), tm = new THREE.MeshLambertMaterial({ color: 0x2b2b2b });
   const tanks = spots.filter((_, i) => i % 3 === 0);
-  const ti = new THREE.InstancedMesh(tg, tm, tanks.length);
+  const ti = new THREE.InstancedMesh(new THREE.CylinderGeometry(1, 1, 1.6, 10), new THREE.MeshLambertMaterial({ color: 0x2b2b2b }), tanks.length);
   tanks.forEach(([x, z, w, d, h], i) => { m4.makeTranslation(x + w * .25, h + .8, z + d * .25); ti.setMatrixAt(i, m4); });
   scene.add(ti);
-  const trunkG = new THREE.CylinderGeometry(.4, .5, 5, 6), leafG = new THREE.IcosahedronGeometry(3.6, 0);
-  const trunkM = new THREE.MeshLambertMaterial({ color: 0x6b4423 }), leafM = new THREE.MeshLambertMaterial({ color: 0x4f9d3a, flatShading: true });
-  const N = 70, tr = new THREE.InstancedMesh(trunkG, trunkM, N), lf = new THREE.InstancedMesh(leafG, leafM, N);
+  const N = 70, tr = new THREE.InstancedMesh(new THREE.CylinderGeometry(.4, .5, 5, 6), new THREE.MeshLambertMaterial({ color: 0x6b4423 }), N), lf = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(3.6, 0), new THREE.MeshLambertMaterial({ color: 0x4f9d3a, flatShading: true }), N);
   for (let i = 0; i < N; i++) { const x = (Math.random() - .5) * 500, z = -320 + Math.random() * 470; m4.makeTranslation(x, 2.5, z); tr.setMatrixAt(i, m4); const s = .8 + Math.random() * .7; m4.makeScale(s, s, s); m4.setPosition(x, 6.5, z); lf.setMatrixAt(i, m4); }
   scene.add(tr, lf);
 }
-// clouds
 const clouds = [];
 {
   const cg = new THREE.IcosahedronGeometry(1, 1), cm = new THREE.MeshLambertMaterial({ color: 0xffffff, flatShading: true, emissive: 0x777777, fog: false });
   for (let i = 0; i < 18; i++) {
-    const g = new THREE.Group();
-    const n = 4 + Math.floor(Math.random() * 4);
+    const g = new THREE.Group(); const n = 4 + Math.floor(Math.random() * 4);
     for (let j = 0; j < n; j++) { const m = new THREE.Mesh(cg, cm); m.position.set(j * 9 - n * 4.5 + Math.random() * 4, Math.random() * 5, Math.random() * 8); const s = 7 + Math.random() * 7; m.scale.set(s * 1.3, s * .8, s); g.add(m); }
     g.position.set((Math.random() - .5) * 1100, 160 + Math.random() * 140, -650 + Math.random() * 900); scene.add(g); clouds.push(g);
   }
 }
-// birds
 const birds = [];
 {
   const wg = new THREE.BufferGeometry(); wg.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 1.6, 0, -.3, 0, 0, -.8], 3));
@@ -391,10 +540,15 @@ const birds = [];
 
 /* ================= KITE MESH ================= */
 const texCache = {};
-function kiteTexCanvas(def) { if (texCache[def.id]) return texCache[def.id]; const cv = document.createElement('canvas'); cv.width = cv.height = S; def.draw(cv.getContext('2d')); return texCache[def.id] = cv; }
-const KV = [[0, 1.05, 0], [.86, .2, 0], [0, -.92, 0], [-.86, .2, 0], [0, .15, -.14]];
+function kiteTexCanvas(def, cache = true) {
+  if (texCache[def.id]) return texCache[def.id];
+  const cv = document.createElement('canvas'); cv.width = cv.height = S; const c = cv.getContext('2d');
+  if (def.gen) PATTERNS[def.pt][1](c, COLORS[def.a][1], COLORS[def.b][1]); else def.draw(c);
+  if (cache) texCache[def.id] = cv; return cv;
+}
 function makeKite(def) {
-  const g = new THREE.Group();
+  const g = new THREE.Group(), w = def.w || .86;
+  const KV = [[0, 1.05, 0], [w, .2, 0], [0, -.92, 0], [-w, .2, 0], [0, .15, -.14]];
   const pos = [], uv = [];
   [[4, 0, 3], [4, 3, 2], [4, 2, 1], [4, 1, 0]].forEach(tri => tri.forEach(i => { const v = KV[i]; pos.push(...v); uv.push((v[0] + 1) / 2, (v[1] + 1) / 2); }));
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.computeVertexNormals();
@@ -402,18 +556,18 @@ function makeKite(def) {
   const sail = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: tex, side: THREE.DoubleSide })); sail.castShadow = true; g.add(sail);
   const stick = new THREE.MeshLambertMaterial({ color: 0x6b4a2b });
   const spine = new THREE.Mesh(new THREE.CylinderGeometry(.018, .018, 1.97, 4), stick); spine.position.set(0, .065, .01); g.add(spine);
-  const bow = new THREE.Mesh(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(new THREE.Vector3(-.86, .2, .01), new THREE.Vector3(0, 1.35, .01), new THREE.Vector3(.86, .2, .01)), 12, .016, 4), stick); g.add(bow);
-  const tg = new THREE.BufferGeometry(); tg.setAttribute('position', new THREE.Float32BufferAttribute([0, -.85, 0, -.22, -1.08, 0, .22, -1.08, 0], 3)); tg.computeVertexNormals();
-  g.add(new THREE.Mesh(tg, new THREE.MeshLambertMaterial({ color: def.tail, side: THREE.DoubleSide })));
-  // nose arrow (direction helper)
+  g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(new THREE.Vector3(-w, .2, .01), new THREE.Vector3(0, 1.35, .01), new THREE.Vector3(w, .2, .01)), 12, .016, 4), stick));
+  const tt = def.tailType ?? 1, tm = new THREE.MeshLambertMaterial({ color: def.tail, side: THREE.DoubleSide });
+  if (tt === 1) { const tg = new THREE.BufferGeometry(); tg.setAttribute('position', new THREE.Float32BufferAttribute([0, -.85, 0, -.22, -1.08, 0, .22, -1.08, 0], 3)); tg.computeVertexNormals(); g.add(new THREE.Mesh(tg, tm)); }
+  if (tt === 2) { const tl = new THREE.Mesh(new THREE.PlaneGeometry(.08, 1.4), tm); tl.position.y = -1.6; g.add(tl); g.userData.tail = tl; }
   const ag = new THREE.BufferGeometry(); ag.setAttribute('position', new THREE.Float32BufferAttribute([-.18, 1.35, .05, .18, 1.35, .05, 0, 1.7, .05], 3));
   const arrow = new THREE.Mesh(ag, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .75, side: THREE.DoubleSide, depthWrite: false }));
   arrow.visible = false; g.add(arrow); g.userData.arrow = arrow;
-  g.scale.setScalar(2.4);
+  g.scale.setScalar(2.4 * (def.size || 1));
   return g;
 }
 
-/* ================= LINE (ribbon) ================= */
+/* ================= LINE (thin ribbon) ================= */
 const NP = 18;
 function makeLine(color) {
   const geo = new THREE.BufferGeometry();
@@ -444,7 +598,6 @@ function drawLine(line) {
   }
   line.mesh.geometry.attributes.position.needsUpdate = true;
 }
-// segment-segment distance
 const _d1 = new THREE.Vector3(), _d2 = new THREE.Vector3(), _r = new THREE.Vector3(), _c1 = new THREE.Vector3(), _c2 = new THREE.Vector3();
 function segDist(p1, q1, p2, q2, out) {
   _d1.subVectors(q1, p1); _d2.subVectors(q2, p2); _r.subVectors(p1, p2);
@@ -468,7 +621,8 @@ function linesTouch(L1, L2, out) {
 }
 
 /* ================= PEOPLE ================= */
-function cylBetween(mesh, a, b) { _v1.subVectors(b, a); const l = _v1.length(); mesh.position.addVectors(a, b).multiplyScalar(.5); mesh.scale.set(1, l, 1); mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), _v1.normalize()); }
+const Y_UP = new THREE.Vector3(0, 1, 0);
+function cylBetween(mesh, a, b) { _v1.subVectors(b, a); const l = _v1.length(); mesh.position.addVectors(a, b).multiplyScalar(.5); mesh.scale.set(1, l, 1); mesh.quaternion.setFromUnitVectors(Y_UP, _v1.normalize()); }
 function makePerson(shirt, pants = 0x2f3e46, skin = 0xc68642) {
   const g = new THREE.Group();
   const sm = new THREE.MeshLambertMaterial({ color: skin }), shm = new THREE.MeshLambertMaterial({ color: shirt }), pm = new THREE.MeshLambertMaterial({ color: pants });
@@ -483,7 +637,7 @@ function makePerson(shirt, pants = 0x2f3e46, skin = 0xc68642) {
   scene.add(g);
   return { g, armR, armL, hand: new THREE.Vector3(), handL: new THREE.Vector3() };
 }
-const _sh = new THREE.Vector3(), _up = new THREE.Vector3(0, 1, 0);
+const _sh = new THREE.Vector3(), _shL = new THREE.Vector3(), _hc = new THREE.Vector3();
 function posePerson(P, base, K, pull) {
   P.g.position.copy(base);
   const yaw = Math.atan2(K.x - base.x, K.z - base.z); P.g.rotation.y = yaw;
@@ -491,13 +645,13 @@ function posePerson(P, base, K, pull) {
   _sh.copy(base).addScaledVector(right, -.3).y += 1.62;
   const dir = _v1.subVectors(K, _sh).normalize();
   P.hand.copy(_sh).addScaledVector(dir, .78 - pull * .35); P.hand.y -= pull * .15;
-  cylBetween(P.armR, _sh, P.hand.clone());
-  const shL = new THREE.Vector3().copy(base).addScaledVector(right, .3); shL.y += 1.62;
-  P.handL.copy(shL).addScaledVector(fwd, .45 + pull * .2).addScaledVector(right, -.15); P.handL.y -= .35 - pull * .3;
-  cylBetween(P.armL, shL, P.handL.clone());
+  cylBetween(P.armR, _sh, _hc.copy(P.hand));
+  _shL.copy(base).addScaledVector(right, .3); _shL.y += 1.62;
+  P.handL.copy(_shL).addScaledVector(fwd, .45 + pull * .2).addScaledVector(right, -.15); P.handL.y -= .35 - pull * .3;
+  cylBetween(P.armL, _shL, _hc.copy(P.handL));
 }
 
-/* ================= FLYER (player or AI) ================= */
+/* ================= FLYERS ================= */
 const flyers = [];
 function sphPos(out, A, L, az, el) { return out.set(A.x + L * Math.sin(az) * Math.cos(el), A.y + L * Math.sin(el), A.z - L * Math.cos(az) * Math.cos(el)); }
 const _ex = new THREE.Vector3(), _ey = new THREE.Vector3(), _ez = new THREE.Vector3(), _m = new THREE.Matrix4();
@@ -512,9 +666,10 @@ function orientKite(f, t) {
   const wob = (1.15 - f.kd.st * .08) * .18;
   f.kite.rotateY(Math.sin(t * 3.1 + f.seed) * wob); f.kite.rotateX(-.25 + Math.sin(t * 2.3 + f.seed) * wob * .6);
   f.kite.position.copy(f.K);
+  const tl = f.kite.userData.tail; if (tl) tl.rotation.y = Math.sin(t * 6 + f.seed) * .6;
 }
 function makeFlyer(opts) {
-  const f = Object.assign({ L: 30, az: 0, el: .6, th: Math.PI / 2, spinDir: 1, pull: 0, act: 0, health: 100, lastContact: 99, alive: true, respawn: 0, seed: Math.random() * 10, K: new THREE.Vector3(), hand: new THREE.Vector3(), motion: .25, sag: .05 }, opts);
+  const f = Object.assign({ L: 30, az: 0, el: .6, th: Math.PI / 2, spinDir: 1, pull: 0, health: 100, lastContact: 99, alive: true, respawn: 0, seed: Math.random() * 10, K: new THREE.Vector3(), hand: new THREE.Vector3(), motion: .6, sag: .05, ch: CHARKHIS[0] }, opts);
   f.person = makePerson(opts.shirt || 0xffffff);
   f.kite = makeKite(f.kd); scene.add(f.kite);
   f.line = makeLine(f.md.col);
@@ -522,28 +677,26 @@ function makeFlyer(opts) {
 }
 function setKite(f, kd) { scene.remove(f.kite); f.kd = kd; f.kite = makeKite(kd); scene.add(f.kite); }
 function setManja(f, md) { f.md = md; f.line.mesh.material.color.set(md.col); }
+const maxLen = f => f.md.len + (f.ch ? f.ch.extra : 0);
 
-/* player */
 const [px, pz, ph] = ROOF_SPOTS[0];
-const player = makeFlyer({ isPlayer: true, name: 'Aap', base: new THREE.Vector3(px + 1, ph + .2, pz + 3), kd: kiteDef(save.kite), md: manjaDef(save.manja), shirt: 0xff8a00, L: 28 });
-// helper with charkhi
+const player = makeFlyer({ isPlayer: true, name: 'आप', base: new THREE.Vector3(px + 1, ph + .2, pz + 3), kd: kiteDef(save.kite), md: manjaDef(save.manja), ch: charkhiDef(save.charkhi), shirt: 0xff8a00, L: 28 });
 const helper = makePerson(0x2a9d8f);
 const charkhi = new THREE.Group();
+const chWood = new THREE.MeshLambertMaterial({ color: 0x8b5a2b });
 {
-  const wood = new THREE.MeshLambertMaterial({ color: 0x8b5a2b });
   const hub = new THREE.Mesh(new THREE.CylinderGeometry(.16, .16, .32, 10), new THREE.MeshLambertMaterial({ color: manjaDef(save.manja).col })); hub.rotation.z = Math.PI / 2; charkhi.add(hub); charkhi.userData.hub = hub;
-  [-.17, .17].forEach(x => { const d = new THREE.Mesh(new THREE.CylinderGeometry(.26, .26, .03, 6), wood); d.rotation.z = Math.PI / 2; d.position.x = x; charkhi.add(d); });
-  const ax = new THREE.Mesh(new THREE.CylinderGeometry(.025, .025, .9, 6), wood); ax.rotation.z = Math.PI / 2; charkhi.add(ax);
+  [-.17, .17].forEach(x => { const d = new THREE.Mesh(new THREE.CylinderGeometry(.26, .26, .03, 6), chWood); d.rotation.z = Math.PI / 2; d.position.x = x; charkhi.add(d); });
+  const ax = new THREE.Mesh(new THREE.CylinderGeometry(.025, .025, .9, 6), chWood); ax.rotation.z = Math.PI / 2; charkhi.add(ax);
   scene.add(charkhi);
 }
 const helperBase = new THREE.Vector3(px - 1.6, ph + .2, pz + 4.4);
 function applyLoadout() {
-  setKite(player, kiteDef(save.kite)); setManja(player, manjaDef(save.manja));
-  charkhi.userData.hub.material.color.set(save.manja && manjaDef(save.manja).col);
-  player.L = Math.min(player.L, player.md.len);
+  setKite(player, kiteDef(save.kite)); setManja(player, manjaDef(save.manja)); player.ch = charkhiDef(save.charkhi);
+  charkhi.userData.hub.material.color.set(manjaDef(save.manja).col); chWood.color.set(player.ch.col);
+  player.L = Math.min(player.L, maxLen(player));
 }
 
-/* AI */
 const ai = [];
 function aiLevel() { return Math.min(MANJAS.length - 1, Math.floor(save.cuts / 2) + Math.floor(Math.random() * 6)); }
 function relaunchAI(f) {
@@ -554,16 +707,16 @@ function relaunchAI(f) {
   f.aggr = .4 + Math.min(.4, save.cuts * .03) + Math.random() * .2; f.skill = .6 + Math.random() * .4;
   f.tag.material.map = nameTex(f.name); f.tag.material.needsUpdate = true;
 }
-function nameTex(n) { const cv = document.createElement('canvas'); cv.width = 256; cv.height = 64; const c = cv.getContext('2d'); c.fillStyle = 'rgba(58,11,18,.75)'; c.beginPath(); c.roundRect ? c.roundRect(4, 8, 248, 48, 22) : c.rect(4, 8, 248, 48); c.fill(); c.fillStyle = '#fff'; c.font = '700 30px "Baloo 2",sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(n, 128, 34); const t = new THREE.CanvasTexture(cv); return t; }
+function nameTex(n) { const cv = document.createElement('canvas'); cv.width = 256; cv.height = 64; const c = cv.getContext('2d'); c.fillStyle = 'rgba(58,11,18,.75)'; c.beginPath(); c.roundRect ? c.roundRect(4, 8, 248, 48, 22) : c.rect(4, 8, 248, 48); c.fill(); c.fillStyle = '#fff'; c.font = '700 30px "Baloo 2","Noto Sans Devanagari",sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(n, 128, 36); return new THREE.CanvasTexture(cv); }
 const SHIRTS = [0xe63946, 0x3a86ff, 0x8338ec, 0x06d6a0, 0xffbe0b, 0xff006e, 0x264653, 0xf15bb5];
 ROOF_SPOTS.slice(1).forEach(([x, z, h], i) => {
-  const f = makeFlyer({ base: new THREE.Vector3(x, h + .2, z), kd: KITES[i % KITES.length], md: MANJAS[0], shirt: SHIRTS[i % SHIRTS.length] });
+  const f = makeFlyer({ base: new THREE.Vector3(x, h + .2, z), kd: KITES[i], md: MANJAS[0], shirt: SHIRTS[i % SHIRTS.length] });
   f.tag = new THREE.Sprite(new THREE.SpriteMaterial({ map: nameTex(''), depthWrite: false, transparent: true })); scene.add(f.tag);
   relaunchAI(f); f.L = 40 + Math.random() * 70; f.el = .6 + Math.random() * .4; f.az = (Math.random() - .5);
   ai.push(f);
 });
+document.fonts && document.fonts.ready.then(() => ai.forEach(f => { f.tag.material.map = nameTex(f.name); f.tag.material.needsUpdate = true; }));
 
-/* free falling kites */
 const falling = [];
 function dropKite(f) {
   const g = f.kite; f.kite = makeKite(f.kd); f.kite.visible = false; scene.add(f.kite);
@@ -583,7 +736,7 @@ addEventListener('blur', () => { for (const k in keys) keys[k] = false; mouseL =
 const touchState = {};
 [['tPull', 'pull'], ['tGive', 'give'], ['tReel', 'reel'], ['tL', 'left'], ['tR', 'right']].forEach(([id, k]) => {
   const el = $(id);
-  const on = e => { e.preventDefault(); touchState[k] = true; el.classList.add('on'); }, off = e => { touchState[k] = false; el.classList.remove('on'); };
+  const on = e => { e.preventDefault(); touchState[k] = true; el.classList.add('on'); }, off = () => { touchState[k] = false; el.classList.remove('on'); };
   el.addEventListener('pointerdown', on); el.addEventListener('pointerup', off); el.addEventListener('pointercancel', off); el.addEventListener('pointerleave', off);
   el.addEventListener('contextmenu', e => e.preventDefault());
 });
@@ -595,12 +748,12 @@ function readInput() {
   inp.reel = !inp.pull && !inp.give && (keys.KeyR || touchState.reel);
   inp.left = keys.KeyA || keys.ArrowLeft || touchState.left; inp.right = keys.KeyD || keys.ArrowRight || touchState.right;
 }
-let camMode = 0; const CAM_NAMES = ['Peeche se', 'Patang Cam', 'Door se'];
+let camMode = 0; const CAM_NAMES = ['पीछे से', 'पतंग कैमरा', 'दूर से'];
 function cycleCam() { camMode = (camMode + 1) % 3; $('bCam').textContent = CAM_NAMES[camMode]; }
 $('bCam').onclick = cycleCam; $('bCam').textContent = CAM_NAMES[0];
 
 /* ================= AUDIO ================= */
-let actx = null, muted = false, windGain, penchGain, noiseBuf;
+let actx = null, windGain, penchGain, noiseBuf;
 function initAudio() {
   if (actx) { actx.resume && actx.resume(); return; }
   try {
@@ -615,25 +768,26 @@ function sfx(kind) {
   const t = actx.currentTime, o = actx.createOscillator(), g = actx.createGain(); o.connect(g); g.connect(actx.destination);
   if (kind === 'coin') { o.type = 'triangle'; o.frequency.setValueAtTime(880, t); o.frequency.setValueAtTime(1320, t + .08); g.gain.setValueAtTime(.15, t); g.gain.exponentialRampToValueAtTime(.001, t + .3); o.start(t); o.stop(t + .3); }
   else if (kind === 'cut') { o.type = 'square'; o.frequency.setValueAtTime(660, t); o.frequency.exponentialRampToValueAtTime(220, t + .4); g.gain.setValueAtTime(.12, t); g.gain.exponentialRampToValueAtTime(.001, t + .45); o.start(t); o.stop(t + .45); }
-  else if (kind === 'lose') { o.type = 'sawtooth'; o.frequency.setValueAtTime(300, t); o.frequency.exponentialRampToValueAtTime(80, t + .7); g.gain.setValueAtTime(.1, t); g.gain.exponentialRampToValueAtTime(.001, t + .8); o.start(t); o.stop(t + .8); }
+  else { o.type = 'sawtooth'; o.frequency.setValueAtTime(300, t); o.frequency.exponentialRampToValueAtTime(80, t + .7); g.gain.setValueAtTime(.1, t); g.gain.exponentialRampToValueAtTime(.001, t + .8); o.start(t); o.stop(t + .8); }
 }
 function say(text) { if (muted) return; try { const u = new SpeechSynthesisUtterance(text); u.lang = 'hi-IN'; u.rate = 1.1; u.pitch = 1.2; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) { } }
-$('bSnd').onclick = () => { muted = !muted; $('bSnd').textContent = muted ? 'Awaaz band' : 'Awaaz'; initAudio(); };
+function toggleSound() { muted = !muted; save.muted = muted; persist(); initAudio(); applyPrefs(); }
+$('bSnd').onclick = toggleSound;
 
-/* ================= UI helpers ================= */
+/* ================= UI ================= */
 function showMsg(big, small = '') { const m = $('msg'); m.innerHTML = big + (small ? `<small>${small}</small>` : ''); m.classList.remove('show'); void m.offsetWidth; m.classList.add('show'); }
 function feed(t) { const d = document.createElement('div'); d.textContent = t; $('feed').prepend(d); setTimeout(() => d.remove(), 6000); while ($('feed').children.length > 4) $('feed').lastChild.remove(); }
 function updHud() { $('hCoins').textContent = save.coins; $('hCuts').textContent = save.cuts; $('hLoot').textContent = save.loot; }
 
 /* ================= SIMULATION ================= */
-let time = 0, wind = 1, windDir = 0;
+let time = 0, wind = 1;
 const spark = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex('rgba(255,255,220,1)', 'rgba(255,160,0,0)'), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
 spark.visible = false; scene.add(spark);
 const penchPts = [], _dead = new THREE.Vector3(), locks = {};
 
 function updatePlayer(dt) {
   const f = player, kd = f.kd;
-  if (!f.alive) { f.respawn -= dt; if (f.respawn <= 0) { f.alive = true; f.L = 25; f.az = 0; f.el = .55; f.th = Math.PI / 2; f.health = 100; f.line.mesh.visible = true; f.kite.visible = true; showMsg('Nayi patang!', 'Phir se udao'); } return; }
+  if (!f.alive) { f.respawn -= dt; if (f.respawn <= 0) { f.alive = true; f.L = 25; f.az = 0; f.el = .55; f.th = Math.PI / 2; f.health = 100; f.line.mesh.visible = true; f.kite.visible = true; showMsg('नई पतंग!', 'फिर से उड़ाओ'); } return; }
   const spd = (0.7 + kd.sp * .07), agil = (0.6 + kd.ag * .09), stab = kd.st;
   const steer = (inp.left ? 1 : 0) - (inp.right ? 1 : 0);
   const power = wind * Math.max(.25, Math.cos(f.az) * (1 - Math.max(0, f.el - 1.05) * 1.6));
@@ -650,34 +804,33 @@ function updatePlayer(dt) {
     if (Math.random() < dt * .25) f.spinDir *= -1;
     f.el -= (.05 + (10 - stab) * .006) * dt * (inp.give ? .5 : 1);
     f.az -= f.az * .12 * dt;
-    if (inp.give) { const old = f.L; f.L = Math.min(f.md.len, f.L + 14 * power * dt); f.el += .015 * dt * power; f.motion = f.L > old ? 1.25 : .3; }
-    else if (inp.reel) { f.L = Math.max(14, f.L - 16 * dt); f.motion = 1.1; f.el += .03 * dt; }
+    if (inp.give) { const old = f.L; f.L = Math.min(maxLen(f), f.L + 14 * power * f.ch.give * dt); f.el += .015 * dt * power; f.motion = f.L > old ? 1.25 : .6; }
+    else if (inp.reel) { f.L = Math.max(14, f.L - 16 * f.ch.reel * dt); f.motion = 1.1; f.el += .03 * dt; }
     else f.motion = .6;
   }
   f.az = THREE.MathUtils.clamp(f.az, -1.3, 1.3); f.el = THREE.MathUtils.clamp(f.el, .015, 1.38);
   f.pull = THREE.MathUtils.lerp(f.pull, inp.pull ? .5 + .5 * Math.sin(time * 14) : 0, 1 - Math.exp(-dt * 12));
   f.sag = inp.pull ? .025 : inp.give ? .09 : .05;
-  // crash
-  if (f.el < .03) { f.lowT = (f.lowT || 0) + dt; if (f.lowT > 1.2) { f.lowT = 0; f.alive = false; f.respawn = 2.5; f.kite.visible = false; f.line.mesh.visible = false; showMsg('Patang gir gayi!', 'Khinch karke upar rakho'); sfx('lose'); } } else f.lowT = 0;
+  if (f.el < .03) { f.lowT = (f.lowT || 0) + dt; if (f.lowT > 1.2) { f.lowT = 0; f.alive = false; f.respawn = 2.5; f.kite.visible = false; f.line.mesh.visible = false; showMsg('पतंग गिर गई!', 'खींच कर ऊपर रखो'); sfx('lose'); } } else f.lowT = 0;
 }
 
 function updateAI(f, dt) {
   if (!f.alive) { f.respawn -= dt; if (f.respawn <= 0) relaunchAI(f); return; }
   if (f.hunt && !started) f.hunt = false;
   f.timer -= dt;
-  if (f.timer <= 0) { f.timer = 3 + Math.random() * 5; f.hunt = player.alive && Math.random() < f.aggr; f.tAz = (Math.random() - .5) * 1.4; f.tEl = .35 + Math.random() * .75; f.tL = 50 + Math.random() * Math.min(160, f.md.len - 50); f.target = null;
-    if (!f.hunt && Math.random() < .35) { const o = ai[Math.floor(Math.random() * ai.length)]; if (o !== f && o.alive) f.target = o; } }
+  if (f.timer <= 0) {
+    f.timer = 3 + Math.random() * 5; f.hunt = started && player.alive && Math.random() < f.aggr; f.tAz = (Math.random() - .5) * 1.4; f.tEl = .35 + Math.random() * .75; f.tL = 50 + Math.random() * Math.min(160, f.md.len - 50); f.target = null;
+    if (!f.hunt && Math.random() < .35) { const o = ai[Math.floor(Math.random() * ai.length)]; if (o !== f && o.alive) f.target = o; }
+  }
   const tgt = f.hunt ? player : f.target;
   if (tgt && tgt.alive) {
-    // aim at a point on target's line (60-85% toward its kite)
     const P = tgt.line.pts[Math.floor(NP * .72)];
     _v1.subVectors(P, f.hand); const L = _v1.length();
     f.tAz = Math.atan2(_v1.x, -_v1.z); f.tEl = Math.asin(THREE.MathUtils.clamp(_v1.y / L, -1, 1)) + .05; f.tL = THREE.MathUtils.clamp(L * 1.15, 30, f.md.len);
   }
   const dAz = f.tAz - f.az, dEl = f.tEl - f.el;
-  const want = Math.atan2(dEl, dAz * Math.cos(f.el)); let diff = Math.atan2(Math.sin(want - f.th), Math.cos(want - f.th));
-  const dist = Math.hypot(dAz, dEl);
-  if (dist > .04) {
+  const want = Math.atan2(dEl, dAz * Math.cos(f.el)); const diff = Math.atan2(Math.sin(want - f.th), Math.cos(want - f.th));
+  if (Math.hypot(dAz, dEl) > .04) {
     f.th += THREE.MathUtils.clamp(diff, -1, 1) * 3 * dt;
     if (Math.abs(diff) < .6) { const v = (9 + 5 * wind) * f.skill; f.az += Math.cos(f.th) * v * dt / (f.L * Math.max(.3, Math.cos(f.el))); f.el += Math.sin(f.th) * v * dt / f.L; f.motion = 1; }
     else f.motion = .4;
@@ -691,13 +844,13 @@ function updateAI(f, dt) {
 function cut(winner, loser) {
   loser.health = 0; dropKite(loser);
   if (loser.isPlayer) {
-    loser.respawn = 3; showMsg('Kat gayi!', `${winner.name} ne aapki patang kaat di`); sfx('lose'); say('Arre, kat gayi!');
+    loser.respawn = 3; showMsg('कट गई!', `${winner.name} ने आपकी पतंग काट दी`); sfx('lose'); say('अरे, कट गई!');
   } else {
     loser.respawn = 5 + Math.random() * 4;
     if (winner.isPlayer && started) {
-      const reward = 80 + MANJAS.indexOf(loser.md) * 10; save.coins += reward; save.cuts++; persist(); updHud();
-      showMsg('BO KAATA!', `${loser.name} ki patang kaati · +${reward} sikke`); sfx('cut'); setTimeout(() => sfx('coin'), 250); say('Bo kaata!');
-    } else feed(`${winner.name} ne ${loser.name} ki patang kaati`);
+      const reward = 80 + Math.min(24, MANJAS.indexOf(loser.md)) * 10; save.coins += reward; save.cuts++; persist(); updHud();
+      showMsg('बो काटा!', `${loser.name} की पतंग काटी · +${reward} सिक्के`); sfx('cut'); setTimeout(() => sfx('coin'), 250); say('बो काटा!');
+    } else feed(`${winner.name} ने ${loser.name} की पतंग काटी`);
   }
 }
 
@@ -705,7 +858,6 @@ function simulate(dt) {
   time += dt;
   wind = 1 + .25 * Math.sin(time * .13) + .12 * Math.sin(time * .71 + 1) + .05 * Math.sin(time * 2.3);
   updatePlayer(dt); ai.forEach(f => updateAI(f, dt));
-  // positions + lines
   for (const f of flyers) {
     const K = f.K; sphPos(K, f.person.hand.lengthSq() ? f.person.hand : f.base, f.L, f.az, f.el);
     K.y += Math.sin(time * 2 + f.seed) * .25 * (1.2 - f.kd.st * .08); K.x += Math.sin(time * 1.3 + f.seed * 2) * .3;
@@ -713,7 +865,6 @@ function simulate(dt) {
     f.hand.copy(f.person.hand);
     if (f.alive) { orientKite(f, time); computeLine(f.line, f.hand, K, f.sag, Math.sin(time * .4 + f.seed) * .5); }
   }
-  // pench
   let playerPench = null, best = 1e9; penchPts.length = 0;
   for (let i = 0; i < flyers.length; i++) for (let j = i + 1; j < flyers.length; j++) {
     const a = flyers[i], b = flyers[j]; if (!a.alive || !b.alive) continue;
@@ -721,8 +872,8 @@ function simulate(dt) {
     locks[key] = d < 2.6 || (locks[key] && d < 9);
     if (locks[key]) {
       a.lastContact = b.lastContact = 0; penchPts.push(P);
-      const dmgB = a.md.sh * a.motion * 10 / (b.md.str * .9 + 2) * (.8 + Math.random() * .4);
-      const dmgA = b.md.sh * b.motion * 10 / (a.md.str * .9 + 2) * (.8 + Math.random() * .4) * (a.isPlayer ? .55 : 1);
+      const dmgB = a.md.sh * a.md.pw * a.motion * 10 / (b.md.str * b.md.pw * .9 + 2) * (.8 + Math.random() * .4);
+      const dmgA = b.md.sh * b.md.pw * b.motion * 10 / (a.md.str * a.md.pw * .9 + 2) * (.8 + Math.random() * .4) * (a.isPlayer ? .55 : 1);
       a.health -= dmgA * dt * 9; b.health -= dmgB * dt * 9;
       if (a.isPlayer && d < best) { best = d; playerPench = b; }
       if (b.isPlayer && d < best) { best = d; playerPench = a; }
@@ -731,77 +882,65 @@ function simulate(dt) {
     }
   }
   for (const f of flyers) { f.lastContact += dt; if (f.lastContact > 3 && f.alive) f.health = Math.min(100, f.health + 15 * dt); }
-  // spark
   if (penchPts.length) { spark.visible = true; spark.position.copy(penchPts[0]); const s = 2 + Math.random() * 2.5; spark.scale.set(s, s, 1); } else spark.visible = false;
-  // pench UI
   const pe = $('pench');
   if (playerPench && player.alive) {
     pe.style.display = 'block'; $('pOppName').textContent = playerPench.name + ' (' + playerPench.md.name + ')';
     const me = Math.max(0, player.health), op = Math.max(0, playerPench.health);
     $('pMe').textContent = Math.round(me); $('pOpp').textContent = Math.round(op); $('pMeBar').style.width = me + '%'; $('pOppBar').style.width = op + '%';
-    $('pTitle').textContent = `PENCH! ${playerPench.name} se`;
+    $('pTitle').textContent = `पेंच! ${playerPench.name} से`;
   } else pe.style.display = 'none';
   if (actx && !muted) { penchGain.gain.setTargetAtTime(penchPts.length ? (playerPench ? .18 : .04) : 0, actx.currentTime, .05); windGain.gain.setTargetAtTime(.04 + wind * .05, actx.currentTime, .3); }
   else if (actx) { penchGain.gain.value = 0; windGain.gain.value = 0; }
-  // falling kites + loot
   for (let i = falling.length - 1; i >= 0; i--) {
     const k = falling[i]; k.life += dt;
     k.v.y = -2.2 + Math.sin(k.life * 3) * 1.6; k.v.z = -2.5 * wind; k.g.position.addScaledVector(k.v, dt);
     k.g.rotation.z += k.spin * dt; k.g.rotation.x = Math.sin(k.life * 2) * .8;
     if (!k.looted && started && player.alive && k.by !== player && k.life > 1) {
       for (let j = 3; j < NP; j++) if (player.line.pts[j].distanceTo(k.g.position) < 3.2) {
-        k.looted = true; save.coins += 40; save.loot++; persist(); updHud(); showMsg('Patang Looti!', '+40 sikke'); sfx('coin'); say('Looti!'); k.life = 1e3; break;
+        k.looted = true; save.coins += 40; save.loot++; persist(); updHud(); showMsg('पतंग लूटी!', '+40 सिक्के'); sfx('coin'); say('लूटी!'); k.life = 1e3; break;
       }
     }
     if (k.g.position.y < 1 || k.life > 40) { scene.remove(k.g); falling.splice(i, 1); }
   }
-  // tags
   for (const f of ai) { const cd = camera.position.distanceTo(f.K); f.tag.visible = f.alive && cd > 18; if (f.alive) { f.tag.position.copy(f.K).y += 4.5; const s = Math.max(3, cd * .045); f.tag.scale.set(s * 2.4, s * .6, 1); } }
   player.kite.userData.arrow.visible = player.alive;
-  // helper + charkhi
   posePerson(helper, helperBase, player.K, 0);
   charkhi.position.copy(helper.handL).lerp(helper.hand, .5); charkhi.lookAt(player.hand); charkhi.rotateY(Math.PI / 2);
   charkhi.userData.spin = (charkhi.userData.spin || 0) + (player.L - (charkhi.userData.lastL || player.L)) * 1.5; charkhi.userData.lastL = player.L;
   charkhi.rotation.x += charkhi.userData.spin;
-  // environment
   clouds.forEach(c => { c.position.x += dt * 3 * wind; if (c.position.x > 600) c.position.x = -600; });
   birds.forEach(b => { const u = b.userData; b.position.x += u.sp * dt; if (b.position.x > 260) b.position.x = -260; const a = Math.sin(time * 9 + u.ph) * .6; u.l.rotation.z = a; u.r.rotation.z = -a; b.rotation.y = -Math.PI / 2; });
-  // HUD
-  $('hWind').textContent = 'Hawa: ' + Math.round(wind * 13) + ' km/h';
-  $('hHeight').textContent = 'Unchai: ' + Math.max(0, Math.round(player.K.y)) + ' m';
-  $('hDor').textContent = Math.round(player.L) + '/' + player.md.len + ' m'; $('dorfill').style.width = (player.L / player.md.len * 100) + '%';
+  $('hWind').textContent = 'हवा: ' + Math.round(wind * 13) + ' किमी/घं';
+  $('hHeight').textContent = 'ऊंचाई: ' + Math.max(0, Math.round(player.K.y)) + ' मी';
+  $('hDor').textContent = Math.round(player.L) + '/' + maxLen(player) + ' मी'; $('dorfill').style.width = (player.L / maxLen(player) * 100) + '%';
 }
 
-/* camera */
 const camTarget = new THREE.Vector3(), camLook = new THREE.Vector3(0, 30, -40), _cl = new THREE.Vector3();
 function updateCamera(dt) {
-  const K = player.alive ? player.K : _v1.set(0, 40, -60), H = player.base;
-  const dirH = _v2.set(K.x - H.x, 0, K.z - H.z); if (dirH.lengthSq() < 1) dirH.set(0, 0, -1); dirH.normalize();
+  const K = player.alive ? player.K : _v1.set(0, 40, -60), Hb = player.base;
+  const dirH = _v2.set(K.x - Hb.x, 0, K.z - Hb.z); if (dirH.lengthSq() < 1) dirH.set(0, 0, -1); dirH.normalize();
   const right = _v3.set(-dirH.z, 0, dirH.x);
-  if (camMode === 0) { camTarget.copy(H).addScaledVector(dirH, -8).addScaledVector(right, 2.6); camTarget.y += 3.6; _cl.lerpVectors(H, K, .82); }
+  if (camMode === 0) { camTarget.copy(Hb).addScaledVector(dirH, -8).addScaledVector(right, 2.6); camTarget.y += 3.6; _cl.lerpVectors(Hb, K, .82); }
   else if (camMode === 1) { _cl.copy(K); camTarget.subVectors(K, player.hand).normalize().multiplyScalar(-20).add(K); camTarget.y += 3; camTarget.addScaledVector(right, 3); }
-  else { camTarget.copy(H).addScaledVector(dirH, -38).addScaledVector(right, 22); camTarget.y += 26; _cl.lerpVectors(H, K, .55); }
+  else { camTarget.copy(Hb).addScaledVector(dirH, -38).addScaledVector(right, 22); camTarget.y += 26; _cl.lerpVectors(Hb, K, .55); }
   const k = 1 - Math.exp(-dt * (camMode === 1 ? 5 : 3));
   camera.position.lerp(camTarget, k); camLook.lerp(_cl, k); camera.lookAt(camLook);
-  sun.position.copy(H).add(_v1.set(-50, 110, 40)); sun.target.position.copy(H);
+  sun.position.copy(Hb).add(_v1.set(-50, 110, 40)); sun.target.position.copy(Hb);
 }
 
-/* ================= LOOP ================= */
 const clock = new THREE.Clock();
+function simulateIdle(dt) { const saved = { ...inp }; Object.keys(inp).forEach(k => inp[k] = false); inp.pull = Math.sin(time * .9) > .2; simulate(dt); Object.assign(inp, saved); }
 function loop() {
   requestAnimationFrame(loop);
   const dt = Math.min(clock.getDelta(), .05);
   readInput();
-  if (!paused) simulate(dt); else if (!started) { time += dt; simulateIdle(dt); }
+  if (!paused) simulate(dt); else if (!started) simulateIdle(dt);
   updateCamera(paused ? dt * .5 : dt);
   for (const f of flyers) if (f.alive) drawLine(f.line);
   renderer.render(scene, camera);
 }
-function simulateIdle(dt) { // attract mode behind menu
-  const saved = { ...inp }; Object.keys(inp).forEach(k => inp[k] = false);
-  inp.pull = Math.sin(time * .9) > .2; simulate(dt); Object.assign(inp, saved);
-}
-updHud(); renderMenu();
+applyPrefs(); updHud(); renderMenu();
 $('loading').remove();
 loop();
 }
