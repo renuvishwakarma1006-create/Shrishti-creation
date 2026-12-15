@@ -33,6 +33,16 @@ type SvcRow = { id: string; category_id: string; title: string; description: str
 type CatRow = { id: string; name: string; description: string; accent: string; sort_order: number; status: string };
 
 export function AdminServicesSection() {
+  const [fixedIds, setFixedIds] = useState<Set<string>>(new Set());
+  useEffect(() => {
+    if (!supabase) return;
+    void supabase.from('services').select('id').eq('price_is_fixed', true).then(({ data, error }) => { if (!error) setFixedIds(new Set(((data ?? []) as { id: string }[]).map((r) => r.id))); });
+  }, []);
+  const setFixed = async (id: string, on: boolean) => {
+    if (!supabase) return;
+    const { error } = await supabase.from('services').update({ price_is_fixed: on }).eq('id', id);
+    if (!error) setFixedIds((cur) => { const next = new Set(cur); if (on) next.add(id); else next.delete(id); return next; });
+  };
   const [cats, setCats] = useState<CatRow[]>([]);
   const [rows, setRows] = useState<SvcRow[]>([]);
   const [state, setState] = useState<'loading' | 'ready' | 'pending' | 'error'>('loading');
@@ -87,6 +97,7 @@ export function AdminServicesSection() {
                 <label className="flex items-center gap-1 text-xs font-bold text-[#62646b]">₹
                   <input aria-label={`Price for ${s.title}`} inputMode="decimal" defaultValue={s.price_from ?? ''} placeholder="Quote" onBlur={(e) => { const v = e.target.value.replace(/[^\d.]/g, ''); const next = v === '' ? null : Number(v); if (next !== s.price_from) void saveService({ ...s, price_from: next }); }} className="w-24 rounded-lg border border-[#e4ddd4] px-2 py-1.5 text-xs outline-none focus:border-[#e42b52]" />
                 </label>
+                <button type="button" role="switch" aria-checked={fixedIds.has(s.id)} aria-label={`${s.title} sold online at this fixed price`} title="Fixed price: customers can add it to the cart and pay online" disabled={!s.price_from} onClick={() => void setFixed(s.id, !fixedIds.has(s.id))} className={`rounded-full px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.12em] disabled:opacity-40 ${fixedIds.has(s.id) ? 'bg-[#e42b52] text-white' : 'bg-[#f1efeb] text-[#8a8b90]'}`}>{fixedIds.has(s.id) ? 'Sold online' : 'Quote only'}</button>
                 <button type="button" role="switch" aria-checked={s.status === 'active'} aria-label={`${s.title} available`} onClick={() => void saveService({ ...s, status: s.status === 'active' ? 'inactive' : 'active' })} className={`rounded-full px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.12em] ${s.status === 'active' ? 'bg-[#e7f7ee] text-[#1f8a52]' : 'bg-[#f1efeb] text-[#8a8b90]'}`}>{s.status === 'active' ? 'Available' : 'Hidden'}</button>
                 <Button variant="outline" onClick={() => setDraft(s)} className="!px-4 !py-2">Edit</Button>
               </div>

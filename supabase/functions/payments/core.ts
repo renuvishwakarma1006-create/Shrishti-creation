@@ -1,13 +1,12 @@
 /**
- * Razorpay payment preparation. NOT DEPLOYED and NOT ACTIVE: no keys exist, and payments need the owner's merchant account.
+ * Razorpay payment logic. Secrets come only from Edge Function secrets (RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET, RAZORPAY_WEBHOOK_SECRET).
  *
  * Rules enforced here:
  *  - A payment becomes `paid` ONLY from a webhook whose HMAC-SHA256 signature over the RAW body checks out.
  *    The customer's browser returning from checkout never marks anything paid.
  *  - The amount reported by Razorpay must equal the amount stored when the order was created (paise).
  *  - Each webhook event id is recorded once; a repeat delivery changes nothing.
- *  - No card data ever reaches this code. Secrets come from Edge Function secrets (RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET, RAZORPAY_WEBHOOK_SECRET).
- * VERIFY against Razorpay's current docs before activation: header names, event names and the signature scheme.
+ *  - No card data ever reaches this code.
  */
 const enc = new TextEncoder();
 
