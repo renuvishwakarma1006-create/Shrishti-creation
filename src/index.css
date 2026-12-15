@@ -284,3 +284,7 @@ html:lang(en) .font-wide { text-transform: uppercase; }
 a:hover > .logo-3d, .logo-3d:hover { animation-play-state: paused; transform: perspective(600px) rotateY(-18deg) rotateX(8deg) scale(1.04); }
 @keyframes logo-swing { 0%, 100% { transform: perspective(600px) rotateY(-9deg) rotateX(3deg); } 50% { transform: perspective(600px) rotateY(9deg) rotateX(-2deg); } }
 @media (prefers-reduced-motion: reduce) { .logo-3d { animation: none; transform: perspective(600px) rotateY(-8deg) rotateX(3deg); } }
+
+/* Game Zone: round translucent chips for the in-game HUD and buttons */
+.game-chip { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; min-width: 40px; justify-content: center; border-radius: 999px; padding: 0 10px; background: rgba(10,12,16,.55); border: 1px solid rgba(255,255,255,.18); color: #fff; backdrop-filter: blur(6px); }
+button.game-chip:hover { background: rgba(10,12,16,.75); }

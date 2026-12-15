@@ -2,7 +2,7 @@ import { useLang } from '@/lib/i18n';
 import { LANGUAGES, type Lang } from '@/data/translations';
 import { useDepthMotion } from '@/components/Motion3D';
 import { useEffect, useState, type ReactNode } from 'react';
-import { ArrowUpRight, Briefcase, Globe, Home, Images, Info, Instagram, Layers, Mail, MapPin, Menu, MessageCircle, Phone, Sparkles, X } from 'lucide-react';
+import { ArrowUpRight, Briefcase, Gamepad2, Globe, Home, Images, Info, Instagram, Layers, Mail, MapPin, Menu, MessageCircle, Phone, Sparkles, X } from 'lucide-react';
 import { Link, useRouter } from '@/lib/router';
 import { useCatalog } from '@/lib/store';
 import { navigation } from '@/data/site';
@@ -22,6 +22,7 @@ const navIcons: Record<string, typeof Home> = {
   '/portfolio': Images,
   '/about': Info,
   '/contact': Phone,
+  '/games': Gamepad2,
 };
 
 export function LanguageSwitcher({ className = '' }: { className?: string }) {
@@ -141,7 +142,7 @@ function Footer() {
   const { database } = useCatalog();
   const settings = database.settings;
 
-  const explore = navigation.slice(0, 7);
+  const explore = navigation.slice(0, 8);
   const support = [
     { label: t('footer.rate'), to: '/reviews' },
     { label: 'Frequently asked questions', to: '/faq' },

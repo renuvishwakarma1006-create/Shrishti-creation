@@ -6,6 +6,7 @@ import { RouterProvider, useRouter } from '@/lib/router';
 import { AuthProvider } from '@/lib/auth';
 import { LangProvider } from '@/lib/i18n';
 import { findBusiness } from '@/data/businesses';
+import { findGame } from '@/games/catalog';
 import { faqs } from '@/data/site';
 import { Layout } from '@/components/layout';
 import { Container, Spinner } from '@/components/ui';
@@ -42,6 +43,8 @@ const TermsPage = lazy(() => import('@/pages/InfoPages').then((m) => ({ default:
 const EnquiryPage = lazy(() => import('@/pages/EnquiryPage'));
 const PreviewPage = lazy(() => import('@/pages/PreviewPage'));
 const AdminPage = lazy(() => import('@/pages/AdminPage'));
+const GameZonePage = lazy(() => import('@/pages/GameZonePage'));
+const GamePlayPage = lazy(() => import('@/pages/GamePlayPage'));
 const ForgotPasswordPage = lazy(() => import('@/pages/AuthPages').then((m) => ({ default: m.ForgotPasswordPage })));
 const ResetPasswordPage = lazy(() => import('@/pages/AuthPages').then((m) => ({ default: m.ResetPasswordPage })));
 
@@ -59,6 +62,13 @@ function Routes() {
     return (
       <Suspense fallback={<RouteFallback />}>
         <AdminPage />
+      </Suspense>
+    );
+  }
+  if (root === 'games' && child) {
+    return (
+      <Suspense fallback={<RouteFallback />}>
+        <GamePlayPage gameId={child} />
       </Suspense>
     );
   }
@@ -106,6 +116,8 @@ function renderPage(root: string | undefined, child: string | undefined, third?:
       return <ServicesPage />;
     case 'enquiry':
       return child ? <EnquiryPage token={child} /> : <NotFound />;
+    case 'games':
+      return <GameZonePage />;
     case 'portfolio':
       return <PortfolioPage />;
     case 'about':
@@ -149,6 +161,7 @@ const STATIC_SEO: Record<string, { title: string; description: string }> = {
   reviews: { title: 'Customer Reviews & Ratings', description: 'Read and write reviews of Shrishti Creation Point, a graphic design and printing studio in Shujalpur Mandi.' },
   pricing: { title: 'Pricing & Quotations', description: 'How pricing works at Shrishti Creation Point: send an enquiry, receive a written quotation, approve it, then your order is confirmed.' },
   quote: { title: 'Enquiry & Quotation Request', description: 'Tell us what you need and receive a personal quotation for design and printing work.' },
+  games: { title: 'Game Zone: Free 3D Driving Games', description: 'Play free 3D games in your browser: Car Racing, Tractor Driving, JCB Simulator and Bike Racing. Earn points and top the leaderboard.' },
   portfolio: { title: 'Portfolio', description: 'Selected design and printing projects by Shrishti Creation Point.' },
   about: { title: 'About the Studio', description: 'Shrishti Creation Point is a graphic design and printing studio run by Manoj Vishwakarma.' },
   contact: { title: 'Contact', description: 'Call, WhatsApp or visit Shrishti Creation Point for design and printing enquiries.' },
@@ -267,6 +280,9 @@ function RouteSeo() {
           ],
         }
       : { title: 'Business type not found', description: 'This business page is not available.', noindex: true };
+  } else if (root === 'games' && child) {
+    const game = findGame(child);
+    seo = game ? { title: `${game.title} – Game Zone`, description: `${game.tagline} Play free in your browser at the Shrishti Creation Point Game Zone.`, path } : { title: 'Page not found', description: 'We could not find that page.', noindex: true };
   } else if (root === 'forgot-password' || root === 'reset-password') {
     seo = { title: 'Reset password', description: 'Studio owner password reset.', noindex: true };
   } else if (root === 'preview' || root === 'enquiry' || root === 'admin') {

@@ -26,6 +26,7 @@ export const navigation = [
   { label: 'Design Templates', to: '/designs', key: 'nav.designs' },
   { label: 'Customize with Canva', to: '/customize', key: 'nav.customize' },
   { label: 'My Orders', to: '/orders', key: 'nav.orders' },
+  { label: 'Game Zone', to: '/games', key: 'nav.games' },
   { label: 'About Us', to: '/about', key: 'nav.about' },
   { label: 'Contact Us', to: '/contact', key: 'nav.contact' },
 ];
