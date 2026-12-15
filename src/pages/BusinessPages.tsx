@@ -9,7 +9,6 @@ import { mailLink, telLink, whatsappLink } from '@/lib/whatsapp';
 import { BUSINESS_TYPES, findBusiness } from '@/data/businesses';
 import { Breadcrumbs, Container, Eyebrow, Reveal, Section } from '@/components/ui';
 import { ReviewsPanel } from '@/components/Reviews';
-import { EditInCanvaButton } from '@/components/EditInCanva';
 
 export function OwnerCard() {
   const { database } = useCatalog();
@@ -99,7 +98,6 @@ export function BusinessDetailPage({ id }: { id: string }) {
                     <div className="mt-4 flex flex-wrap gap-2">
                       <Link to={`/quote?service=${gfx.serviceId}&intent=order`} className="rounded-full bg-[#e42b52] px-4 py-2 text-xs font-bold text-white">{t('cta.order')}</Link>
                       {svc ? <Link to={`/services/${svc.categoryId}/${svc.id}`} className="rounded-full border border-[#e4ddd4] px-4 py-2 text-xs font-bold">Details</Link> : null}
-                      {svc?.canva ? <EditInCanvaButton service={svc} title={`${b.name}: ${gfx.title}`} label="Edit in Canva" /> : null}
                     </div>
                   </div>
                 </article>
@@ -117,7 +115,7 @@ export function BusinessDetailPage({ id }: { id: string }) {
             {templates.map((tpl) => (
               <article key={tpl.id} className="overflow-hidden rounded-2xl bg-white">
                 {tpl.image ? <img src={tpl.image} alt={tpl.title} loading="lazy" className="aspect-[1.2] w-full object-cover" /> : null}
-                <div className="p-4"><h3 className="text-sm font-bold">{tpl.title}</h3>{(() => { const base = services.find((s) => s.categoryId === tpl.categoryId); const canvaBase = services.find((s) => s.categoryId === tpl.categoryId && s.canva); return <div className="mt-3 flex flex-wrap gap-2">{base ? <Link to={`/quote?service=${base.id}&intent=order`} className="rounded-full bg-[#e42b52] px-4 py-2 text-xs font-bold text-white">{t('cta.order')}</Link> : null}{canvaBase ? <EditInCanvaButton service={canvaBase} title={tpl.title} label="Edit in Canva" /> : null}{tpl.canvaUrl ? <a href={tpl.canvaUrl} target="_blank" rel="noreferrer" className="rounded-full border border-[#e4ddd4] px-4 py-2 text-xs font-bold">Open in Canva</a> : null}</div>; })()}</div>
+                <div className="p-4"><h3 className="text-sm font-bold">{tpl.title}</h3>{(() => { const base = services.find((s) => s.categoryId === tpl.categoryId); return <div className="mt-3 flex flex-wrap gap-2">{base ? <Link to={`/quote?service=${base.id}&intent=order`} className="rounded-full bg-[#e42b52] px-4 py-2 text-xs font-bold text-white">{t('cta.order')}</Link> : null}</div>; })()}</div>
               </article>
             ))}
           </div>

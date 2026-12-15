@@ -13,7 +13,7 @@ const Scene3D = lazy(() => import('@/components/Scene3D'));
 
 type Design = { id: string; title: string; group: string; image: string; canvaUrl: string; sample: boolean };
 
-/** The studio's own Canva designs (added in admin) come first; until there are any, sample designs fill the shelf, clearly labelled. */
+/** The studio's own designs (added in admin) come first; until there are any, sample designs fill the shelf, clearly labelled. */
 function useDesigns(): { designs: Design[]; sample: boolean } {
   const templates = useTemplates();
   return useMemo(() => {
@@ -46,7 +46,7 @@ export default function DesignGalleryPage() {
         <div>
           <Eyebrow>Design gallery</Eyebrow>
           <h1 className="font-display text-4xl font-semibold leading-[1] tracking-[-0.03em] sm:text-6xl">Pick a design.<br /><em className="font-serif font-normal text-[#e42b52]">We make it yours.</em></h1>
-          <p className="mt-5 max-w-md text-sm leading-7 text-[#686a70]">Browse designs made in Canva by the studio. Choose the one you like, send an enquiry with it attached, or pass it on over WhatsApp. No sign-up.</p>
+          <p className="mt-5 max-w-md text-sm leading-7 text-[#686a70]">Browse designs made by the studio. Choose the one you like, send an enquiry with it attached, or pass it on over WhatsApp. No sign-up.</p>
         </div>
         <div className="h-[280px] sm:h-[380px]">
           <Suspense fallback={null}><Scene3D images={sceneImages} className="h-full w-full" /></Suspense>
@@ -59,7 +59,7 @@ export default function DesignGalleryPage() {
             <button key={g} type="button" role="tab" aria-selected={group === g} data-testid="gallery-filter" onClick={() => setGroup(g)} className={`rounded-full border px-4 py-2 text-xs font-bold transition ${group === g ? 'border-[#e42b52] bg-[#e42b52] text-white' : 'border-[#e4ddd4] bg-white hover:border-[#e42b52]'}`}>{g}</button>
           ))}
         </div>
-        {sample ? <p className="mt-4 text-[11px] text-[#99999e]" data-testid="gallery-sample-note">Sample designs shown for illustration. The studio adds its own Canva designs here.</p> : null}
+        {sample ? <p className="mt-4 text-[11px] text-[#99999e]" data-testid="gallery-sample-note">Sample designs shown for illustration. The studio adds its own designs here.</p> : null}
         <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-4" data-testid="gallery-grid">
           {shown.map((d) => (
             <article key={d.id} className="card-3d overflow-hidden rounded-2xl border border-[#eadfd3] bg-white shadow-[0_18px_40px_-26px_rgba(30,32,36,.45)]" data-testid="gallery-card">

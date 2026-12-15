@@ -11,7 +11,6 @@ Disallow: /preview/
 Disallow: /pay/
 Disallow: /cart
 Disallow: /enquiry/
-Disallow: /canva/
 Disallow: /quote?
 
 Sitemap: https://shrishti-creation.vercel.app/sitemap.xml

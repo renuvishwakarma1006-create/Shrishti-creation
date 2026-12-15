@@ -24,7 +24,6 @@ export const navigation = [
   { label: 'Home', to: '/', key: 'nav.home' },
   { label: 'Products & Services', to: '/services', key: 'nav.services' },
   { label: 'Design Templates', to: '/designs', key: 'nav.designs' },
-  { label: 'Customize with Canva', to: '/customize', key: 'nav.customize' },
   { label: 'My Orders', to: '/orders', key: 'nav.orders' },
   { label: 'About Us', to: '/about', key: 'nav.about' },
   { label: 'Contact Us', to: '/contact', key: 'nav.contact' },
@@ -128,7 +127,7 @@ export const faqs = [
   {
     question: 'Do you only print the designs shown in the catalogue?',
     answer:
-      'The catalogue is a starting point, not a limit. You can choose a listed service, design it yourself in Canva and send us the link, or send a reference and a rough brief on WhatsApp.',
+      'The catalogue is a starting point, not a limit. You can choose a listed service, or send a reference and a rough brief on WhatsApp.',
   },
   {
     question: 'Can I bring my own design or reference?',
@@ -136,14 +135,9 @@ export const faqs = [
       'Yes. Share the file or reference on WhatsApp. We check it for print suitability — resolution, colour mode, bleed and safe area — and tell you honestly if anything needs fixing.',
   },
   {
-    question: 'Can I design it myself in Canva?',
-    answer:
-      'Yes. Make your design in Canva (or any tool), then paste its share link in an enquiry. Editing happens in Canva; we handle review, polishing and printing.',
-  },
-  {
     question: 'How do I receive a quotation?',
     answer:
-      'There is no online checkout and no fixed online price. Once you send your requirement, the studio reviews the size, paper, finish and quantity, then shares a personal quotation on WhatsApp.',
+      'Products with a price can be bought and paid for online. For anything else, send your requirement: the studio reviews the size, paper, finish and quantity, then shares a personal quotation on WhatsApp.',
   },
   {
     question: 'Is there a minimum quantity?',
@@ -183,7 +177,7 @@ export const whyChooseUs = [
 
 export const howItWorks = [
   { step: '01', title: 'Choose a service', text: 'Browse the services or tell us what you are making and who it is for.' },
-  { step: '02', title: 'Share your brief', text: 'Send names, dates, colours and references, or a design you made in Canva.' },
+  { step: '02', title: 'Share your brief', text: 'Send names, dates, colours and references, or a design of your own.' },
   { step: '03', title: 'Review the proof', text: 'Check the design on screen and confirm sizes, paper and quantity.' },
   { step: '04', title: 'Approve and print', text: 'Nothing is printed until you approve it. We prepare print-ready files.' },
   { step: '05', title: 'Collect or deliver', text: 'Pick up from the studio, or ask about delivery with your quotation.' },
