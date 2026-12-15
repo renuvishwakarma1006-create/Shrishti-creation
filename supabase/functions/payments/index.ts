@@ -3,7 +3,7 @@
 // Deploy only after the owner approves:  supabase functions deploy payments --no-verify-jwt
 // (Razorpay cannot send a Supabase JWT; the HMAC signature authenticates webhooks, and the private link secret authenticates customers.)
 import { createClient } from 'npm:@supabase/supabase-js@2';
-import { createRazorpayOrder, handleWebhook, hashToken, looksLikeToken, planPayment, verifyCheckoutSignature, type PaymentStore } from './core.ts';
+import { createRazorpayOrder, handleWebhook, hashToken, looksLikeToken, planPayment, priceCart, verifyCheckoutSignature, type PaymentStore } from './core.ts';
 
 const db = createClient(Deno.env.get('SUPABASE_URL') ?? '', Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '', { auth: { persistSession: false, autoRefreshToken: false } });
 
@@ -46,10 +46,41 @@ async function latestPayment(quotationId: string) {
   return rows.find((r) => r.status === 'paid') ?? rows[0] ?? null;
 }
 
+/** Cart checkout: prices are read from the studio's services here, never from the browser. Creates the order and an approved quotation, and returns the private link secret. */
+async function checkoutCart(rawBody: string): Promise<Response> {
+  let b: { items?: { serviceId?: unknown; quantity?: unknown }[]; name?: unknown; phone?: unknown; website?: unknown };
+  try { b = JSON.parse(rawBody); } catch { return reply(400, { error: 'Invalid request.', code: 'bad-request' }); }
+  if (typeof b.website === 'string' && b.website.trim() !== '') return reply(200, { ok: true });
+  const name = typeof b.name === 'string' ? b.name.trim().slice(0, 120) : '';
+  const phone = typeof b.phone === 'string' ? b.phone.trim() : '';
+  if (!name) return reply(400, { error: 'Please tell us your name.', code: 'bad-customer' });
+  if (!/^[+]?[0-9 ]{10,16}$/.test(phone)) return reply(400, { error: 'Please enter a phone number with 10 to 15 digits.', code: 'bad-customer' });
+  const ids = (Array.isArray(b.items) ? b.items : []).map((i) => (typeof i.serviceId === 'string' ? i.serviceId : '')).filter(Boolean);
+  const { data: svcs, error: svcError } = await db.from('services').select('id, title, price_from, price_is_fixed, status').in('id', ids.length ? ids : ['-']);
+  if (svcError) return reply(503, { error: 'Buying online is not switched on yet. Please send an enquiry.', code: 'not-configured' });
+  const plan = priceCart(b.items ?? [], (svcs ?? []) as never);
+  if (!plan.ok) return reply(plan.status, { error: plan.message, code: plan.code });
+  try {
+    const summary = plan.lines.map((l) => `${l.title} x ${l.quantity}`).join(', ').slice(0, 300);
+    const { data: order, error: oErr } = await db.from('orders').insert({ customer_name: name, customer_phone: phone, service_title: summary, quantity: String(plan.lines.reduce((n, l) => n + l.quantity, 0)), amount: plan.totalRupees, status: 'awaiting_confirmation', notes: 'Bought online from the cart' }).select('id').single();
+    if (oErr || !order) throw new Error(oErr?.message ?? 'order failed');
+    const { error: iErr } = await db.from('order_items').insert(plan.lines.map((l) => ({ order_id: order.id, service_id: l.service_id, title: l.title, quantity: String(l.quantity), unit_amount: l.unit_amount })));
+    if (iErr) throw new Error(iErr.message);
+    const secret = crypto.randomUUID().replaceAll('-', '') + crypto.randomUUID().replaceAll('-', '');
+    const { error: qErr } = await db.from('quotations').insert({ order_id: order.id, customer_name: name, service_title: summary, base_amount: plan.totalRupees, status: 'approved', accepted_at: new Date().toISOString(), access_token_hash: await hashToken(secret), quantity_note: `${plan.lines.length} item(s)` });
+    if (qErr) throw new Error(qErr.message);
+    return reply(200, { token: secret });
+  } catch (e) {
+    await store.log('error', `checkout-cart failed: ${e instanceof Error ? e.message : 'unknown'}`);
+    return reply(502, { error: 'We could not create your order. Please try again.', code: 'provider-error' });
+  }
+}
+
 /** Customer actions. The secret in the private link is the only credential; no account exists. */
 async function customerAction(rawBody: string): Promise<Response> {
   let body: { action?: string; token?: string; orderId?: string; paymentId?: string; signature?: string };
   try { body = JSON.parse(rawBody); } catch { return reply(400, { error: 'Invalid request.', code: 'bad-request' }); }
+  if (body.action === 'checkout-cart') return checkoutCart(rawBody);
   if (!looksLikeToken(body.token)) return reply(404, { error: 'This payment link is not valid. Please ask the studio for a new one.', code: 'no-quotation' });
   const quote = await findQuote(body.token);
   if (!quote) return reply(404, { error: 'This payment link is not valid. Please ask the studio for a new one.', code: 'no-quotation' });

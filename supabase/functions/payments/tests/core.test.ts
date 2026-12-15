@@ -119,3 +119,20 @@ test('createRazorpayOrder sends amount in paise with basic auth and returns the 
   assert.deepEqual(JSON.parse(seen!.init.body), { amount: 5000, currency: 'INR', receipt: 'r1' });
   await assert.rejects(createRazorpayOrder(async () => ({ ok: false, status: 401, json: async () => ({}) }), 'k', 's', { amountPaise: 1, receipt: 'r' }), /razorpay order failed/);
 });
+
+import { priceCart } from '../core.ts';
+const svcs = [{ id: 'a', title: 'Visiting cards', price_from: 300, price_is_fixed: true, status: 'active' }, { id: 'b', title: 'Poster', price_from: 150, price_is_fixed: false, status: 'active' }, { id: 'c', title: 'Old', price_from: 50, price_is_fixed: true, status: 'inactive' }];
+test('priceCart uses the studio price and ignores anything the browser says', () => {
+  const r = priceCart([{ serviceId: 'a', quantity: 3, price: 1 } as never], svcs);
+  assert.ok(r.ok && r.totalRupees === 900 && r.lines[0].unit_amount === 300);
+});
+test('priceCart refuses non-fixed, inactive, unknown, duplicate and bad quantities', () => {
+  const code = (items: never[]) => { const r = priceCart(items, svcs); return r.ok ? 'ok' : r.code; };
+  assert.equal(code([{ serviceId: 'b', quantity: 1 }] as never[]), 'not-for-sale');
+  assert.equal(code([{ serviceId: 'c', quantity: 1 }] as never[]), 'not-for-sale');
+  assert.equal(code([{ serviceId: 'zzz', quantity: 1 }] as never[]), 'not-for-sale');
+  assert.equal(code([{ serviceId: 'a', quantity: 1 }, { serviceId: 'a', quantity: 1 }] as never[]), 'bad-cart');
+  assert.equal(code([{ serviceId: 'a', quantity: 0 }] as never[]), 'bad-cart');
+  assert.equal(code([{ serviceId: 'a', quantity: 1.5 }] as never[]), 'bad-cart');
+  assert.equal(code([] as never[]), 'bad-cart');
+});

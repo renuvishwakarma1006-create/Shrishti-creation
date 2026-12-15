@@ -125,3 +125,28 @@ export async function createRazorpayOrder(fetchFn: FetchLike, keyId: string, key
   if (!res.ok || !data.id) throw new Error(`razorpay order failed (${res.status})`);
   return data.id;
 }
+
+
+/* ------------------------------------------------------------------ cart (fixed-price items only; the server sets every price) */
+export type CartItemIn = { serviceId: unknown; quantity: unknown };
+export type ServicePriceRow = { id: string; title: string; price_from: number | string | null; price_is_fixed: boolean | null; status: string };
+export type CartPlan = { ok: true; totalRupees: number; lines: { service_id: string; title: string; quantity: number; unit_amount: number }[] } | { ok: false; status: number; code: string; message: string };
+
+/** Totals come only from the studio's own prices. A service is sold online only when the owner marked it fixed-price. */
+export function priceCart(items: CartItemIn[], services: ServicePriceRow[]): CartPlan {
+  if (!Array.isArray(items) || items.length === 0 || items.length > 20) return { ok: false, status: 400, code: 'bad-cart', message: 'Your cart is empty or too large.' };
+  const lines: { service_id: string; title: string; quantity: number; unit_amount: number }[] = [];
+  const seen = new Set<string>();
+  for (const item of items) {
+    const id = typeof item.serviceId === 'string' ? item.serviceId : '';
+    const qty = Number(item.quantity);
+    if (!id || seen.has(id) || !Number.isInteger(qty) || qty < 1 || qty > 1000) return { ok: false, status: 400, code: 'bad-cart', message: 'Please check the items and quantities in your cart.' };
+    seen.add(id);
+    const svc = services.find((x) => x.id === id);
+    const unit = svc ? Number(svc.price_from) : NaN;
+    if (!svc || svc.status !== 'active' || svc.price_is_fixed !== true || !Number.isFinite(unit) || unit <= 0) return { ok: false, status: 409, code: 'not-for-sale', message: 'One of the items is not available to buy online. Please send an enquiry for it.' };
+    lines.push({ service_id: svc.id, title: svc.title, quantity: qty, unit_amount: unit });
+  }
+  const totalRupees = Math.round(lines.reduce((sum, l) => sum + l.unit_amount * l.quantity, 0) * 100) / 100;
+  return { ok: true, totalRupees, lines };
+}

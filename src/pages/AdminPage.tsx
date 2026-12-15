@@ -977,6 +977,22 @@ const enquiryStatuses: Enquiry['status'][] = ['new', 'review', 'quoted', 'closed
 function EnquiriesSection() {
   const { database, saveEnquiry } = useCatalog();
   const [filter, setFilter] = useState<'all' | Enquiry['status']>('all');
+  const [orderNote, setOrderNote] = useState<{ id: string; tone: 'success' | 'error'; text: string } | null>(null);
+
+  /** One order per enquiry: the studio turns an enquiry into an order, then writes a quotation for it. */
+  const createOrder = async (enquiry: Enquiry) => {
+    if (!supabase) { setOrderNote({ id: enquiry.id, tone: 'error', text: 'Orders need the live studio backend.' }); return; }
+    const existing = await supabase.from('orders').select('id').eq('enquiry_id', enquiry.id).limit(1);
+    if (existing.error) { setOrderNote({ id: enquiry.id, tone: 'error', text: existing.error.message }); return; }
+    if (existing.data && existing.data.length) { setOrderNote({ id: enquiry.id, tone: 'error', text: 'This enquiry already has an order. Find it under Orders.' }); return; }
+    const { error } = await supabase.from('orders').insert({
+      enquiry_id: enquiry.id, customer_name: enquiry.customerName, customer_phone: enquiry.customerPhone, service_title: enquiry.productName,
+      quantity: enquiry.quantity, design_url: enquiry.previewUrl.startsWith('https://') ? enquiry.previewUrl : '', status: 'awaiting_quotation', notes: enquiry.notes,
+    });
+    if (error) { setOrderNote({ id: enquiry.id, tone: 'error', text: error.message }); return; }
+    await saveEnquiry({ ...enquiry, status: 'quoted' });
+    setOrderNote({ id: enquiry.id, tone: 'success', text: 'Order created. Now open Quotations to write the quotation.' });
+  };
 
   const enquiries = database.enquiries.filter((enquiry) => filter === 'all' || enquiry.status === filter);
 
@@ -1032,6 +1048,10 @@ function EnquiriesSection() {
                     <Eye size={14} /> Preview link
                   </Link>
                 ) : null}
+                <button type="button" data-testid="create-order" onClick={() => void createOrder(enquiry)} className="inline-flex items-center gap-1.5 text-xs font-bold text-[#1e2024]">
+                  <Package size={14} /> Create order
+                </button>
+                {orderNote?.id === enquiry.id ? <span className={`text-xs font-semibold ${orderNote.tone === 'success' ? 'text-[#1c8a4a]' : 'text-[#c4291f]'}`} role="status">{orderNote.text}</span> : null}
                 {enquiry.customerPhone ? (
                   <a href={`https://wa.me/${enquiry.customerPhone.replace(/[^\d]/g, '')}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-xs font-bold text-[#1f8a52]">
                     <MessageCircle size={14} /> Message customer

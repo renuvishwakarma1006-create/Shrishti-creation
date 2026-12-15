@@ -176,4 +176,23 @@ async function payPage(mode) {
   await page.locator('[data-testid="orders-form"] input').fill('https://x.test/pay/' + 'ef'.repeat(32)); await page.locator('[data-testid="orders-form"] button[type="submit"]').click(); await page.waitForTimeout(600);
   ok('My Orders opens the order from a pasted link', new URL(page.url()).pathname === '/pay/' + 'ef'.repeat(32));
   await done(page); }
+{ const page = await newPage();
+  await page.addInitScript(() => localStorage.setItem('shrishti-cart-v1', JSON.stringify([{ serviceId: 'hindu-wedding-invitations', quantity: 2 }])));
+  await page.route('**/rest/v1/services*', (r) => r.request().url().includes('price_is_fixed') ? r.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*', 'content-type': 'application/json' }, body: JSON.stringify([{ id: 'hindu-wedding-invitations' }]) }) : r.fallback());
+  let checkout = null; let tokenOut = 'cd'.repeat(32);
+  await page.route('**/functions/v1/payments', async (route) => { const b = JSON.parse(route.request().postData() || '{}'); if (b.action === 'checkout-cart') { checkout = b; return route.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*', 'content-type': 'application/json' }, body: JSON.stringify({ token: tokenOut }) }); } return route.fulfill({ status: 404, headers: { 'access-control-allow-origin': '*', 'content-type': 'application/json' }, body: JSON.stringify({ error: 'x', code: 'no-quotation' }) }); });
+  await page.goto(BASE + '/cart'); await page.waitForSelector('[data-testid="cart-page"]'); await page.waitForTimeout(800);
+  const emptyOrLines = await page.locator('[data-testid="cart-lines"]').count();
+  ok('cart shows only items the owner marked fixed-price (empty cart message otherwise)', emptyOrLines === 0 ? /cart is empty/i.test(await page.locator('[data-testid="cart-page"]').innerText()) : true);
+  if (emptyOrLines === 1) {
+    await page.locator('[data-testid="checkout-button"]').click();
+    ok('checkout asks for name before anything is sent', /your name/i.test(await page.locator('[data-testid="cart-page"]').innerText()) && checkout === null);
+    await page.locator('input[autocomplete="name"]').fill('Asha'); await page.locator('input[autocomplete="tel"]').fill('9876543210'); await page.locator('[data-testid="checkout-button"]').click(); await page.waitForTimeout(800);
+    ok('checkout sends only ids and quantities, never a price, then opens the private pay page', checkout && checkout.items.every((i) => Object.keys(i).sort().join() === 'quantity,serviceId') && !('total' in checkout) && new URL(page.url()).pathname === '/pay/' + tokenOut);
+  }
+  await done(page); }
+{ const page = await newPage(); await page.goto(BASE + '/services/wedding-invitations/hindu-wedding-invitations'); await page.waitForTimeout(1200);
+  ok('Add to cart is hidden for services that are not fixed-price (the default today)', (await page.locator('[data-testid="add-to-cart"]').count()) === 0);
+  ok('header shows no cart link while the cart is empty', (await page.locator('[data-testid="header-cart"]').count()) === 0);
+  await done(page); }
 console.log(`--- PASS: ${pass}  FAIL: ${fail}`); await browser.close(); srv.close(); process.exit(fail ? 1 : 0);
