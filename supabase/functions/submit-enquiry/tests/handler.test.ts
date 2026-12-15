@@ -156,3 +156,19 @@ test('an enquiry with no product at all is refused', () => {
   const r = parseEnquiry({ ...valid, productName: '' });
   assert.equal(r.ok, false);
 });
+
+test('the product photo link and details are stored with the enquiry; unsafe photo links are refused', async () => {
+  const { handler, inserted } = fake();
+  const res = await handler(post({ ...valid, productImage: 'https://shrishti-creation.vercel.app/img/card.jpg', productDetails: 'Visiting cards | From Rs 300' }));
+  assert.equal(res.status, 200);
+  assert.equal(inserted[0].product_image, 'https://shrishti-creation.vercel.app/img/card.jpg');
+  assert.equal(inserted[0].product_details, 'Visiting cards | From Rs 300');
+  for (const bad of [{ productImage: 'javascript:alert(1)' }, { productImage: 'data:image/png;base64,AAAA' }, { productDetails: 'x'.repeat(601) }]) {
+    const r = await handler(post({ ...valid, ...bad }));
+    assert.equal(r.status, 400);
+  }
+  assert.equal(inserted.length, 1);
+  const plain = fake();
+  await plain.handler(post(valid));
+  assert.equal(plain.inserted[0].product_image, '');
+});

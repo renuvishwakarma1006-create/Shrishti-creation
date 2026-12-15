@@ -140,6 +140,10 @@ export type Enquiry = {
   printOptions: { label: string; value: string }[];
   notes: string;
   previewUrl: string;
+  /** Link to the product photo the customer was looking at (https or in-site path); '' when there is none. */
+  productImage?: string;
+  /** Short product description / price note shown to the customer; '' when none. */
+  productDetails?: string;
   channel: 'whatsapp';
   status: EnquiryStatus;
 };

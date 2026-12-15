@@ -108,7 +108,7 @@ function PickModal({ design, onClose }: { design: Design | null; onClose: () => 
       id: randomId(), createdAt: new Date().toISOString(), projectId: null, shareToken: null,
       customerName: name.trim(), customerPhone: phone.trim(), productId: 'custom',
       productName: design.title, templateName: 'Gallery design', quantity: '', printOptions: [],
-      notes: `[Picked design: ${design.title}${design.sample ? ' (sample)' : ''}] ${notes.trim()}`.trim(), previewUrl: design.canvaUrl, channel: 'whatsapp', status: 'new',
+      notes: `[Picked design: ${design.title}${design.sample ? ' (sample)' : ''}] ${notes.trim()}`.trim(), previewUrl: design.canvaUrl, productImage: design.image.startsWith('https://') ? design.image : design.image.startsWith('/') && !design.image.startsWith('//') ? `${window.location.origin}${design.image}` : '', productDetails: `${design.group} design${design.sample ? ' (sample picture)' : ''}`, channel: 'whatsapp', status: 'new',
     };
     try { await submitEnquiry(enquiry, website); setDone(true); }
     catch (e) { setError(e instanceof Error ? e.message : 'We could not send your request. Please try again.'); }

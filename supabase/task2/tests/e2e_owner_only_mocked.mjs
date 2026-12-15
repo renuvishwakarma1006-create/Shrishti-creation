@@ -45,6 +45,7 @@ for (const gone of ['/login', '/signup', '/account', '/canva/done', '/canva/call
 }
 { const page = await newPage(); await page.goto(BASE + '/quote'); await page.waitForSelector('form[aria-label="Request a quote"]');
   ok('quote form opens with no login or wall', (await page.locator('[data-testid="account-wall"]').count()) === 0);
+  ok('enquiry form shows the product card (photo or initial, details, sent-with-enquiry note)', /sent with your enquiry/i.test(await page.locator('[data-testid="enquiry-product"]').innerText()));
   await done(page); }
 { const page = await newPage(); await page.goto(BASE + '/services/wedding-invitations/hindu-wedding-invitations'); await page.waitForSelector('[data-testid="design-in-canva"]');
   ok('service page has Edit in Canva with no login', /edit in canva/i.test(await page.locator('[data-testid="design-in-canva"]').innerText()));

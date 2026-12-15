@@ -176,6 +176,13 @@ export function QuotePage() {
   const service = services.find((s) => s.id === serviceId);
   const product = productParam ? database.products.find((p) => p.id === productParam) : undefined;
   const subject = product?.name ?? service?.title ?? 'Custom design';
+  // The product photo and details travel with the enquiry. Only a real link is sent: a picture that exists only
+  // inside the page (data:) cannot be opened by the studio, so it is left out.
+  const rawImage = product?.image || service?.image || '';
+  const productImage = rawImage.startsWith('https://') ? rawImage : rawImage.startsWith('/') && !rawImage.startsWith('//') ? `${window.location.origin}${rawImage}` : '';
+  const productDetails = product
+    ? (product.description ?? '').trim()
+    : service ? [service.description.trim(), formatPrice(service)].filter(Boolean).join(' | ') : '';
   const shownName = name;
   const shownPhone = phone;
 
@@ -190,7 +197,7 @@ export function QuotePage() {
       id: randomId(), createdAt: new Date().toISOString(), projectId: null, shareToken: null,
       customerName: shownName.trim(), customerPhone: shownPhone.trim(), productId: product?.id ?? service?.id ?? 'custom',
       productName: subject, templateName: isOrder ? 'Order request' : link ? 'Customer design link' : 'Quote request', quantity: quantity.trim(),
-      printOptions: [], notes: (isOrder ? '[Order request - awaiting quotation] ' : '') + notes.trim(), previewUrl: link.trim(), channel: 'whatsapp', status: 'new',
+      printOptions: [], notes: (isOrder ? '[Order request - awaiting quotation] ' : '') + notes.trim(), previewUrl: link.trim(), productImage, productDetails: productDetails.slice(0, 600), channel: 'whatsapp', status: 'new',
     };
     try { await submitEnquiry(enquiry, website); setDone(true); }
     catch (e) { setError(e instanceof Error ? e.message : 'We could not send your request. Please try again.'); }
@@ -204,7 +211,7 @@ export function QuotePage() {
         <h1 className="mt-6 font-display text-4xl font-semibold tracking-[-0.03em]">Request received.</h1>
         <p className="mx-auto mt-4 max-w-md text-sm leading-6 text-[#686a70]">The studio will review it and send you a personal quotation. You can also message us directly on WhatsApp.</p>
         <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
-          <LinkButton variant="whatsapp" href={whatsappLink(database.settings, `Hello ${database.settings.studioName}, I just sent a quote request for: ${subject}`)} external><MessageCircle size={16} /> Continue on WhatsApp</LinkButton>
+          <LinkButton variant="whatsapp" href={whatsappLink(database.settings, `Hello ${database.settings.studioName}, I just sent a quote request for: ${subject}${productImage ? `\nProduct photo: ${productImage}` : ''}`)} external><MessageCircle size={16} /> Continue on WhatsApp</LinkButton>
           <LinkButton variant="outline" href="/services">Back to services</LinkButton>
         </div>
       </Container>
@@ -224,6 +231,14 @@ export function QuotePage() {
           </ul>
         </div>
         <form onSubmit={onSubmit} className="space-y-5 rounded-[1.75rem] border border-[#ebe5de] bg-white p-6 sm:p-8" aria-label="Request a quote">
+          <div data-testid="enquiry-product" className="flex items-center gap-4 rounded-2xl border border-[#ebe5de] bg-[#faf7f3] p-3">
+            {productImage ? <img src={rawImage} alt={subject} className="h-20 w-20 shrink-0 rounded-xl object-cover" /> : <span className="flex h-20 w-20 shrink-0 items-center justify-center rounded-xl bg-[#f0e9e0] font-display text-3xl font-semibold text-[#c9bfb3]">{subject.slice(0, 1)}</span>}
+            <div className="min-w-0">
+              <p className="text-sm font-bold">{subject}</p>
+              {productDetails ? <p className="mt-1 line-clamp-3 text-xs leading-5 text-[#686a70]">{productDetails}</p> : null}
+              <p className="mt-1 text-[11px] text-[#8a8b90]">This photo and these details are sent with your enquiry.</p>
+            </div>
+          </div>
           <Field label="Service">
             <Select value={product ? '' : serviceId} onChange={(e) => setServiceId(e.target.value)} disabled={Boolean(product)}>
               {product ? <option value="">{product.name}</option> : null}

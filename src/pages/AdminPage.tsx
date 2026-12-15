@@ -1031,6 +1031,12 @@ function EnquiriesSection() {
                 </div>
               </div>
 
+              {enquiry.productImage || enquiry.productDetails ? (
+                <div className="mt-3 flex items-start gap-3 rounded-xl bg-[#faf7f3] p-3" data-testid="enquiry-product-photo">
+                  {enquiry.productImage ? <a href={enquiry.productImage} target="_blank" rel="noreferrer"><img src={enquiry.productImage} alt={enquiry.productName} className="h-20 w-20 rounded-lg object-cover" /></a> : null}
+                  {enquiry.productDetails ? <p className="text-xs leading-5 text-[#4b4d53]"><span className="text-[#8a8b90]">Product details:</span> {enquiry.productDetails}</p> : null}
+                </div>
+              ) : null}
               <div className="mt-3 grid gap-2 text-xs text-[#4b4d53] sm:grid-cols-2">
                 <p><span className="text-[#8a8b90]">Customer:</span> {enquiry.customerName || '—'}</p>
                 <p><span className="text-[#8a8b90]">Phone:</span> {enquiry.customerPhone || '—'}</p>
