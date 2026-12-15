@@ -118,6 +118,7 @@ export function parseEnquiry(body: Record<string, unknown>): Parsed {
   if (name === null) return { ok: false, error: 'Your name is too long (80 characters maximum).' };
   if (phone === null) return { ok: false, error: 'Please enter a valid phone number (10 to 15 digits) or leave it empty.' };
   if (productId === null || productName === null || templateName === null || quantity === null) return { ok: false, error: 'Some details are too long or invalid.' };
+  if (productName === '') return { ok: false, error: 'Please choose what you need.' };
   if (notes === null) return { ok: false, error: 'Notes are too long (2000 characters maximum).' };
   if (previewUrl === null) return { ok: false, error: 'Invalid preview link.' };
 

@@ -54,6 +54,10 @@ async function checkoutCart(rawBody: string): Promise<Response> {
   const phone = typeof b.phone === 'string' ? b.phone.trim() : '';
   if (!name) return reply(400, { error: 'Please tell us your name.', code: 'bad-customer' });
   if (!/^[+]?[0-9 ]{10,16}$/.test(phone)) return reply(400, { error: 'Please enter a phone number with 10 to 15 digits.', code: 'bad-customer' });
+  // Throttle: at most 5 online orders per phone number per hour, so the form cannot be used to flood the studio's order list.
+  const since = new Date(Date.now() - 3600_000).toISOString();
+  const { count: recent } = await db.from('orders').select('id', { count: 'exact', head: true }).eq('customer_phone', phone).eq('notes', 'Bought online from the cart').gte('created_at', since);
+  if ((recent ?? 0) >= 5) return reply(429, { error: 'Too many orders from this number just now. Please try again later or message the studio.', code: 'rate-limited' });
   const ids = (Array.isArray(b.items) ? b.items : []).map((i) => (typeof i.serviceId === 'string' ? i.serviceId : '')).filter(Boolean);
   const { data: svcs, error: svcError } = await db.from('services').select('id, title, price_from, price_is_fixed, status').in('id', ids.length ? ids : ['-']);
   if (svcError) return reply(503, { error: 'Buying online is not switched on yet. Please send an enquiry.', code: 'not-configured' });

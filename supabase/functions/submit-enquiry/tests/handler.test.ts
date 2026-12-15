@@ -1,7 +1,7 @@
 // Run with:  node --experimental-strip-types --test supabase/functions/submit-enquiry/tests/handler.test.ts
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createHandler, cleanPhone, cleanPreviewUrl, MAX_PER_PHONE, MAX_GLOBAL, type Backend, type EnquiryRow } from '../handler.ts';
+import { createHandler, parseEnquiry, cleanPhone, cleanPreviewUrl, MAX_PER_PHONE, MAX_GLOBAL, type Backend, type EnquiryRow } from '../handler.ts';
 
 const PID = '11111111-1111-1111-1111-111111111111';
 const TOKEN = 'token-for-A-1234';
@@ -150,4 +150,9 @@ test('optional user linking: sets user_id only when the backend resolves a signe
   await send(make(async () => null), 'Bearer bad'); assert.equal(inserted.at(-1)!.user_id, undefined);
   await send(make(async () => { throw new Error('auth down'); }), 'Bearer good'); assert.equal(inserted.at(-1)!.user_id, undefined);
   await send(make(), 'Bearer good'); assert.equal(inserted.at(-1)!.user_id, undefined);
+});
+
+test('an enquiry with no product at all is refused', () => {
+  const r = parseEnquiry({ ...valid, productName: '' });
+  assert.equal(r.ok, false);
 });
