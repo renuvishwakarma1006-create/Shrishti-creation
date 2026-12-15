@@ -302,12 +302,11 @@ export function PricingPage() {
 /** Shown only for services the owner marked fixed-price. */
 function AddToCartButton({ serviceId }: { serviceId: string }) {
   const fixed = useFixedPriceIds();
-  const [added, setAdded] = useState(false);
   const { navigate } = useRouter();
   if (!fixed.has(serviceId)) return null;
   return (
     <>
-      <button type="button" data-testid="add-to-cart" onClick={() => { addToCart(serviceId); setAdded(true); navigate('/cart'); }} className="button-coral justify-center">Buy now</button>
+      <button type="button" data-testid="add-to-cart" onClick={() => { addToCart(serviceId); navigate('/cart'); }} className="button-coral justify-center">Buy now</button>
     </>
   );
 }
