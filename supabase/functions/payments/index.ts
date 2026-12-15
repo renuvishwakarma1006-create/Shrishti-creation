@@ -1,7 +1,6 @@
 // Supabase Edge Function: payments. Razorpay webhook receiver plus the customer actions behind a private payment link.
-// PREPARED, NOT DEPLOYED. Secrets (Supabase dashboard only): RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET, RAZORPAY_WEBHOOK_SECRET.
-// Deploy only after the owner approves:  supabase functions deploy payments --no-verify-jwt
-// (Razorpay cannot send a Supabase JWT; the HMAC signature authenticates webhooks, and the private link secret authenticates customers.)
+// Secrets (Supabase dashboard only): RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET, RAZORPAY_WEBHOOK_SECRET.
+// Deployed with verify_jwt off: Razorpay cannot send a Supabase JWT; the HMAC signature authenticates webhooks, and the private link secret authenticates customers.)
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { createRazorpayOrder, handleWebhook, hashToken, looksLikeToken, planPayment, priceCart, verifyCheckoutSignature, type PaymentStore } from './core.ts';
 
