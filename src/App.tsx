@@ -33,6 +33,7 @@ const ContactPage = lazy(() => import('@/pages/InfoPages').then((m) => ({ defaul
 const FaqPage = lazy(() => import('@/pages/InfoPages').then((m) => ({ default: m.FaqPage })));
 const PrivacyPage = lazy(() => import('@/pages/InfoPages').then((m) => ({ default: m.PrivacyPage })));
 const CustomizePage = lazy(() => import('@/pages/CustomizePage'));
+const PayPage = lazy(() => import('@/pages/PayPage'));
 const OrdersPage = lazy(() => import('@/pages/OrdersPage'));
 const RefundPolicyPage = lazy(() => import('@/pages/InfoPages').then((m) => ({ default: m.RefundPolicyPage })));
 const DeliveryPolicyPage = lazy(() => import('@/pages/InfoPages').then((m) => ({ default: m.DeliveryPolicyPage })));
@@ -118,6 +119,8 @@ function renderPage(root: string | undefined, child: string | undefined, third?:
       return <CustomizePage />;
     case 'orders':
       return <OrdersPage />;
+    case 'pay':
+      return child ? <PayPage token={child} /> : <OrdersPage />;
     case 'terms':
       return <TermsPage />;
     case 'refund-policy':

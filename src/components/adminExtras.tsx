@@ -219,6 +219,13 @@ export function AdminQuotationsSection() {
     if (e) { setError(e.message); return; }
     setDraft(null); setError(''); await load();
   };
+  const [link, setLink] = useState<{ url: string; title: string } | null>(null);
+  const makeLink = async (q: QuoteRow) => {
+    if (!supabase) return;
+    const { data, error: e } = await supabase.rpc('issue_quote_link', { p_quotation_id: q.id });
+    if (e || typeof data !== 'string') { setError(e?.message ?? 'Could not create the link. Migration 008 may not be applied yet.'); return; }
+    setLink({ url: `${window.location.origin}/pay/${data}`, title: q.service_title }); setError(''); await load();
+  };
   const setStatus = async (id: string, status: string) => { if (!supabase) return; const { error: e } = await supabase.from('quotations').update({ status }).eq('id', id); if (e) setError(e.message); else await load(); };
   if (state === 'loading') return <Loader2 className="animate-spin" />;
   if (state === 'pending') return <Panel title="Quotations" subtitle="Create quotations and send them for customer approval"><StateMessage tone="info">{PENDING4}</StateMessage></Panel>;
@@ -231,13 +238,26 @@ export function AdminQuotationsSection() {
             <div key={q.id} className="flex flex-wrap items-center gap-4 py-3">
               <div className="min-w-0 flex-1"><p className="truncate text-sm font-bold">{q.service_title} · {q.customer_name || 'Customer'}</p><p className="text-[11px] text-[#8a8b90]">{rupees(q.total_amount)} (base {rupees(q.base_amount)}{q.rush_charge > 0 ? `, rush ${rupees(q.rush_charge)}` : ''}{q.extra_design_charge > 0 ? `, extra design ${rupees(q.extra_design_charge)}` : ''}){q.user_id ? '' : ' · customer has no account, send by WhatsApp'}</p></div>
               <Badge tone={q.status === 'approved' ? 'green' : q.status === 'sent' ? 'coral' : 'neutral'}>{q.status}</Badge>
-              {q.status === 'draft' ? <Button variant="coral" disabled={!q.user_id} onClick={() => void setStatus(q.id, 'sent')}>Send to customer</Button> : null}
+              {q.order_id && (q.status === 'draft' || q.status === 'sent' || q.status === 'approved') ? <Button variant="coral" data-testid="get-pay-link" onClick={() => void makeLink(q)}>Get payment link</Button> : null}
               {q.status === 'sent' ? <Button variant="outline" onClick={() => void setStatus(q.id, 'expired')}>Withdraw</Button> : null}
             </div>
           ))}
           {rows.length === 0 ? <p className="py-6 text-sm text-[#686a70]">No quotations yet. Create an order first, then a quotation for it.</p> : null}
         </div>
       </Panel>
+      {link ? (
+        <Modal open onClose={() => setLink(null)} maxWidth="max-w-lg">
+          <div className="space-y-4 p-6 sm:p-8" data-testid="pay-link-modal">
+            <h2 className="font-display text-2xl font-semibold">Payment link</h2>
+            <p className="text-sm text-[#686a70]">Send this private link to the customer for “{link.title}”. Anyone with the link can see the quotation and pay it, so send it only to the customer. Creating a new link replaces this one.</p>
+            <TextInput readOnly value={link.url} onFocus={(e) => e.currentTarget.select()} aria-label="Payment link" />
+            <div className="flex flex-wrap gap-3">
+              <Button variant="dark" onClick={() => void navigator.clipboard?.writeText(link.url)}>Copy link</Button>
+              <a className="button-outline inline-flex items-center rounded-full px-5 py-2 text-xs font-bold" target="_blank" rel="noreferrer" href={`https://wa.me/?text=${encodeURIComponent(`Your quotation for ${link.title}: ${link.url}`)}`}>Open in WhatsApp</a>
+            </div>
+          </div>
+        </Modal>
+      ) : null}
       {draft ? (
         <Modal open onClose={() => setDraft(null)} maxWidth="max-w-lg">
           <div className="space-y-5 p-6 sm:p-8">
@@ -409,5 +429,43 @@ export function AdminTemplatesSection() {
         </Modal>
       ) : null}
     </>
+  );
+}
+
+
+/* ------------------------------------------------------------------ payments (read only; money is handled in Razorpay) */
+type PayRow = { id: string; order_id: string; provider_order_id: string; provider_payment_id: string | null; amount_paise: number; status: string; refund_status: string; created_at: string };
+
+export function AdminPaymentsSection() {
+  const [rows, setRows] = useState<PayRow[]>([]);
+  const [state, setState] = useState<'loading' | 'ready' | 'pending'>('loading');
+  const [error, setError] = useState('');
+  useEffect(() => {
+    let live = true;
+    void (async () => {
+      if (!supabase) { setState('pending'); return; }
+      const { data, error: e } = await supabase.from('payments').select('id, order_id, provider_order_id, provider_payment_id, amount_paise, status, refund_status, created_at').order('created_at', { ascending: false }).limit(200);
+      if (!live) return;
+      if (e) { if (missingTable(e.message)) setState('pending'); else { setError(e.message); setState('ready'); } return; }
+      setRows((data ?? []) as PayRow[]); setState('ready');
+    })();
+    return () => { live = false; };
+  }, []);
+  if (state === 'loading') return <Loader2 className="animate-spin" />;
+  if (state === 'pending') return <Panel title="Payments" subtitle="Razorpay payments for approved quotations"><StateMessage tone="info">{PENDING4}</StateMessage></Panel>;
+  return (
+    <Panel title="Payments" subtitle="A payment is marked paid only after Razorpay confirms it to the server. Refunds are made in the Razorpay dashboard; their status appears here.">
+      {error ? <div className="mb-4"><StateMessage tone="error">{error}</StateMessage></div> : null}
+      <div className="divide-y divide-[#f0ece6]" data-testid="payments-list">
+        {rows.map((p) => (
+          <div key={p.id} className="flex flex-wrap items-center gap-4 py-3">
+            <div className="min-w-0 flex-1"><p className="text-sm font-bold">{rupees(p.amount_paise / 100)}</p><p className="break-all text-[11px] text-[#8a8b90]">{new Date(p.created_at).toLocaleString()} · Razorpay order {p.provider_order_id}{p.provider_payment_id ? ` · payment ${p.provider_payment_id}` : ''}</p></div>
+            <Badge tone={p.status === 'paid' ? 'green' : p.status === 'failed' ? 'dark' : 'neutral'}>{p.status}</Badge>
+            {p.refund_status !== 'none' ? <Badge tone="coral">refund {p.refund_status}</Badge> : null}
+          </div>
+        ))}
+        {rows.length === 0 ? <p className="py-6 text-sm text-[#686a70]">No payments yet.</p> : null}
+      </div>
+    </Panel>
   );
 }

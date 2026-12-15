@@ -1,9 +1,9 @@
-// Supabase Edge Function: payments (Razorpay webhook receiver plus create-order / verify-payment for signed-in customers). PREPARED, NOT DEPLOYED.
-// Secrets: RAZORPAY_WEBHOOK_SECRET (and later RAZORPAY_KEY_ID / RAZORPAY_KEY_SECRET for order creation). Set in the Supabase dashboard only.
-// Deploy only after the owner activates payments:  supabase functions deploy payments --no-verify-jwt
-// (Razorpay cannot send a Supabase JWT; the HMAC signature is the authentication.)
+// Supabase Edge Function: payments. Razorpay webhook receiver plus the customer actions behind a private payment link.
+// PREPARED, NOT DEPLOYED. Secrets (Supabase dashboard only): RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET, RAZORPAY_WEBHOOK_SECRET.
+// Deploy only after the owner approves:  supabase functions deploy payments --no-verify-jwt
+// (Razorpay cannot send a Supabase JWT; the HMAC signature authenticates webhooks, and the private link secret authenticates customers.)
 import { createClient } from 'npm:@supabase/supabase-js@2';
-import { createRazorpayOrder, handleWebhook, planPayment, verifyCheckoutSignature, type PaymentStore } from './core.ts';
+import { createRazorpayOrder, handleWebhook, hashToken, looksLikeToken, planPayment, verifyCheckoutSignature, type PaymentStore } from './core.ts';
 
 const db = createClient(Deno.env.get('SUPABASE_URL') ?? '', Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '', { auth: { persistSession: false, autoRefreshToken: false } });
 
@@ -20,36 +20,63 @@ const store: PaymentStore = {
     return data;
   },
   async updatePayment(id, patch) {
-    const { error } = await db.from('payments').update(patch).eq('provider_order_id', id);
+    const { error } = await db.from('payments').update({ ...patch, updated_at: new Date().toISOString() }).eq('provider_order_id', id);
     if (error) throw new Error(error.message);
+    if (patch.status === 'paid') {
+      // Confirmed by the signed webhook only: move the order forward so the studio can start work.
+      const { data } = await db.from('payments').select('order_id').eq('provider_order_id', id).maybeSingle();
+      if (data?.order_id) await db.from('orders').update({ status: 'confirmed' }).eq('id', data.order_id).in('status', ['enquiry_received', 'awaiting_quotation', 'awaiting_confirmation']);
+    }
   },
   async log(level, message) { await db.from('integration_logs').insert({ source: 'payments', level, message }); },
 };
 
 const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'authorization, x-client-info, apikey, content-type', 'access-control-allow-methods': 'POST, OPTIONS' };
 const reply = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { ...cors, 'content-type': 'application/json' } });
+const QUOTE_COLS = 'id, order_id, service_title, customer_name, base_amount, rush_charge, extra_design_charge, total_amount, quantity_note, notes, status, valid_until';
 
-/** Signed-in customer actions. The amount is read from the customer's approved quotation on the server. */
-async function customerAction(req: Request, rawBody: string): Promise<Response> {
-  const keyId = Deno.env.get('RAZORPAY_KEY_ID'); const keySecret = Deno.env.get('RAZORPAY_KEY_SECRET');
-  if (!keyId || !keySecret) return reply(503, { error: 'Online payment is not switched on yet.', code: 'not-configured' });
-  const token = (req.headers.get('authorization') ?? '').replace(/^Bearer\s+/i, '');
-  const { data: auth } = token ? await db.auth.getUser(token) : { data: { user: null } };
-  const user = auth.user;
-  if (!user) return reply(401, { error: 'Please sign in to pay.', code: 'signed-out' });
-  let body: { action?: string; quotationId?: string; orderId?: string; paymentId?: string; signature?: string };
+async function findQuote(token: string) {
+  const { data } = await db.from('quotations').select(QUOTE_COLS).eq('access_token_hash', await hashToken(token)).maybeSingle();
+  return data as null | { id: string; order_id: string | null; service_title: string; customer_name: string; base_amount: number; rush_charge: number; extra_design_charge: number; total_amount: number; quantity_note: string; notes: string; status: string; valid_until: string | null };
+}
+
+async function latestPayment(quotationId: string) {
+  const { data } = await db.from('payments').select('status, provider_order_id, provider_payment_id, refund_status, created_at').eq('quotation_id', quotationId).order('created_at', { ascending: false }).limit(5);
+  const rows = (data ?? []) as { status: string; provider_order_id: string; provider_payment_id: string | null; refund_status: string }[];
+  return rows.find((r) => r.status === 'paid') ?? rows[0] ?? null;
+}
+
+/** Customer actions. The secret in the private link is the only credential; no account exists. */
+async function customerAction(rawBody: string): Promise<Response> {
+  let body: { action?: string; token?: string; orderId?: string; paymentId?: string; signature?: string };
   try { body = JSON.parse(rawBody); } catch { return reply(400, { error: 'Invalid request.', code: 'bad-request' }); }
+  if (!looksLikeToken(body.token)) return reply(404, { error: 'This payment link is not valid. Please ask the studio for a new one.', code: 'no-quotation' });
+  const quote = await findQuote(body.token);
+  if (!quote) return reply(404, { error: 'This payment link is not valid. Please ask the studio for a new one.', code: 'no-quotation' });
+
+  if (body.action === 'get-quote') {
+    const pay = await latestPayment(quote.id);
+    const { data: order } = quote.order_id ? await db.from('orders').select('status').eq('id', quote.order_id).maybeSingle() : { data: null };
+    return reply(200, { quote: { ...quote, id: undefined, order_id: undefined }, orderStatus: order?.status ?? null, payment: pay ? { status: pay.status, reference: pay.provider_payment_id, refundStatus: pay.refund_status } : null });
+  }
+  if (body.action === 'payment-status') {
+    const pay = await latestPayment(quote.id);
+    return reply(200, { status: pay?.status ?? 'none' });
+  }
+
+  const keyId = Deno.env.get('RAZORPAY_KEY_ID'); const keySecret = Deno.env.get('RAZORPAY_KEY_SECRET');
+  if (!keyId || !keySecret) return reply(503, { error: 'Online payment is not switched on yet. Please message the studio.', code: 'not-configured' });
 
   if (body.action === 'create-order') {
-    const { data: quote } = await db.from('quotations').select('id, user_id, order_id, total_amount, status, valid_until').eq('id', String(body.quotationId ?? '')).maybeSingle();
-    const plan = planPayment(quote, user.id, new Date().toISOString().slice(0, 10));
+    const plan = planPayment(quote, new Date().toISOString().slice(0, 10));
     if (!plan.ok) return reply(plan.status, { error: plan.message, code: plan.code });
-    const { data: paid } = await db.from('payments').select('id').eq('quotation_id', quote!.id).eq('status', 'paid').limit(1);
-    if (paid && paid.length) return reply(409, { error: 'This quotation is already paid.', code: 'already-paid' });
+    const existing = await latestPayment(quote.id);
+    if (existing?.status === 'paid') return reply(409, { error: 'This quotation is already paid.', code: 'already-paid' });
     try {
-      const orderId = await createRazorpayOrder(fetch as never, keyId, keySecret, { amountPaise: plan.amountPaise, receipt: quote!.id });
-      const { error } = await db.from('payments').insert({ order_id: quote!.order_id, quotation_id: quote!.id, provider: 'razorpay', provider_order_id: orderId, amount_paise: plan.amountPaise, status: 'created' });
+      const orderId = await createRazorpayOrder(fetch as never, keyId, keySecret, { amountPaise: plan.amountPaise, receipt: quote.id });
+      const { error } = await db.from('payments').insert({ order_id: quote.order_id, quotation_id: quote.id, provider: 'razorpay', provider_order_id: orderId, amount_paise: plan.amountPaise, status: 'created' });
       if (error) throw new Error(error.message);
+      await db.from('quotations').update({ status: 'approved', accepted_at: new Date().toISOString() }).eq('id', quote.id).eq('status', 'sent');
       return reply(200, { keyId, orderId, amountPaise: plan.amountPaise });
     } catch (e) {
       await store.log('error', `create-order failed: ${e instanceof Error ? e.message : 'unknown'}`);
@@ -57,7 +84,7 @@ async function customerAction(req: Request, rawBody: string): Promise<Response> 
     }
   }
   if (body.action === 'verify-payment') {
-    // Only a signature check for a fast answer; the payment becomes paid ONLY from the signed webhook.
+    // A fast check of the checkout return signature. The payment becomes paid ONLY from the signed webhook.
     const ok = await verifyCheckoutSignature(String(body.orderId ?? ''), String(body.paymentId ?? ''), body.signature ?? null, keySecret);
     return reply(200, { verified: ok });
   }
@@ -68,7 +95,7 @@ Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: cors });
   if (req.method !== 'POST') return new Response('method not allowed', { status: 405 });
   const rawBody = await req.text();
-  if (!req.headers.get('x-razorpay-signature')) return customerAction(req, rawBody);
+  if (!req.headers.get('x-razorpay-signature')) return customerAction(rawBody);
   const result = await handleWebhook({ rawBody, signature: req.headers.get('x-razorpay-signature'), eventId: req.headers.get('x-razorpay-event-id'), secret: Deno.env.get('RAZORPAY_WEBHOOK_SECRET') }, store);
   return new Response(JSON.stringify(result.body), { status: result.status, headers: { 'content-type': 'application/json' } });
 });

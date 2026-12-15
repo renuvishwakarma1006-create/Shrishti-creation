@@ -88,19 +88,27 @@ test('garbage JSON with a valid signature -> 400', async () => {
   assert.equal(r.status, 400);
 });
 
-import { createRazorpayOrder, planPayment } from '../core.ts';
-const quote = { id: 'q1', user_id: 'u1', order_id: 'o1', total_amount: '1250.50', status: 'approved', valid_until: null };
-test('planPayment: amount comes from the approved quotation, in paise', () => {
-  assert.deepEqual(planPayment(quote, 'u1', '2026-12-16'), { ok: true, amountPaise: 125050 });
+import { createRazorpayOrder, hashToken, looksLikeToken, planPayment } from '../core.ts';
+const quote = { id: 'q1', order_id: 'o1', total_amount: '1250.50', status: 'sent', valid_until: null };
+test('planPayment: amount comes from the studio quotation, in paise', () => {
+  assert.deepEqual(planPayment(quote, '2026-12-16'), { ok: true, amountPaise: 125050 });
+  assert.deepEqual(planPayment({ ...quote, status: 'approved' }, '2026-12-16'), { ok: true, amountPaise: 125050 });
 });
-test('planPayment refuses other users, drafts, expired, unlinked and zero quotations', () => {
-  const code = (q: typeof quote | null, u = 'u1') => { const r = planPayment(q, u, '2026-12-16'); return r.ok ? 'ok' : r.code; };
-  assert.equal(code(quote, 'u2'), 'no-quotation');
+test('planPayment refuses drafts, withdrawn, rejected, expired, unlinked and zero quotations', () => {
+  const code = (q: typeof quote | null) => { const r = planPayment(q, '2026-12-16'); return r.ok ? 'ok' : r.code; };
   assert.equal(code(null), 'no-quotation');
-  assert.equal(code({ ...quote, status: 'sent' }), 'not-approved');
+  assert.equal(code({ ...quote, status: 'draft' }), 'not-approved');
+  assert.equal(code({ ...quote, status: 'expired' }), 'not-approved');
+  assert.equal(code({ ...quote, status: 'rejected' }), 'not-approved');
   assert.equal(code({ ...quote, valid_until: '2026-12-01' }), 'expired');
   assert.equal(code({ ...quote, order_id: null }), 'no-order');
   assert.equal(code({ ...quote, total_amount: 0 }), 'bad-amount');
+});
+test('link secrets are 64 hex characters and stored only as a SHA-256 hash', async () => {
+  assert.ok(looksLikeToken('a'.repeat(64)));
+  assert.ok(!looksLikeToken('short') && !looksLikeToken(42) && !looksLikeToken('G'.repeat(64)));
+  const { createHash } = await import('node:crypto');
+  assert.equal(await hashToken('abc'), createHash('sha256').update('abc').digest('hex'));
 });
 test('createRazorpayOrder sends amount in paise with basic auth and returns the order id', async () => {
   let seen: { url: string; init: { headers: Record<string, string>; body: string } } | null = null;

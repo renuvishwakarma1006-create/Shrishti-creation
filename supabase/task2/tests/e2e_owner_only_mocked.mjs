@@ -128,4 +128,52 @@ for (const gone of ['/login', '/signup', '/account', '/canva/done', '/canva/call
   await page.goto(BASE + '/orders'); await page.waitForSelector('[data-testid="orders-page"]');
   ok('My Orders page needs no login and offers WhatsApp', (await page.locator('[data-testid="orders-page"] a[href*="wa.me"]').count()) === 1);
   await done(page); }
+const TOKEN = 'ab'.repeat(32);
+async function payPage(mode) {
+  const page = await newPage(); const calls = [];
+  const state = { paid: false };
+  await page.route('**/functions/v1/payments', async (route) => {
+    const b = JSON.parse(route.request().postData() || '{}'); calls.push(b);
+    const json = (status, body) => route.fulfill({ status, headers: { 'access-control-allow-origin': '*', 'content-type': 'application/json' }, body: JSON.stringify(body) });
+    if (b.token !== TOKEN) return json(404, { error: 'This payment link is not valid. Please ask the studio for a new one.', code: 'no-quotation' });
+    const quote = { service_title: 'Wedding card', customer_name: 'Asha', base_amount: 1200, rush_charge: 100, extra_design_charge: 0, total_amount: 1300, quantity_note: '200 cards', notes: '', status: mode === 'expired' ? 'expired' : 'sent', valid_until: null };
+    if (b.action === 'get-quote') return json(200, { quote, orderStatus: 'awaiting_confirmation', payment: state.paid ? { status: 'paid', reference: 'pay_TEST1', refundStatus: 'none' } : null });
+    if (b.action === 'payment-status') return json(200, { status: state.paid ? 'paid' : 'created' });
+    if (b.action === 'create-order') return json(200, { keyId: 'rzp_test_x', orderId: 'order_X', amountPaise: 130000 });
+    return json(400, { error: 'bad', code: 'bad-request' });
+  });
+  await page.addInitScript((m) => {
+    window.Razorpay = function (o) { this.o = o; this.cb = {}; this.on = (ev, cb) => { this.cb[ev] = cb; }; this.open = () => { window.__rz = o; setTimeout(() => { if (m === 'fail') this.cb['payment.failed'](); else if (m === 'cancel') o.modal.ondismiss(); else { window.__markPaid(); o.handler({ razorpay_payment_id: 'pay_TEST1', razorpay_order_id: 'order_X', razorpay_signature: 'sig' }); } }, 50); }; };
+  }, mode);
+  await page.exposeFunction('__markPaid', () => { state.paid = true; });
+  await page.goto(BASE + '/pay/' + TOKEN);
+  return { page, calls };
+}
+{ const { page, calls } = await payPage('ok'); await page.waitForSelector('[data-testid="pay-page"]');
+  ok('private link shows the quotation total from the server and the order status', /1,300/.test(await page.locator('[data-testid="pay-total"]').innerText()) && /Awaiting your confirmation/.test(await page.locator('[data-testid="order-status"]').innerText()));
+  ok('page is reachable without any login (no auth calls)', !page.seen.some((x) => x.startsWith('/auth/v1/token')));
+  await page.locator('[data-testid="pay-button"]').click(); await page.waitForSelector('[data-testid="pay-paid"]', { timeout: 20000 });
+  const rz = await page.evaluate(() => window.__rz);
+  ok('checkout opens with the server order, test key and amount in paise (no secret in the browser)', rz.order_id === 'order_X' && rz.key === 'rzp_test_x' && rz.amount === 130000 && !JSON.stringify(rz).includes('secret'));
+  ok('browser never sends an amount to the server', calls.every((c) => !('amount' in c) && !('amountPaise' in c)));
+  ok('paid state shows the payment reference after server confirmation', /pay_TEST1/.test(await page.locator('[data-testid="pay-paid"]').innerText()) && (await page.locator('[data-testid="pay-button"]').count()) === 0);
+  await done(page); }
+{ const { page } = await payPage('fail'); await page.waitForSelector('[data-testid="pay-button"]'); await page.locator('[data-testid="pay-button"]').click(); await page.waitForSelector('[data-testid="pay-notice"]');
+  ok('failed payment shows a calm message and allows another try', /did not go through/i.test(await page.locator('[data-testid="pay-notice"]').innerText()) && (await page.locator('[data-testid="pay-button"]').count()) === 1);
+  await done(page); }
+{ const { page } = await payPage('cancel'); await page.waitForSelector('[data-testid="pay-button"]'); await page.locator('[data-testid="pay-button"]').click(); await page.waitForSelector('[data-testid="pay-notice"]');
+  ok('cancelled payment says nothing was charged and allows retry', /cancelled/i.test(await page.locator('[data-testid="pay-notice"]').innerText()) && (await page.locator('[data-testid="pay-button"]').count()) === 1);
+  await done(page); }
+{ const { page } = await payPage('expired'); await page.waitForSelector('[data-testid="pay-page"]');
+  ok('an expired or unapproved quotation cannot be paid (no pay button)', (await page.locator('[data-testid="pay-button"]').count()) === 0);
+  await done(page); }
+{ const page = await newPage(); await page.route('**/functions/v1/payments', (r) => r.fulfill({ status: 404, headers: { 'access-control-allow-origin': '*', 'content-type': 'application/json' }, body: JSON.stringify({ error: 'This payment link is not valid. Please ask the studio for a new one.', code: 'no-quotation' }) }));
+  await page.goto(BASE + '/pay/' + 'cd'.repeat(32)); await page.waitForSelector('[data-testid="pay-error"]');
+  ok('an invalid link shows a clear error and a way to contact the studio', /not valid/i.test(await page.locator('[data-testid="pay-error"]').innerText()) && (await page.locator('[data-testid="pay-error"] a[href*="wa.me"]').count()) === 1);
+  await page.goto(BASE + '/orders'); await page.waitForSelector('[data-testid="orders-form"]');
+  await page.locator('[data-testid="orders-form"] input').fill('not a link'); await page.locator('[data-testid="orders-form"] button[type="submit"]').click();
+  ok('My Orders rejects text that is not an order link', /does not look like an order link/i.test(await page.locator('[data-testid="orders-form"]').innerText()));
+  await page.locator('[data-testid="orders-form"] input').fill('https://x.test/pay/' + 'ef'.repeat(32)); await page.locator('[data-testid="orders-form"] button[type="submit"]').click(); await page.waitForTimeout(600);
+  ok('My Orders opens the order from a pasted link', new URL(page.url()).pathname === '/pay/' + 'ef'.repeat(32));
+  await done(page); }
 console.log(`--- PASS: ${pass}  FAIL: ${fail}`); await browser.close(); srv.close(); process.exit(fail ? 1 : 0);
