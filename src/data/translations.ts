@@ -11,7 +11,7 @@ export const LANGUAGES: { code: Lang; native: string; english: string }[] = [
 
 type Dict = Record<string, string>;
 const en: Dict = {
-  'nav.home': 'Home', 'nav.services': 'Products & Services', 'nav.designs': 'Design Templates', 'nav.customize': 'Customize with Canva', 'nav.orders': 'My Orders', 'nav.business': 'Business Solutions', 'nav.work': 'Our Work', 'nav.about': 'About Us', 'nav.pricing': 'Pricing', 'nav.reviews': 'Reviews', 'nav.contact': 'Contact Us', 'nav.account': 'My Account',
+  'nav.home': 'Home', 'nav.services': 'Products & Services', 'nav.designs': 'Design Templates', 'nav.orders': 'My Orders', 'nav.business': 'Business Solutions', 'nav.work': 'Our Work', 'nav.about': 'About Us', 'nav.pricing': 'Pricing', 'nav.reviews': 'Reviews', 'nav.contact': 'Contact Us', 'nav.account': 'My Account',
   'cta.start': 'Start Your Design', 'cta.work': 'See our work', 'cta.whatsapp': 'WhatsApp us', 'cta.login': 'Log in', 'cta.signup': 'Create account', 'cta.viewAll': 'View all', 'cta.order': 'Order this service', 'cta.enquiry': 'Send an enquiry',
   'gate.title': 'Welcome to Shrishti Creation Point', 'gate.text': 'Please choose your language and sign in to continue. It takes less than a minute, and lets you track your orders, quotations and designs.', 'gate.language': 'Choose your language', 'gate.hint': 'You can change the language any time from the top of the page.',
   'home.eyebrow': 'Creative design and printing · Shujalpur',
@@ -28,7 +28,7 @@ const en: Dict = {
   'lang.label': 'Language',
 };
 const hi: Dict = {
-  'nav.home': 'होम', 'nav.services': 'प्रोडक्ट और सेवाएँ', 'nav.designs': 'डिज़ाइन टेम्पलेट', 'nav.customize': 'Canva से कस्टमाइज़ करें', 'nav.orders': 'मेरे ऑर्डर', 'nav.business': 'बिज़नेस सॉल्यूशन', 'nav.work': 'हमारा काम', 'nav.about': 'हमारे बारे में', 'nav.pricing': 'कीमत', 'nav.reviews': 'समीक्षाएँ', 'nav.contact': 'संपर्क', 'nav.account': 'मेरा खाता',
+  'nav.home': 'होम', 'nav.services': 'प्रोडक्ट और सेवाएँ', 'nav.designs': 'डिज़ाइन टेम्पलेट', 'nav.orders': 'मेरे ऑर्डर', 'nav.business': 'बिज़नेस सॉल्यूशन', 'nav.work': 'हमारा काम', 'nav.about': 'हमारे बारे में', 'nav.pricing': 'कीमत', 'nav.reviews': 'समीक्षाएँ', 'nav.contact': 'संपर्क', 'nav.account': 'मेरा खाता',
   'cta.start': 'अपना डिज़ाइन शुरू करें', 'cta.work': 'हमारा काम देखें', 'cta.whatsapp': 'व्हाट्सऐप करें', 'cta.login': 'लॉग इन', 'cta.signup': 'खाता बनाएँ', 'cta.viewAll': 'सभी देखें', 'cta.order': 'यह सेवा ऑर्डर करें', 'cta.enquiry': 'पूछताछ भेजें',
   'gate.title': 'श्रृष्टि क्रिएशन पॉइंट में आपका स्वागत है', 'gate.text': 'जारी रखने के लिए अपनी भाषा चुनें और साइन इन करें। एक मिनट से कम लगता है, और आप अपने ऑर्डर, कोटेशन और डिज़ाइन देख सकते हैं।', 'gate.language': 'अपनी भाषा चुनें', 'gate.hint': 'भाषा आप कभी भी पेज के ऊपर से बदल सकते हैं।',
   'home.eyebrow': 'रचनात्मक डिज़ाइन और प्रिंटिंग · शुजालपुर',

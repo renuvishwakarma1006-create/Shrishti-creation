@@ -47,18 +47,11 @@ for (const gone of ['/login', '/signup', '/account', '/canva/done', '/canva/call
   ok('quote form opens with no login or wall', (await page.locator('[data-testid="account-wall"]').count()) === 0);
   ok('enquiry form shows the product card (photo or initial, details, sent-with-enquiry note)', /sent with your enquiry/i.test(await page.locator('[data-testid="enquiry-product"]').innerText()));
   await done(page); }
-{ const page = await newPage(); await page.goto(BASE + '/services/wedding-invitations/hindu-wedding-invitations'); await page.waitForSelector('[data-testid="design-in-canva"]');
-  ok('service page has Edit in Canva with no login', /edit in canva/i.test(await page.locator('[data-testid="design-in-canva"]').innerText()));
-  const before = page.seen.length;
-  await page.locator('[data-testid="design-in-canva"]').click(); await page.waitForSelector('[data-testid="canva-guide"]');
-  ok('guide shows the exact Canva size for this service', /1050 × 1500 px/.test(await page.locator('[data-testid="canva-size"]').innerText()));
-  ok('guide offers Open Canva in a new tab', (await page.locator('[data-testid="canva-guide"] a[href="https://www.canva.com/"][target="_blank"]').count()) === 1);
-  ok('opening the guide asks nothing from Supabase (no account, nothing stored)', page.seen.length === before);
-  await page.locator('[data-testid="canva-guide"] a[href^="/quote?service="]').click(); await page.waitForSelector('form[aria-label="Request a quote"]');
-  ok('continue goes to the enquiry form with the service chosen', /service=hindu-wedding-invitations/.test(page.url()));
+{ const page = await newPage(); await page.goto(BASE + '/services/wedding-invitations/hindu-wedding-invitations'); await page.waitForSelector('h1'); await page.waitForTimeout(800);
+  ok('service page has no Canva button or wording', (await page.locator('[data-testid="design-in-canva"]').count()) === 0 && !/canva/i.test(await page.locator('main').innerText()));
   await done(page); }
 { const page = await newPage(); await page.goto(BASE + '/business/restaurant'); await page.waitForSelector('[data-testid="business-graphics"]');
-  ok('business graphics offer Edit in Canva', (await page.locator('[data-testid="business-graphics"] [data-testid="design-in-canva"]').count()) >= 1);
+  ok('business graphics have no Canva button', (await page.locator('[data-testid="design-in-canva"]').count()) === 0 && !/canva/i.test(await page.locator('main').innerText()));
   await done(page); }
 { const page = await newPage(); await page.goto(BASE + '/admin'); await page.waitForSelector('[data-testid="admin-login-form"]');
   ok('admin shows the owner login form', /owner login/i.test(await page.locator('h1').innerText()));
@@ -116,7 +109,7 @@ for (const gone of ['/login', '/signup', '/account', '/canva/done', '/canva/call
   await done(page); }
 { const page = await newPage(); await page.goto(BASE + '/'); await page.waitForSelector('header nav');
   const navText = (await page.locator('header nav a').allInnerTexts()).map((t) => t.trim().toLowerCase());
-  ok('navigation is the seven requested items', JSON.stringify(navText) === JSON.stringify(['home', 'products & services', 'design templates', 'customize with canva', 'my orders', 'about us', 'contact us']));
+  ok('navigation is the six items (no Canva page)', JSON.stringify(navText) === JSON.stringify(['home', 'products & services', 'design templates', 'my orders', 'about us', 'contact us']));
   const footerLinks = await page.locator('footer a').evaluateAll((as) => as.map((a) => a.getAttribute('href')));
   ok('footer links every policy page and pricing details', ['/privacy', '/terms', '/refund-policy', '/delivery-policy', '/pricing', '/contact'].every((h) => footerLinks.includes(h)));
   for (const [path, id, re] of [['/refund-policy', 'refund-policy', /refund/i], ['/delivery-policy', 'delivery-policy', /deliver/i]]) {
@@ -124,8 +117,12 @@ for (const gone of ['/login', '/signup', '/account', '/canva/done', '/canva/call
     const txt = await page.locator(`[data-testid="${id}"]`).innerText();
     ok(`${path} is public, readable and shows business contact block`, re.test(txt) && /Phone \/ WhatsApp/.test(txt) && /Owner to (add|confirm)|\d{6,}/.test(txt));
   }
-  await page.goto(BASE + '/customize'); await page.waitForSelector('[data-testid="canva-list"]');
-  ok('Customize with Canva lists services with a guide button and the 4 steps', (await page.locator('[data-testid="canva-list"] [data-testid="design-in-canva"]').count()) >= 5 && (await page.locator('[data-testid="canva-steps"] li').count()) === 4);
+  await page.goto(BASE + '/customize'); await page.waitForSelector('h1'); await page.waitForTimeout(500);
+  ok('the old Customize link lands on Products and Services', !/canva/i.test(await page.locator('main').innerText()));
+  for (const path of ['/', '/services', '/designs', '/faq', '/privacy', '/terms', '/about', '/contact', '/pricing', '/quote']) {
+    await page.goto(BASE + path); await page.waitForSelector('h1'); await page.waitForTimeout(500);
+    ok(`no Canva wording on ${path}`, !/canva/i.test(await page.locator('body').innerText()));
+  }
   await page.goto(BASE + '/orders'); await page.waitForSelector('[data-testid="orders-page"]');
   ok('My Orders page needs no login and offers WhatsApp', (await page.locator('[data-testid="orders-page"] a[href*="wa.me"]').count()) === 1);
   await done(page); }

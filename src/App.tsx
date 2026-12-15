@@ -32,7 +32,6 @@ const AboutPage = lazy(() => import('@/pages/InfoPages').then((m) => ({ default:
 const ContactPage = lazy(() => import('@/pages/InfoPages').then((m) => ({ default: m.ContactPage })));
 const FaqPage = lazy(() => import('@/pages/InfoPages').then((m) => ({ default: m.FaqPage })));
 const PrivacyPage = lazy(() => import('@/pages/InfoPages').then((m) => ({ default: m.PrivacyPage })));
-const CustomizePage = lazy(() => import('@/pages/CustomizePage'));
 const CartPage = lazy(() => import('@/pages/CartPage'));
 const PayPage = lazy(() => import('@/pages/PayPage'));
 const OrdersPage = lazy(() => import('@/pages/OrdersPage'));
@@ -103,6 +102,7 @@ function renderPage(root: string | undefined, child: string | undefined, third?:
     case 'video-studio':
     case 'template-library':
     case 'templates':
+    case 'customize':
       return <ServicesPage />;
     case 'enquiry':
       return child ? <EnquiryPage token={child} /> : <NotFound />;
@@ -116,8 +116,6 @@ function renderPage(root: string | undefined, child: string | undefined, third?:
       return <FaqPage />;
     case 'privacy':
       return <PrivacyPage />;
-    case 'customize':
-      return <CustomizePage />;
     case 'orders':
       return <OrdersPage />;
     case 'cart':
@@ -145,7 +143,7 @@ const STATIC_SEO: Record<string, { title: string; description: string }> = {
   categories: { title: 'Product Categories', description: 'Explore every design and printing category: invitations, business stationery, marketing material, packaging, books and custom work.' },
   services: { title: 'Design & Printing Services', description: 'Wedding and festival designs, business printing, flex advertising, social media, branding and video design from Shrishti Creation Point. Request a quotation.' },
   business: { title: 'Business Solutions: Graphics for Every Business', description: 'Restaurant, clothing, jewellery, salon, clinic, school, real estate and more: see every graphic your kind of business needs and order it from Shrishti Creation Point.' },
-  designs: { title: 'Design Gallery', description: 'Browse designs made in Canva by Shrishti Creation Point, pick one and send an enquiry with it, or share it on WhatsApp.' },
+  designs: { title: 'Design Gallery', description: 'Browse designs by Shrishti Creation Point, pick one and send an enquiry with it, or share it on WhatsApp.' },
   reviews: { title: 'Customer Reviews & Ratings', description: 'Read and write reviews of Shrishti Creation Point, a graphic design and printing studio in Shujalpur Mandi.' },
   pricing: { title: 'Pricing & Quotations', description: 'How pricing works at Shrishti Creation Point: send an enquiry, receive a written quotation, approve it, then your order is confirmed.' },
   quote: { title: 'Enquiry & Quotation Request', description: 'Tell us what you need and receive a personal quotation for design and printing work.' },
@@ -156,7 +154,6 @@ const STATIC_SEO: Record<string, { title: string; description: string }> = {
   privacy: { title: 'Privacy Policy', description: 'How Shrishti Creation Point handles the information you share through this website.' },
   'refund-policy': { title: 'Refund & Cancellation Policy', description: 'How cancellations, revisions and refunds work for design and printing orders at Shrishti Creation Point.' },
   'delivery-policy': { title: 'Delivery Policy', description: 'How digital designs and printed products are delivered by Shrishti Creation Point.' },
-  customize: { title: 'Customize with Canva', description: 'Design your own invitation, card or poster in Canva at the right size, then send it to Shrishti Creation Point for a quotation and printing.' },
   cart: { title: 'Your Cart', description: 'Review the fixed-price items in your cart and continue to payment.' },
   orders: { title: 'My Orders', description: 'Track your design and printing order with Shrishti Creation Point.' },
   terms: { title: 'Terms & Conditions', description: 'Terms for using the Shrishti Creation Point website and ordering design and printing work.' },

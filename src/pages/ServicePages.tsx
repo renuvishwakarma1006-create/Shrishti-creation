@@ -5,7 +5,6 @@ import { randomId, useCatalog } from '@/lib/store';
 import { formatPrice, useServices } from '@/lib/services';
 import { whatsappLink } from '@/lib/whatsapp';
 import { ReviewsPanel } from '@/components/Reviews';
-import { EditInCanvaButton } from '@/components/EditInCanva';
 import { addToCart, useFixedPriceIds } from '@/lib/cart';
 import type { Service, ServiceCategory } from '@/data/services';
 import type { Enquiry } from '@/lib/types';
@@ -135,10 +134,8 @@ export function ServiceDetailPage({ categoryId, serviceId }: { categoryId: strin
                 <AddToCartButton serviceId={service.id} />
                 <LinkButton variant="coral" href={`/quote?service=${service.id}&intent=order`} className="justify-center"><Sparkles size={15} /> Order this service</LinkButton>
                 <LinkButton variant="outline" href={`/quote?service=${service.id}`} className="justify-center">Send an enquiry</LinkButton>
-                <EditInCanvaButton service={service} />
                 <LinkButton variant="outline" href={whatsappLink(database.settings, `Hello ${database.settings.studioName}, I am interested in: ${service.title}`)} external className="justify-center"><MessageCircle size={15} /> WhatsApp</LinkButton>
               </div>
-              {service.canva ? <p className="mt-5 text-xs leading-5 text-[#777981]">Prefer to design it yourself? Tap <b>Edit in Canva</b>, make it with your own Canva account, then send us the link for printing or polishing. No sign-up needed here.</p> : null}
             </div>
           </div>
           <div className="mt-12"><ReviewsPanel target="service" targetId={service.id} label={service.title} /></div>
@@ -154,7 +151,7 @@ export function ServiceDetailPage({ categoryId, serviceId }: { categoryId: strin
   );
 }
 
-/** Design-free enquiry: a customer asks for a quote (optionally with a Canva or file link). Sent through the live `submit-enquiry` function. */
+/** Design-free enquiry: a customer asks for a quote (optionally with a file link). Sent through the live `submit-enquiry` function. */
 export function QuotePage() {
   const { categories, services } = useServices();
   const { database, submitEnquiry } = useCatalog();
@@ -190,7 +187,7 @@ export function QuotePage() {
     event.preventDefault();
     if (busyRef.current) return;
     setError('');
-    if (link && !/^https:\/\/\S+$/i.test(link.trim())) return setError('The design link must start with https:// (for example a Canva share link).');
+    if (link && !/^https:\/\/\S+$/i.test(link.trim())) return setError('The design link must start with https:// (for example a Google Drive share link).');
     if (!notes.trim() && !link.trim()) return setError('Please tell us a little about what you need, or add a design link.');
     busyRef.current = true; setBusy(true);
     const enquiry: Enquiry = {
@@ -225,7 +222,7 @@ export function QuotePage() {
           <h1 className="font-display text-4xl font-semibold leading-[1] tracking-[-0.03em] sm:text-5xl">{isOrder ? 'Place your order request.' : 'Tell us what you need.'}<br /><em className="font-serif font-normal text-[#e42b52]">{isOrder ? 'We confirm the price first.' : 'We will quote for it.'}</em></h1>
           <p className="mt-5 max-w-md text-base leading-7 text-[#686a70]">There is no online checkout yet. We review your brief, send a quotation, and work starts only after you approve it.</p>
           <ul className="mt-6 space-y-2 text-sm text-[#686a70]">
-            <li className="flex gap-2"><Check size={15} className="mt-1 shrink-0 text-[#e42b52]" /> Have a Canva design? Paste its share link below.</li>
+            <li className="flex gap-2"><Check size={15} className="mt-1 shrink-0 text-[#e42b52]" /> Have your own design? Paste its share link below.</li>
             <li className="flex gap-2"><Check size={15} className="mt-1 shrink-0 text-[#e42b52]" /> Want us to design it? Just describe your idea.</li>
             <li className="flex gap-2"><Check size={15} className="mt-1 shrink-0 text-[#e42b52]" /> Nothing is sent to WhatsApp automatically.</li>
           </ul>
@@ -252,7 +249,7 @@ export function QuotePage() {
             <Field label="Phone (optional)"><TextInput value={shownPhone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" autoComplete="tel" placeholder="10 to 15 digits" /></Field>
           </div>
           <Field label="Quantity or size (optional)"><TextInput value={quantity} onChange={(e) => setQuantity(e.target.value)} maxLength={100} placeholder="e.g. 500 cards, A4, 6 x 3 ft" /></Field>
-          <Field label="Design link (optional)" hint="A Canva share link or a Drive link to your design, https only."><TextInput value={link} onChange={(e) => setLink(e.target.value)} inputMode="url" placeholder="https://www.canva.com/design/..." /></Field>
+          <Field label="Design link (optional)" hint="A share link to your design (for example Google Drive), https only."><TextInput value={link} onChange={(e) => setLink(e.target.value)} inputMode="url" placeholder="https://drive.google.com/..." /></Field>
           <Field label="Your brief"><TextArea rows={5} value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={2000} placeholder="Names, dates, colours, language, deadline, anything we should know." /></Field>
           <input type="text" tabIndex={-1} autoComplete="off" aria-hidden="true" value={website} onChange={(e) => setWebsite(e.target.value)} className="absolute -left-[9999px] h-0 w-0 opacity-0" name="website" />
           {error ? <StateMessage tone="error">{error}</StateMessage> : null}

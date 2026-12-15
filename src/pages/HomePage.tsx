@@ -37,7 +37,7 @@ const PALETTE_BY_CATEGORY: Record<string, string> = { 'wedding-invitations': 'ru
 
 const STEPS = [
   { n: '01', title: 'Choose a service', text: 'Browse invitations, cards, posters, banners, logos and video designs.' },
-  { n: '02', title: 'Share your brief', text: 'Tell us names, dates, colours and quantity, or send a design you made in Canva.' },
+  { n: '02', title: 'Share your brief', text: 'Tell us names, dates, colours and quantity, or send a design of your own.' },
   { n: '03', title: 'Review and approve', text: 'We design, you review the proof, and nothing is printed before you approve it.' },
   { n: '04', title: 'Print and deliver', text: 'Print-ready files, careful printing and local delivery from Shujalpur.' },
 ];
@@ -170,7 +170,7 @@ export default function HomePage() {
           <div>
             <Eyebrow>Design gallery</Eyebrow>
             <h2 className="font-display text-3xl font-semibold leading-[1.05] tracking-[-0.03em] sm:text-5xl">See a design you like?<br /><em className="font-serif font-normal text-[#e42b52]">Pick it.</em></h2>
-            <p className="mt-4 max-w-md text-sm leading-7 text-[#686a70]">Browse Canva designs from the studio, send an enquiry with the one you choose, or pass it on over WhatsApp.</p>
+            <p className="mt-4 max-w-md text-sm leading-7 text-[#686a70]">Browse designs from the studio, send an enquiry with the one you choose, or pass it on over WhatsApp.</p>
             <div className="mt-6"><LinkButton variant="coral" href="/designs">Open the gallery <ArrowRight size={16} /></LinkButton></div>
           </div>
           <div className="h-[260px] sm:h-[340px]"><Suspense fallback={null}><Scene3D images={SCENE_IMAGES} className="h-full w-full" /></Suspense></div>
@@ -307,7 +307,7 @@ export default function HomePage() {
             <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#ffaf70]">Your own design</p>
             <h2 className="mt-3 font-display text-3xl font-semibold leading-tight tracking-[-0.03em] sm:text-4xl">Already have a design? Send it to us.</h2>
             <p className="mt-4 max-w-lg text-sm leading-7 text-white/65">
-              Made something in Canva or anywhere else? Paste its share link in an enquiry and we will check it, polish it and print it. Or just tell us your idea and we will design it for you.
+              Made something yourself? Paste its share link in an enquiry and we will check it, polish it and print it. Or just tell us your idea and we will design it for you.
             </p>
             <div className="mt-7 flex flex-wrap gap-3">
               <LinkButton variant="coral" href="/quote">Send an enquiry</LinkButton>

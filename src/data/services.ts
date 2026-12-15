@@ -93,7 +93,7 @@ const CATALOGUE: Record<string, { blurb: string; delivery: string; rows: Row[] }
     rows: [['Logo design', custom(1500, 1500)], ['Brand identity', custom(1500, 1500)], ['Business stationery', A4], ['Colour palettes', custom(1500, 1500)], ['Typography selection', custom(1500, 1500)], ['Packaging identity', custom(1200, 1200)], ['Brand guideline documents', { kind: 'preset', name: 'doc' }]],
   },
   'video-presentation': {
-    blurb: 'Animated or slide design for', delivery: 'Video files are produced by the studio or in Canva; turnaround depends on length.',
+    blurb: 'Animated or slide design for', delivery: 'Video files are produced by the studio; turnaround depends on length.',
     rows: [
       ['Wedding invitation videos', STORY], ['Haldi and Mehndi invitation videos', STORY], ['Birthday invitation videos', STORY], ['Festival videos', STORY], ['Promotional video designs', STORY], ['Product promotional designs', STORY],
       ['Business presentations', { kind: 'preset', name: 'presentation' }], ['Educational presentations', { kind: 'preset', name: 'presentation' }], ['Social media video designs', STORY],
