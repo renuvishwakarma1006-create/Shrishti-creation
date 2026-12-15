@@ -255,3 +255,26 @@ html:lang(en) .font-wide { text-transform: uppercase; }
 .social-dot { display: inline-flex; height: 42px; width: 42px; align-items: center; justify-content: center; border-radius: 999px; border: 1px solid rgba(255,255,255,.22); color: #fff; transition: background .25s, color .25s; }
 .social-dot:hover { background: #fff; color: #111; }
 @media (prefers-reduced-motion: reduce) { .nv-row, .nv-row .nv-title { transition: none; } .nv-list .nv-row:hover .nv-title { transform: none; } }
+
+/* ---- 3D laptop (reference video opening shot) ---- */
+.laptop-stage { --p: 0; perspective: 1500px; display: flex; justify-content: center; padding: 3rem 0 2rem; }
+.laptop { width: min(760px, 92%); transform-style: preserve-3d; transform: rotateX(calc(58deg - 52deg * var(--p))) rotateZ(calc(-24deg + 24deg * var(--p))) rotateY(calc(10deg - 10deg * var(--p))) translateY(calc(40px * (1 - var(--p)))); transition: transform .12s linear; will-change: transform; }
+.laptop-screen { aspect-ratio: 16 / 10; border-radius: 14px 14px 4px 4px; background: #17181b; border: 6px solid #2b2c30; box-shadow: 0 40px 80px -30px rgba(0,0,0,.7), inset 0 0 0 1px rgba(255,255,255,.06); padding: 4% 5%; overflow: hidden; position: relative; }
+.laptop-bar { display: flex; justify-content: space-between; font-size: clamp(7px, 1.2vw, 11px); font-weight: 700; color: #fff; }
+.laptop-links { display: flex; gap: 1.2em; font-style: normal; color: rgba(255,255,255,.55); font-weight: 500; }
+.laptop-links i { font-style: normal; }
+.laptop-word { font-family: 'Michroma', sans-serif; font-size: clamp(1.6rem, 7.6vw, 4.6rem); line-height: 1; margin: 6% 0 4%; background: linear-gradient(90deg, #e42b52, #f0733e 55%, #ffaf70); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.laptop-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3%; }
+.laptop-cards img { width: 100%; aspect-ratio: 1.1; object-fit: cover; border-radius: 8px; opacity: .95; }
+.laptop-base { height: 14px; margin: 0 -4%; border-radius: 0 0 18px 18px; background: linear-gradient(#3a3b40, #1f2023); box-shadow: 0 30px 40px -20px rgba(0,0,0,.6); }
+@media (prefers-reduced-motion: reduce) { .laptop { transition: none; } }
+
+/* ---- Display type: wide rounded caps like the reference video, colours unchanged ---- */
+.site-3d h1, .site-3d h2 { font-family: 'Michroma', 'Noto Sans Devanagari Variable', sans-serif; font-weight: 400; text-transform: uppercase; letter-spacing: -0.01em; line-height: 1.18; }
+.site-3d h1 { font-size: clamp(1.5rem, 4.4vw, 3.4rem) !important; }
+.site-3d h2 { font-size: clamp(1.15rem, 3vw, 2.3rem) !important; }
+.site-3d h1 em, .site-3d h2 em { font-family: inherit; font-style: normal; color: #e42b52; }
+.landing-hero h1 em, .site-3d [class*="bg-[#1e2024]"] h2 em { color: #ff5c7c; }
+.site-3d h1.font-display, .site-3d h2.font-display, .site-3d h3.font-display.nv-title { font-family: 'Michroma', 'Noto Sans Devanagari Variable', sans-serif; font-weight: 400; }
+.site-3d .landing-hero h1 { font-size: clamp(1.35rem, 2.6vw, 2.3rem) !important; }
+.site-3d h1, .site-3d h2 { text-shadow: none !important; }

@@ -23,6 +23,7 @@ export const defaultSettings: WebsiteSettings = {
 export const navigation = [
   { label: 'Home', to: '/', key: 'nav.home' },
   { label: 'Services', to: '/services', key: 'nav.services' },
+  { label: 'Designs', to: '/designs', key: 'nav.designs' },
   { label: 'Business Solutions', to: '/business', key: 'nav.business' },
   { label: 'Our Work', to: '/portfolio', key: 'nav.work' },
   { label: 'About Us', to: '/about', key: 'nav.about' },

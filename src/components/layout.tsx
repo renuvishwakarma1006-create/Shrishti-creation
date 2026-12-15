@@ -8,6 +8,7 @@ import { useCatalog } from '@/lib/store';
 import { navigation } from '@/data/site';
 import { mailLink, telLink, whatsappLink } from '@/lib/whatsapp';
 import { BrandMark, Container } from '@/components/ui';
+import { QuickStartHost, openQuickStart } from '@/components/QuickStart';
 import type { WebsiteSettings } from '@/lib/types';
 
 /** One shell for every page: promo bar, sticky header, page content, footer and WhatsApp button. */
@@ -67,9 +68,9 @@ function Header() {
         </nav>
 
         <div className="hidden items-center gap-3 sm:flex">
-          <Link to="/services" className="button-coral whitespace-nowrap px-4 py-3 text-xs 2xl:px-5 2xl:text-sm">
+          <button type="button" onClick={() => openQuickStart()} className="button-coral whitespace-nowrap px-4 py-3 text-xs 2xl:px-5 2xl:text-sm" data-testid="header-start">
             <Sparkles size={15} /> {t('cta.start')}
-          </Link>
+          </button>
           <LanguageSwitcher />
           <a
             href={whatsappLink(settings, 'Hello Shrishti Creation Point, I would like to start a design project.')}
@@ -97,9 +98,9 @@ function Header() {
 
       {open ? (
         <div className="border-t border-[#ebe7e1] bg-[#fbfaf8] px-5 py-5 xl:hidden">
-          <Link to="/services" className="button-coral w-full justify-center">
+          <button type="button" onClick={() => { setOpen(false); openQuickStart(); }} className="button-coral w-full justify-center">
             <Sparkles size={15} /> {t('cta.start')}
-          </Link>
+          </button>
           <div className="mt-3 flex justify-center"><LanguageSwitcher /></div>
           <p className="mt-3 text-center text-[11px] font-semibold text-[#99999e]">
             New here? Tell us what you need — no login needed.
@@ -262,6 +263,7 @@ export function Layout({ children }: { children: ReactNode }) {
       <main>{children}</main>
       <Footer />
       <WhatsAppFab settings={settings} />
+      <QuickStartHost />
     </div>
   );
 }

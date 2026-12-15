@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { ArrowRight, ArrowUpRight, FileCheck2, Languages, MessageCircle, Palette, Printer, Sparkles, UserCheck, Wand2, Zap } from 'lucide-react';
 import { Link } from '@/lib/router';
 import { useCatalog } from '@/lib/store';
@@ -10,6 +10,11 @@ import { useLang } from '@/lib/i18n';
 import { mockupDataUri } from '@/lib/mockups';
 import { BUSINESS_TYPES } from '@/data/businesses';
 import { ReviewsPanel } from '@/components/Reviews';
+import { LaptopShowcase } from '@/components/LaptopShowcase';
+import { QuickStartForm, openQuickStart } from '@/components/QuickStart';
+
+const Scene3D = lazy(() => import('@/components/Scene3D'));
+const SCENE_IMAGES = BUSINESS_TYPES.slice(0, 5).map((b) => mockupDataUri(`${b.id}:${b.graphics[0]?.title ?? b.name}`, { kind: b.graphics[0]?.kind ?? 'poster', palette: b.palette, title: b.graphics[0]?.title ?? b.name, width: 640, height: 880 }));
 
 const SHOWCASES = [
   { categoryId: 'wedding-invitations', count: 8, eyebrow: 'Indian weddings & celebrations', title: 'Invitations for every tradition.', text: 'Hindu, Muslim, Christian and Sikh wedding cards, plus haldi, mehndi, reception, birthday and function invitations.' },
@@ -136,7 +141,7 @@ export default function HomePage() {
                 <p className="blur-in mt-5 text-sm font-semibold italic text-[#ffaf70]" style={{ animationDelay: '.3s' }}>{settings.tagline}</p>
                 <p className="blur-in mt-4 max-w-xl text-base leading-7 text-[#c9c6c1]" style={{ animationDelay: '.4s' }}>{t('home.lead')}</p>
                 <div className="blur-in mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap" style={{ animationDelay: '.5s' }}>
-                  <LinkButton variant="coral" href="/services" className="justify-center"><Sparkles size={15} /> {t('cta.start')}</LinkButton>
+                  <button type="button" onClick={() => openQuickStart()} className="button-coral justify-center"><Sparkles size={15} /> {t('cta.start')}</button>
                   <LinkButton variant="outline" href="/portfolio" className="justify-center !border-white/30 !text-white hover:!border-white hover:!text-white">{t('cta.work')} <ArrowRight size={15} /></LinkButton>
                   <LinkButton variant="outline" href={whatsappLink(settings, 'Hello Shrishti Creation Point, I would like to discuss a design project.')} external className="justify-center !border-white/30 !text-white hover:!border-white hover:!text-white"><MessageCircle size={15} /> {t('cta.whatsapp')}</LinkButton>
                 </div>
@@ -154,6 +159,33 @@ export default function HomePage() {
             <p className="wordmark font-wide relative -mt-6 select-none text-center sm:-mt-10 lg:-mt-12" aria-hidden="true">
               {'SHRISHTI'.split('').map((ch, i) => <span key={i} className="wm-l" style={{ animationDelay: `${0.1 + i * 0.07}s` }}>{ch}</span>)}
             </p>
+          </div>
+        </Container>
+      </Section>
+
+      <Section className="overflow-hidden bg-[#121316] py-6" id="laptop"><Container><LaptopShowcase images={SCENE_IMAGES} /></Container></Section>
+
+      <Section className="overflow-hidden py-8 lg:py-12" id="design-gallery"><Container>
+        <div className="grid items-center gap-4 rounded-[2rem] border border-[#eadfd3] bg-white px-6 py-8 shadow-[0_30px_70px_-40px_rgba(30,32,36,.4)] lg:grid-cols-[0.8fr_1.2fr] lg:px-12" data-testid="home-gallery">
+          <div>
+            <Eyebrow>Design gallery</Eyebrow>
+            <h2 className="font-display text-3xl font-semibold leading-[1.05] tracking-[-0.03em] sm:text-5xl">See a design you like?<br /><em className="font-serif font-normal text-[#e42b52]">Pick it.</em></h2>
+            <p className="mt-4 max-w-md text-sm leading-7 text-[#686a70]">Browse Canva designs from the studio, send an enquiry with the one you choose, or pass it on over WhatsApp.</p>
+            <div className="mt-6"><LinkButton variant="coral" href="/designs">Open the gallery <ArrowRight size={16} /></LinkButton></div>
+          </div>
+          <div className="h-[260px] sm:h-[340px]"><Suspense fallback={null}><Scene3D images={SCENE_IMAGES} className="h-full w-full" /></Suspense></div>
+        </div>
+      </Container></Section>
+
+      <Section className="py-8 lg:py-12" id="quick-start">
+        <Container>
+          <div className="grid gap-8 rounded-[2rem] border border-[#ebe5de] bg-white p-6 sm:p-9 lg:grid-cols-[0.85fr_1.15fr] lg:gap-12" data-testid="quick-start-card">
+            <div className="flex flex-col justify-center">
+              <Eyebrow>Quick start</Eyebrow>
+              <h2 className="font-display text-3xl font-semibold leading-tight tracking-[-0.03em] sm:text-4xl">Start any job in one step.</h2>
+              <p className="mt-4 max-w-md text-sm leading-7 text-[#686a70]">Pick what you need, tell us in a line or two, and send. No sign-up and no browsing through pages. We reply with a personal quotation before anything is printed or charged.</p>
+            </div>
+            <QuickStartForm />
           </div>
         </Container>
       </Section>
@@ -351,7 +383,7 @@ export default function HomePage() {
         <Container className="text-center">
           <h2 className="font-display text-3xl font-semibold tracking-[-0.03em] sm:text-4xl">Ready to start your design?</h2>
           <div className="mt-6 flex flex-col items-center justify-center gap-3 sm:flex-row">
-            <LinkButton variant="coral" href="/services">{t('cta.start')}</LinkButton>
+            <button type="button" onClick={() => openQuickStart()} className="button-coral">{t('cta.start')}</button>
             <LinkButton variant="outline" href="/quote">{t('cta.enquiry')}</LinkButton>
             <LinkButton variant="outline" href={whatsappLink(settings, 'Hello Shrishti Creation Point, I would like to start a design project.')} external>Chat on WhatsApp</LinkButton>
           </div>
