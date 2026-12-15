@@ -531,8 +531,8 @@ export const ENQUIRY_RETRY_MESSAGE =
  * limiting, and the database no longer accepts anonymous inserts once migration 002 is applied.
  * A clear refusal from the function (invalid input, too many requests) is shown as written by the server.
  */
-async function submitEnquiryViaFunction(row: Row, website: string): Promise<EnquiryAck> {
-  if (!supabase) return 'manual';
+async function submitEnquiryViaFunction(row: Row, website: string): Promise<{ ack: EnquiryAck; id: string | null }> {
+  if (!supabase) return { ack: 'manual', id: null };
   const body = {
     customerName: row.customer_name,
     customerPhone: row.customer_phone,
@@ -550,7 +550,11 @@ async function submitEnquiryViaFunction(row: Row, website: string): Promise<Enqu
     website,
   };
   const { data, error } = await supabase.functions.invoke('submit-enquiry', { body });
-  if (!error) return (data as { ack?: string } | null)?.ack === 'sent' ? 'sent' : 'manual';
+  if (!error) {
+    const reply = data as { ack?: string; id?: string } | null;
+    // The server decides the enquiry id; keep it so this browser's copy matches the studio database.
+    return { ack: reply?.ack === 'sent' ? 'sent' : 'manual', id: typeof reply?.id === 'string' ? reply.id : null };
+  }
 
   const response = (error as { context?: unknown }).context;
   const status = response instanceof Response ? response.status : 0;
@@ -986,19 +990,23 @@ export const catalogService = {
 
   async saveEnquiry(database: Database, enquiry: Enquiry, honeypot = ''): Promise<{ database: Database; ack: EnquiryAck }> {
     const exists = database.enquiries.some((item) => item.id === enquiry.id);
-    const enquiries = exists
-      ? database.enquiries.map((item) => (item.id === enquiry.id ? enquiry : item))
-      : [enquiry, ...database.enquiries];
-    const next = { ...database, enquiries };
+    let stored = enquiry;
     const row = enquiryToRow(enquiry);
     let ack: EnquiryAck = 'manual';
+    if (!exists) {
+      // New customer enquiry: always through the server-side function (validation + rate limiting).
+      const sent = await submitEnquiryViaFunction(row, honeypot);
+      ack = sent.ack;
+      if (sent.id) stored = { ...enquiry, id: sent.id };
+    }
+    const enquiries = exists
+      ? database.enquiries.map((item) => (item.id === enquiry.id ? enquiry : item))
+      : [stored, ...database.enquiries];
+    const next = { ...database, enquiries };
     if (exists) {
       // Admin status update — the authenticated studio user holds the UPDATE grant, so a real
       // upsert is fine here.
       await upsertRow(ENQUIRY_TABLE, row, 'id');
-    } else {
-      // New customer enquiry: always through the server-side function (validation + rate limiting).
-      ack = await submitEnquiryViaFunction(row, honeypot);
     }
     writeLocalDatabase(next);
     return { database: next, ack };

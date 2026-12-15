@@ -975,7 +975,9 @@ function PortfolioSection() {
 const enquiryStatuses: Enquiry['status'][] = ['new', 'review', 'quoted', 'closed'];
 
 function EnquiriesSection() {
-  const { database, saveEnquiry } = useCatalog();
+  const { database, saveEnquiry, loadAdminData } = useCatalog();
+  // Re-read the studio's enquiries when this page opens, so the list always shows what is really saved.
+  useEffect(() => { void loadAdminData(); }, [loadAdminData]);
   const [filter, setFilter] = useState<'all' | Enquiry['status']>('all');
   const [orderNote, setOrderNote] = useState<{ id: string; tone: 'success' | 'error'; text: string } | null>(null);
 
@@ -989,7 +991,11 @@ function EnquiriesSection() {
       enquiry_id: enquiry.id, customer_name: enquiry.customerName, customer_phone: enquiry.customerPhone, service_title: enquiry.productName,
       quantity: enquiry.quantity, design_url: enquiry.previewUrl.startsWith('https://') ? enquiry.previewUrl : '', status: 'awaiting_quotation', notes: enquiry.notes,
     });
-    if (error) { setOrderNote({ id: enquiry.id, tone: 'error', text: error.message }); return; }
+    if (error) {
+      const missing = /orders_enquiry_id_fkey/.test(error.message);
+      setOrderNote({ id: enquiry.id, tone: 'error', text: missing ? 'This enquiry is only a copy kept in this browser, not in the studio database. Reload the page and try again from the refreshed list.' : error.message });
+      return;
+    }
     await saveEnquiry({ ...enquiry, status: 'quoted' });
     setOrderNote({ id: enquiry.id, tone: 'success', text: 'Order created. Now open Quotations to write the quotation.' });
   };
