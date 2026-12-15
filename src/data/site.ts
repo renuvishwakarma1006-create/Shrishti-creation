@@ -22,13 +22,12 @@ export const defaultSettings: WebsiteSettings = {
 
 export const navigation = [
   { label: 'Home', to: '/', key: 'nav.home' },
-  { label: 'Services', to: '/services', key: 'nav.services' },
-  { label: 'Designs', to: '/designs', key: 'nav.designs' },
-  { label: 'Business Solutions', to: '/business', key: 'nav.business' },
-  { label: 'Our Work', to: '/portfolio', key: 'nav.work' },
+  { label: 'Products & Services', to: '/services', key: 'nav.services' },
+  { label: 'Design Templates', to: '/designs', key: 'nav.designs' },
+  { label: 'Customize with Canva', to: '/customize', key: 'nav.customize' },
+  { label: 'My Orders', to: '/orders', key: 'nav.orders' },
   { label: 'About Us', to: '/about', key: 'nav.about' },
-  { label: 'Pricing', to: '/pricing', key: 'nav.pricing' },
-  { label: 'Contact', to: '/contact', key: 'nav.contact' },
+  { label: 'Contact Us', to: '/contact', key: 'nav.contact' },
 ];
 
 export const portfolioItems: PortfolioItem[] = [

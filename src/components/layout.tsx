@@ -143,8 +143,13 @@ function Footer() {
   const support = [
     { label: t('footer.rate'), to: '/reviews' },
     { label: 'Frequently asked questions', to: '/faq' },
+    { label: 'Business solutions', to: '/business' },
+    { label: 'Our work', to: '/portfolio' },
+    { label: 'Pricing details', to: '/pricing' },
     { label: 'Privacy policy', to: '/privacy' },
     { label: 'Terms & conditions', to: '/terms' },
+    { label: 'Refund & cancellation', to: '/refund-policy' },
+    { label: 'Delivery policy', to: '/delivery-policy' },
     { label: 'Contact the studio', to: '/contact' },
     { label: 'Owner login', to: '/admin' },
   ];

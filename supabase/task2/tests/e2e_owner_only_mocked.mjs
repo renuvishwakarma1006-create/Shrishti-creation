@@ -113,4 +113,19 @@ for (const gone of ['/login', '/signup', '/account', '/canva/done', '/canva/call
   await page.locator('[data-testid="home-gallery"]').scrollIntoViewIfNeeded(); await page.waitForTimeout(1200);
   ok('3D scene canvas renders (when WebGL is available)', (await page.locator('[data-testid="scene-3d-canvas"]').count()) <= 1);
   await done(page); }
+{ const page = await newPage(); await page.goto(BASE + '/'); await page.waitForSelector('header nav');
+  const navText = (await page.locator('header nav a').allInnerTexts()).map((t) => t.trim().toLowerCase());
+  ok('navigation is the seven requested items', JSON.stringify(navText) === JSON.stringify(['home', 'products & services', 'design templates', 'customize with canva', 'my orders', 'about us', 'contact us']));
+  const footerLinks = await page.locator('footer a').evaluateAll((as) => as.map((a) => a.getAttribute('href')));
+  ok('footer links every policy page and pricing details', ['/privacy', '/terms', '/refund-policy', '/delivery-policy', '/pricing', '/contact'].every((h) => footerLinks.includes(h)));
+  for (const [path, id, re] of [['/refund-policy', 'refund-policy', /refund/i], ['/delivery-policy', 'delivery-policy', /deliver/i]]) {
+    await page.goto(BASE + path); await page.waitForSelector(`[data-testid="${id}"]`);
+    const txt = await page.locator(`[data-testid="${id}"]`).innerText();
+    ok(`${path} is public, readable and shows business contact block`, re.test(txt) && /Phone \/ WhatsApp/.test(txt) && /Owner to (add|confirm)|\d{6,}/.test(txt));
+  }
+  await page.goto(BASE + '/customize'); await page.waitForSelector('[data-testid="canva-list"]');
+  ok('Customize with Canva lists services with a guide button and the 4 steps', (await page.locator('[data-testid="canva-list"] [data-testid="design-in-canva"]').count()) >= 5 && (await page.locator('[data-testid="canva-steps"] li').count()) === 4);
+  await page.goto(BASE + '/orders'); await page.waitForSelector('[data-testid="orders-page"]');
+  ok('My Orders page needs no login and offers WhatsApp', (await page.locator('[data-testid="orders-page"] a[href*="wa.me"]').count()) === 1);
+  await done(page); }
 console.log(`--- PASS: ${pass}  FAIL: ${fail}`); await browser.close(); srv.close(); process.exit(fail ? 1 : 0);

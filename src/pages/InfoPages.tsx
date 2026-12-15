@@ -410,3 +410,61 @@ export function TermsPage() {
     </Section>
   );
 }
+
+/** Shared layout for the Razorpay-required policy pages. Anything the owner must confirm is marked in brackets. */
+function PolicyShell({ eyebrow, title, intro, sections, testId }: { eyebrow: string; title: string; intro: string; sections: { title: string; body: string }[]; testId: string }) {
+  const { database } = useCatalog();
+  const settings = database.settings;
+  return (
+    <Section className="pb-20 pt-12 sm:pt-16">
+      <Container className="max-w-3xl" >
+        <div data-testid={testId}>
+          <Eyebrow>{eyebrow}</Eyebrow>
+          <h1 className="font-display text-4xl font-semibold leading-[1] tracking-[-0.03em] sm:text-5xl">{title}</h1>
+          <p className="mt-5 text-sm leading-7 text-[#777981]">{intro}</p>
+          <div className="mt-10 space-y-8">
+            {sections.map((s) => (
+              <div key={s.title}>
+                <h2 className="font-display text-xl font-semibold tracking-[-0.03em]">{s.title}</h2>
+                <p className="mt-3 text-sm leading-7 text-[#686a70]">{s.body}</p>
+              </div>
+            ))}
+          </div>
+          <div className="mt-10 rounded-2xl border border-[#eadfd3] bg-white p-5 text-sm leading-7 text-[#686a70]">
+            <p className="font-bold text-[#1e2024]">{settings.studioName}</p>
+            <p>Phone / WhatsApp: {settings.phone || '[Owner to add]'}</p>
+            <p>Email: {settings.email || '[Owner to add]'}</p>
+            <p>Address: {[settings.addressLine1, settings.addressLine2].filter(Boolean).join(', ') || '[Owner to add]'}</p>
+          </div>
+        </div>
+      </Container>
+    </Section>
+  );
+}
+
+export function RefundPolicyPage() {
+  return (
+    <PolicyShell testId="refund-policy" eyebrow="Refund & cancellation" title="Cancellations and refunds." intro="How cancellations, revisions and refunds work for design and printing orders. Items in square brackets are for the studio owner to confirm before this page is relied on."
+      sections={[
+        { title: 'Before work starts', body: 'You can cancel an order before design or printing work has started. Any amount already paid for work that has not started is returned to the original payment method. [Owner to confirm: refund time, for example number of working days.]' },
+        { title: 'After design work has started', body: 'Design time already spent is charged. The part of the payment that covers work not yet done is returned. The final amount is stated in your quotation or confirmed on WhatsApp before any deduction.' },
+        { title: 'Printed and custom items', body: 'Printed items made to your approved proof cannot be returned or refunded unless they are damaged, wrongly printed compared with the approved proof, or not delivered. Report the problem with a photo within [Owner to confirm: number of days] of receiving the order.' },
+        { title: 'Revisions', body: 'The number of design revisions included is stated in your quotation. Extra revisions may be charged and are agreed with you before the work is done.' },
+        { title: 'Failed or duplicate payments', body: 'If money is deducted but the order shows as unpaid, or you are charged twice, contact the studio with your order number and payment reference. Duplicate or failed charges are returned after we confirm them with the payment gateway.' },
+        { title: 'How a refund is paid', body: 'Approved refunds are sent back to the original payment method through the payment gateway. Your bank decides how long the amount takes to appear.' },
+      ]} />
+  );
+}
+
+export function DeliveryPolicyPage() {
+  return (
+    <PolicyShell testId="delivery-policy" eyebrow="Delivery policy" title="How you receive your order." intro="What you receive and how, for digital designs and for printed products. Items in square brackets are for the studio owner to confirm."
+      sections={[
+        { title: 'Digital designs', body: 'Finished designs are shared as files (for example PDF, JPG or PNG) on WhatsApp or email, or as a link to the design. You approve a digital proof first. Final files are released after payment is confirmed.' },
+        { title: 'Printed products', body: 'Printed work starts after you approve the proof and the payment is confirmed. The expected time is given in your quotation. [Owner to confirm: usual printing time for each product type.]' },
+        { title: 'Pick-up and delivery', body: 'Local orders are usually collected from the studio. For other locations the delivery method, cost and time are agreed with you before you pay. We do not promise delivery dates that are not in your quotation.' },
+        { title: 'Delays', body: 'If something could delay your order, such as a change to the artwork or a problem with materials, we tell you as early as possible on WhatsApp.' },
+        { title: 'Damaged or wrong items', body: 'Check your order when you receive it. If it is damaged or does not match the approved proof, contact the studio with photos. See the Refund and cancellation policy for what happens next.' },
+      ]} />
+  );
+}
