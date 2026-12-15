@@ -59,7 +59,7 @@ async function checkoutCart(rawBody: string): Promise<Response> {
   const { count: recent } = await db.from('orders').select('id', { count: 'exact', head: true }).eq('customer_phone', phone).eq('notes', 'Bought online from the cart').gte('created_at', since);
   if ((recent ?? 0) >= 5) return reply(429, { error: 'Too many orders from this number just now. Please try again later or message the studio.', code: 'rate-limited' });
   const ids = (Array.isArray(b.items) ? b.items : []).map((i) => (typeof i.serviceId === 'string' ? i.serviceId : '')).filter(Boolean);
-  const { data: svcs, error: svcError } = await db.from('services').select('id, title, price_from, price_is_fixed, status').in('id', ids.length ? ids : ['-']);
+  const { data: svcs, error: svcError } = await db.from('services').select('id, title, price_from, status').in('id', ids.length ? ids : ['-']);
   if (svcError) return reply(503, { error: 'Buying online is not switched on yet. Please send an enquiry.', code: 'not-configured' });
   const plan = priceCart(b.items ?? [], (svcs ?? []) as never);
   if (!plan.ok) return reply(plan.status, { error: plan.message, code: plan.code });

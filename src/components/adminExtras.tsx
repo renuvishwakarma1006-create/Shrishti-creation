@@ -33,16 +33,6 @@ type SvcRow = { id: string; category_id: string; title: string; description: str
 type CatRow = { id: string; name: string; description: string; accent: string; sort_order: number; status: string };
 
 export function AdminServicesSection() {
-  const [fixedIds, setFixedIds] = useState<Set<string>>(new Set());
-  useEffect(() => {
-    if (!supabase) return;
-    void supabase.from('services').select('id').eq('price_is_fixed', true).then(({ data, error }) => { if (!error) setFixedIds(new Set(((data ?? []) as { id: string }[]).map((r) => r.id))); });
-  }, []);
-  const setFixed = async (id: string, on: boolean) => {
-    if (!supabase) return;
-    const { error } = await supabase.from('services').update({ price_is_fixed: on }).eq('id', id);
-    if (!error) setFixedIds((cur) => { const next = new Set(cur); if (on) next.add(id); else next.delete(id); return next; });
-  };
   const [cats, setCats] = useState<CatRow[]>([]);
   const [rows, setRows] = useState<SvcRow[]>([]);
   const [state, setState] = useState<'loading' | 'ready' | 'pending' | 'error'>('loading');
@@ -87,17 +77,16 @@ export function AdminServicesSection() {
   if (state === 'pending') return <Panel title="Services" subtitle="Service catalogue and prices"><StateMessage tone="info">{PENDING}</StateMessage></Panel>;
   return (
     <>
-      <Panel title="Services" subtitle="Prices are never invented: leave the price empty to show 'Request a quote'." action={<div className="flex gap-2">{rows.length === 0 ? <Button variant="outline" onClick={() => void seed()}>Add the standard services</Button> : null}<Button variant="dark" onClick={() => setDraft(blank())} disabled={!cats.length}><Plus size={15} /> Add service</Button></div>}>
+      <Panel title="Services" subtitle="Set the price of each product here. A product with a price can be bought and paid online; leave it empty to show 'Request a quote'." action={<div className="flex gap-2">{rows.length === 0 ? <Button variant="outline" onClick={() => void seed()}>Add the standard services</Button> : null}<Button variant="dark" onClick={() => setDraft(blank())} disabled={!cats.length}><Plus size={15} /> Add service</Button></div>}>
         {error ? <div className="mb-4"><StateMessage tone="error">{error}</StateMessage></div> : null}
         {state === 'error' ? null : (
           <div className="divide-y divide-[#f0ece6]">
             {rows.map((s) => (
               <div key={s.id} className="flex flex-wrap items-center gap-4 py-3">
-                <div className="min-w-0 flex-1"><p className="truncate text-sm font-bold">{s.title}</p><p className="text-[11px] text-[#8a8b90]">{cats.find((c) => c.id === s.category_id)?.name} · {s.price_from ? `From ₹${s.price_from}` : 'Request a quote'}</p></div>
+                <div className="min-w-0 flex-1"><p className="truncate text-sm font-bold">{s.title}</p><p className="text-[11px] text-[#8a8b90]">{cats.find((c) => c.id === s.category_id)?.name} · {s.price_from ? `₹${s.price_from}` : 'Request a quote'}</p></div>
                 <label className="flex items-center gap-1 text-xs font-bold text-[#62646b]">₹
                   <input aria-label={`Price for ${s.title}`} inputMode="decimal" defaultValue={s.price_from ?? ''} placeholder="Quote" onBlur={(e) => { const v = e.target.value.replace(/[^\d.]/g, ''); const next = v === '' ? null : Number(v); if (next !== s.price_from) void saveService({ ...s, price_from: next }); }} className="w-24 rounded-lg border border-[#e4ddd4] px-2 py-1.5 text-xs outline-none focus:border-[#e42b52]" />
                 </label>
-                <button type="button" role="switch" aria-checked={fixedIds.has(s.id)} aria-label={`${s.title} sold online at this fixed price`} title="Fixed price: customers can add it to the cart and pay online" disabled={!s.price_from} onClick={() => void setFixed(s.id, !fixedIds.has(s.id))} className={`rounded-full px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.12em] disabled:opacity-40 ${fixedIds.has(s.id) ? 'bg-[#e42b52] text-white' : 'bg-[#f1efeb] text-[#8a8b90]'}`}>{fixedIds.has(s.id) ? 'Sold online' : 'Quote only'}</button>
                 <button type="button" role="switch" aria-checked={s.status === 'active'} aria-label={`${s.title} available`} onClick={() => void saveService({ ...s, status: s.status === 'active' ? 'inactive' : 'active' })} className={`rounded-full px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.12em] ${s.status === 'active' ? 'bg-[#e7f7ee] text-[#1f8a52]' : 'bg-[#f1efeb] text-[#8a8b90]'}`}>{s.status === 'active' ? 'Available' : 'Hidden'}</button>
                 <Button variant="outline" onClick={() => setDraft(s)} className="!px-4 !py-2">Edit</Button>
               </div>
@@ -118,7 +107,7 @@ export function AdminServicesSection() {
             <Field label="Description"><TextArea rows={3} value={draft.description} onChange={(e) => setDraft({ ...draft, description: e.target.value })} /></Field>
             <Field label="Category"><Select value={draft.category_id} onChange={(e) => setDraft({ ...draft, category_id: e.target.value })}>{cats.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</Select></Field>
             <div className="grid gap-5 sm:grid-cols-2">
-              <Field label="Starting price in rupees" hint="Empty = Request a quote"><TextInput inputMode="decimal" value={draft.price_from ?? ''} onChange={(e) => { const v = e.target.value.replace(/[^\d.]/g, ''); setDraft({ ...draft, price_from: v === '' ? null : Number(v) }); }} /></Field>
+              <Field label="Price in rupees" hint="Empty = Request a quote"><TextInput inputMode="decimal" value={draft.price_from ?? ''} onChange={(e) => { const v = e.target.value.replace(/[^\d.]/g, ''); setDraft({ ...draft, price_from: v === '' ? null : Number(v) }); }} /></Field>
               <Field label="Price note"><TextInput value={draft.price_note} onChange={(e) => setDraft({ ...draft, price_note: e.target.value })} placeholder="e.g. per 100 cards" /></Field>
             </div>
             <Field label="Preview image link (https, optional)" hint="Use genuine studio work or properly licensed images."><TextInput value={draft.image} onChange={(e) => setDraft({ ...draft, image: e.target.value })} /></Field>

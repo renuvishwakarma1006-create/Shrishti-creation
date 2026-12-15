@@ -121,12 +121,12 @@ test('createRazorpayOrder sends amount in paise with basic auth and returns the 
 });
 
 import { priceCart } from '../core.ts';
-const svcs = [{ id: 'a', title: 'Visiting cards', price_from: 300, price_is_fixed: true, status: 'active' }, { id: 'b', title: 'Poster', price_from: 150, price_is_fixed: false, status: 'active' }, { id: 'c', title: 'Old', price_from: 50, price_is_fixed: true, status: 'inactive' }];
+const svcs = [{ id: 'a', title: 'Visiting cards', price_from: 300, status: 'active' }, { id: 'b', title: 'Poster', price_from: null, status: 'active' }, { id: 'c', title: 'Old', price_from: 50, status: 'inactive' }];
 test('priceCart uses the studio price and ignores anything the browser says', () => {
   const r = priceCart([{ serviceId: 'a', quantity: 3, price: 1 } as never], svcs);
   assert.ok(r.ok && r.totalRupees === 900 && r.lines[0].unit_amount === 300);
 });
-test('priceCart refuses non-fixed, inactive, unknown, duplicate and bad quantities', () => {
+test('priceCart refuses unpriced, inactive, unknown, duplicate and bad quantities', () => {
   const code = (items: never[]) => { const r = priceCart(items, svcs); return r.ok ? 'ok' : r.code; };
   assert.equal(code([{ serviceId: 'b', quantity: 1 }] as never[]), 'not-for-sale');
   assert.equal(code([{ serviceId: 'c', quantity: 1 }] as never[]), 'not-for-sale');

@@ -130,7 +130,7 @@ export function ServiceDetailPage({ categoryId, serviceId }: { categoryId: strin
               <p className="mt-5 text-base leading-7 text-[#686a70]">{service.description}</p>
               <p className="mt-6 font-display text-2xl font-semibold">{formatPrice(service)}</p>
               {service.deliveryNote ? <p className="mt-3 text-sm text-[#686a70]"><b>Delivery:</b> {service.deliveryNote}</p> : null}
-              <p className="mt-1 text-xs text-[#99999e]">Final price depends on size, quantity, paper and revisions. You approve a quotation before work starts.</p>
+              <p className="mt-1 text-xs text-[#99999e]">{service.priceFrom ? 'The price is set by the studio. Pay securely online.' : 'Final price depends on size, quantity, paper and revisions. You approve a quotation before work starts.'}</p>
               <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
                 <AddToCartButton serviceId={service.id} />
                 <LinkButton variant="coral" href={`/quote?service=${service.id}&intent=order`} className="justify-center"><Sparkles size={15} /> Order this service</LinkButton>
@@ -302,12 +302,11 @@ export function PricingPage() {
 /** Shown only for services the owner marked fixed-price. */
 function AddToCartButton({ serviceId }: { serviceId: string }) {
   const fixed = useFixedPriceIds();
-  const [added, setAdded] = useState(false);
+  const { navigate } = useRouter();
   if (!fixed.has(serviceId)) return null;
   return (
     <>
-      <button type="button" data-testid="add-to-cart" onClick={() => { addToCart(serviceId); setAdded(true); }} className="button-coral justify-center">{added ? 'Added to cart' : 'Add to cart'}</button>
-      {added ? <LinkButton variant="outline" href="/cart" className="justify-center">View cart</LinkButton> : null}
+      <button type="button" data-testid="add-to-cart" onClick={() => { addToCart(serviceId); navigate('/cart'); }} className="button-coral justify-center">Buy now</button>
     </>
   );
 }
