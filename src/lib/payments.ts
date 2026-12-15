@@ -66,6 +66,8 @@ export async function pay(token: string, prefill: { name?: string }): Promise<'p
     const rz = new Razorpay({
       key: order.keyId, order_id: order.orderId, amount: order.amountPaise, currency: 'INR', name: 'Shrishti Creation Point',
       prefill: { name: prefill.name ?? '' },
+      // UPI first: on a phone Razorpay opens the customer's UPI app with the amount filled in, and they only enter their PIN.
+      config: { display: { blocks: { upi: { name: 'Pay with UPI', instruments: [{ method: 'upi' }] } }, sequence: ['block.upi'], preferences: { show_default_blocks: true } } },
       handler: () => { void waitForPaid(token).then((ok) => resolve(ok ? 'paid' : 'pending')).catch(reject); },
       modal: { ondismiss: () => resolve('dismissed') },
     });
