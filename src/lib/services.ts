@@ -44,4 +44,4 @@ export function useServices(): ServicesState {
   return state;
 }
 
-export const formatPrice = (service: Service): string => (service.priceFrom ? `From ₹${service.priceFrom.toLocaleString('en-IN')}${service.priceNote ? ` · ${service.priceNote}` : ''}` : 'Request a quote');
+export const formatPrice = (service: Service): string => (service.priceFrom ? `₹${service.priceFrom.toLocaleString('en-IN')}${service.priceNote ? ` · ${service.priceNote}` : ''}` : 'Request a quote');

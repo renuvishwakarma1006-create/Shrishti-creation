@@ -29,13 +29,13 @@ export function useCart(): CartLine[] {
   return lines;
 }
 
-/** Ids of services the owner marked fixed-price. Empty (and silent) until migration 009 is applied. */
+/** Ids of active services the owner has given a price: these can be bought online. */
 export function useFixedPriceIds(): Set<string> {
   const [ids, setIds] = useState<Set<string>>(new Set());
   useEffect(() => {
     if (!supabase) return undefined;
     let live = true;
-    void supabase.from('services').select('id, price_is_fixed').eq('price_is_fixed', true).eq('status', 'active').then(({ data, error }) => { if (live && !error) setIds(new Set(((data ?? []) as { id: string }[]).map((r) => r.id))); });
+    void supabase.from('services').select('id').gt('price_from', 0).eq('status', 'active').then(({ data, error }) => { if (live && !error) setIds(new Set(((data ?? []) as { id: string }[]).map((r) => r.id))); });
     return () => { live = false; };
   }, []);
   return ids;
