@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { ArrowRight, ArrowUpRight, FileCheck2, Languages, MessageCircle, Palette, Printer, Sparkles, UserCheck, Wand2, Zap } from 'lucide-react';
 import { Link } from '@/lib/router';
 import { useCatalog } from '@/lib/store';
@@ -11,6 +11,9 @@ import { mockupDataUri } from '@/lib/mockups';
 import { BUSINESS_TYPES } from '@/data/businesses';
 import { ReviewsPanel } from '@/components/Reviews';
 import { QuickStartForm, openQuickStart } from '@/components/QuickStart';
+
+const Scene3D = lazy(() => import('@/components/Scene3D'));
+const SCENE_IMAGES = BUSINESS_TYPES.slice(0, 5).map((b) => mockupDataUri(`${b.id}:${b.graphics[0]?.title ?? b.name}`, { kind: b.graphics[0]?.kind ?? 'poster', palette: b.palette, title: b.graphics[0]?.title ?? b.name, width: 640, height: 880 }));
 
 const SHOWCASES = [
   { categoryId: 'wedding-invitations', count: 8, eyebrow: 'Indian weddings & celebrations', title: 'Invitations for every tradition.', text: 'Hindu, Muslim, Christian and Sikh wedding cards, plus haldi, mehndi, reception, birthday and function invitations.' },
@@ -158,6 +161,18 @@ export default function HomePage() {
           </div>
         </Container>
       </Section>
+
+      <Section className="overflow-hidden py-8 lg:py-12" id="design-gallery"><Container>
+        <div className="grid items-center gap-4 rounded-[2rem] border border-[#eadfd3] bg-white px-6 py-8 shadow-[0_30px_70px_-40px_rgba(30,32,36,.4)] lg:grid-cols-[0.8fr_1.2fr] lg:px-12" data-testid="home-gallery">
+          <div>
+            <Eyebrow>Design gallery</Eyebrow>
+            <h2 className="font-display text-3xl font-semibold leading-[1.05] tracking-[-0.03em] sm:text-5xl">See a design you like?<br /><em className="font-serif font-normal text-[#e42b52]">Pick it.</em></h2>
+            <p className="mt-4 max-w-md text-sm leading-7 text-[#686a70]">Browse Canva designs from the studio, send an enquiry with the one you choose, or pass it on over WhatsApp.</p>
+            <div className="mt-6"><LinkButton variant="coral" href="/designs">Open the gallery <ArrowRight size={16} /></LinkButton></div>
+          </div>
+          <div className="h-[260px] sm:h-[340px]"><Suspense fallback={null}><Scene3D images={SCENE_IMAGES} className="h-full w-full" /></Suspense></div>
+        </div>
+      </Container></Section>
 
       <Section className="py-8 lg:py-12" id="quick-start">
         <Container>
