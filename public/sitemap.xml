@@ -71,6 +71,26 @@
     <priority>0.2</priority>
   </url>
   <url>
+    <loc>https://shrishti-creation.vercel.app/refund-policy</loc>
+    <changefreq>yearly</changefreq>
+    <priority>0.3</priority>
+  </url>
+  <url>
+    <loc>https://shrishti-creation.vercel.app/delivery-policy</loc>
+    <changefreq>yearly</changefreq>
+    <priority>0.3</priority>
+  </url>
+  <url>
+    <loc>https://shrishti-creation.vercel.app/designs</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://shrishti-creation.vercel.app/customize</loc>
+    <changefreq>weekly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
     <loc>https://shrishti-creation.vercel.app/business/restaurant</loc>
     <changefreq>monthly</changefreq>
     <priority>0.7</priority>

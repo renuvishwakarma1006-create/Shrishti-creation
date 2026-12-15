@@ -89,19 +89,28 @@ export async function handleWebhook(input: { rawBody: string; signature: string 
 }
 
 /* ------------------------------------------------------------------ creating a payment (server decides the amount) */
-export type QuoteRow = { id: string; user_id: string | null; order_id: string | null; total_amount: number | string; status: string; valid_until: string | null };
+export type QuoteRow = { id: string; order_id: string | null; total_amount: number | string; status: string; valid_until: string | null };
 export type PlanResult = { ok: true; amountPaise: number } | { ok: false; status: number; code: string; message: string };
 
-/** The amount is always taken from the studio's approved quotation, never from the browser. */
-export function planPayment(quote: QuoteRow | null, userId: string, today: string): PlanResult {
-  if (!quote || quote.user_id !== userId) return { ok: false, status: 404, code: 'no-quotation', message: 'We could not find that quotation on your account.' };
-  if (quote.status !== 'approved') return { ok: false, status: 409, code: 'not-approved', message: 'Approve the quotation first, then pay.' };
+/**
+ * The amount is always taken from the studio's quotation, never from the browser. The customer reaches it through a private
+ * link the studio created; a draft, withdrawn, rejected or expired quotation can never be paid.
+ */
+export function planPayment(quote: QuoteRow | null, today: string): PlanResult {
+  if (!quote) return { ok: false, status: 404, code: 'no-quotation', message: 'We could not find that quotation. Please ask the studio for a new link.' };
+  if (quote.status !== 'sent' && quote.status !== 'approved') return { ok: false, status: 409, code: 'not-approved', message: 'The studio has not approved this quotation for payment.' };
   if (quote.valid_until && quote.valid_until < today) return { ok: false, status: 409, code: 'expired', message: 'This quotation has expired. Please ask the studio for a new one.' };
   if (!quote.order_id) return { ok: false, status: 409, code: 'no-order', message: 'The studio has not linked this quotation to an order yet.' };
   let amountPaise: number;
   try { amountPaise = rupeesToPaise(Number(quote.total_amount)); } catch { return { ok: false, status: 409, code: 'bad-amount', message: 'This quotation has no payable amount.' }; }
   return { ok: true, amountPaise };
 }
+
+/** SHA-256 of the private link secret, hex. Only this hash is stored in the database. */
+export async function hashToken(token: string): Promise<string> {
+  return toHex(await crypto.subtle.digest('SHA-256', enc.encode(token)));
+}
+export const looksLikeToken = (token: unknown): token is string => typeof token === 'string' && /^[a-f0-9]{64}$/.test(token);
 
 type FetchLike = (url: string, init: { method: string; headers: Record<string, string>; body: string }) => Promise<{ ok: boolean; status: number; json(): Promise<unknown> }>;
 
@@ -115,4 +124,29 @@ export async function createRazorpayOrder(fetchFn: FetchLike, keyId: string, key
   const data = (await res.json()) as { id?: string };
   if (!res.ok || !data.id) throw new Error(`razorpay order failed (${res.status})`);
   return data.id;
+}
+
+
+/* ------------------------------------------------------------------ cart (fixed-price items only; the server sets every price) */
+export type CartItemIn = { serviceId: unknown; quantity: unknown };
+export type ServicePriceRow = { id: string; title: string; price_from: number | string | null; price_is_fixed: boolean | null; status: string };
+export type CartPlan = { ok: true; totalRupees: number; lines: { service_id: string; title: string; quantity: number; unit_amount: number }[] } | { ok: false; status: number; code: string; message: string };
+
+/** Totals come only from the studio's own prices. A service is sold online only when the owner marked it fixed-price. */
+export function priceCart(items: CartItemIn[], services: ServicePriceRow[]): CartPlan {
+  if (!Array.isArray(items) || items.length === 0 || items.length > 20) return { ok: false, status: 400, code: 'bad-cart', message: 'Your cart is empty or too large.' };
+  const lines: { service_id: string; title: string; quantity: number; unit_amount: number }[] = [];
+  const seen = new Set<string>();
+  for (const item of items) {
+    const id = typeof item.serviceId === 'string' ? item.serviceId : '';
+    const qty = Number(item.quantity);
+    if (!id || seen.has(id) || !Number.isInteger(qty) || qty < 1 || qty > 1000) return { ok: false, status: 400, code: 'bad-cart', message: 'Please check the items and quantities in your cart.' };
+    seen.add(id);
+    const svc = services.find((x) => x.id === id);
+    const unit = svc ? Number(svc.price_from) : NaN;
+    if (!svc || svc.status !== 'active' || svc.price_is_fixed !== true || !Number.isFinite(unit) || unit <= 0) return { ok: false, status: 409, code: 'not-for-sale', message: 'One of the items is not available to buy online. Please send an enquiry for it.' };
+    lines.push({ service_id: svc.id, title: svc.title, quantity: qty, unit_amount: unit });
+  }
+  const totalRupees = Math.round(lines.reduce((sum, l) => sum + l.unit_amount * l.quantity, 0) * 100) / 100;
+  return { ok: true, totalRupees, lines };
 }

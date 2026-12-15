@@ -1,6 +1,6 @@
 import { friendlyAuthError } from '@/lib/authValidation';
 import { OverviewDashboard } from '@/components/adminOverview';
-import { AdminNotificationsSection, AdminOrdersSection, AdminQuotationsSection, AdminServicesSection, AdminReviewsSection, AdminTemplatesSection } from '@/components/adminExtras';
+import { AdminNotificationsSection, AdminOrdersSection, AdminPaymentsSection, AdminQuotationsSection, AdminServicesSection, AdminReviewsSection, AdminTemplatesSection } from '@/components/adminExtras';
 import { usePreviewSrc } from '@/lib/usePreviewSrc';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import {
@@ -312,10 +312,10 @@ function AdminGate({
 
 /* ------------------------------------------------------------------ dashboard */
 
-type SectionId = 'overview' | 'reviews' | 'templates' | 'services' | 'orders' | 'quotations' | 'notifications' | 'products' | 'categories' | 'portfolio' | 'enquiries' | 'designs' | 'settings';
+type SectionId = 'overview' | 'reviews' | 'templates' | 'services' | 'orders' | 'quotations' | 'payments' | 'notifications' | 'products' | 'categories' | 'portfolio' | 'enquiries' | 'designs' | 'settings';
 
 const NAV_GROUPS: { title: string; ids: SectionId[] }[] = [
-  { title: 'Menu', ids: ['overview', 'enquiries', 'orders', 'quotations', 'designs'] },
+  { title: 'Menu', ids: ['overview', 'enquiries', 'orders', 'quotations', 'payments', 'designs'] },
   { title: 'Website', ids: ['services', 'templates', 'portfolio', 'products', 'categories', 'reviews'] },
   { title: 'General', ids: ['notifications', 'settings'] },
 ];
@@ -329,6 +329,7 @@ const sections: { id: SectionId; label: string; icon: typeof LayoutDashboard }[]
   { id: 'reviews', label: 'Reviews', icon: MessageCircle },
   { id: 'orders', label: 'Orders', icon: Package },
   { id: 'quotations', label: 'Quotations', icon: Package },
+  { id: 'payments', label: 'Payments', icon: Package },
   { id: 'notifications', label: 'Notifications', icon: Package },
   { id: 'portfolio', label: 'Portfolio', icon: ImagePlus },
   { id: 'enquiries', label: 'Enquiries', icon: MessageCircle },
@@ -458,6 +459,7 @@ function AdminDashboard({ profile, onSignOut }: { profile: AdminProfile | null; 
           {section === 'reviews' ? <AdminReviewsSection /> : null}
           {section === 'orders' ? <AdminOrdersSection /> : null}
           {section === 'quotations' ? <AdminQuotationsSection /> : null}
+          {section === 'payments' ? <AdminPaymentsSection /> : null}
           {section === 'notifications' ? <AdminNotificationsSection /> : null}
           {section === 'portfolio' ? <PortfolioSection /> : null}
           {section === 'enquiries' ? <EnquiriesSection /> : null}
@@ -975,6 +977,22 @@ const enquiryStatuses: Enquiry['status'][] = ['new', 'review', 'quoted', 'closed
 function EnquiriesSection() {
   const { database, saveEnquiry } = useCatalog();
   const [filter, setFilter] = useState<'all' | Enquiry['status']>('all');
+  const [orderNote, setOrderNote] = useState<{ id: string; tone: 'success' | 'error'; text: string } | null>(null);
+
+  /** One order per enquiry: the studio turns an enquiry into an order, then writes a quotation for it. */
+  const createOrder = async (enquiry: Enquiry) => {
+    if (!supabase) { setOrderNote({ id: enquiry.id, tone: 'error', text: 'Orders need the live studio backend.' }); return; }
+    const existing = await supabase.from('orders').select('id').eq('enquiry_id', enquiry.id).limit(1);
+    if (existing.error) { setOrderNote({ id: enquiry.id, tone: 'error', text: existing.error.message }); return; }
+    if (existing.data && existing.data.length) { setOrderNote({ id: enquiry.id, tone: 'error', text: 'This enquiry already has an order. Find it under Orders.' }); return; }
+    const { error } = await supabase.from('orders').insert({
+      enquiry_id: enquiry.id, customer_name: enquiry.customerName, customer_phone: enquiry.customerPhone, service_title: enquiry.productName,
+      quantity: enquiry.quantity, design_url: enquiry.previewUrl.startsWith('https://') ? enquiry.previewUrl : '', status: 'awaiting_quotation', notes: enquiry.notes,
+    });
+    if (error) { setOrderNote({ id: enquiry.id, tone: 'error', text: error.message }); return; }
+    await saveEnquiry({ ...enquiry, status: 'quoted' });
+    setOrderNote({ id: enquiry.id, tone: 'success', text: 'Order created. Now open Quotations to write the quotation.' });
+  };
 
   const enquiries = database.enquiries.filter((enquiry) => filter === 'all' || enquiry.status === filter);
 
@@ -1030,6 +1048,10 @@ function EnquiriesSection() {
                     <Eye size={14} /> Preview link
                   </Link>
                 ) : null}
+                <button type="button" data-testid="create-order" onClick={() => void createOrder(enquiry)} className="inline-flex items-center gap-1.5 text-xs font-bold text-[#1e2024]">
+                  <Package size={14} /> Create order
+                </button>
+                {orderNote?.id === enquiry.id ? <span className={`text-xs font-semibold ${orderNote.tone === 'success' ? 'text-[#1c8a4a]' : 'text-[#c4291f]'}`} role="status">{orderNote.text}</span> : null}
                 {enquiry.customerPhone ? (
                   <a href={`https://wa.me/${enquiry.customerPhone.replace(/[^\d]/g, '')}`} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1.5 text-xs font-bold text-[#1f8a52]">
                     <MessageCircle size={14} /> Message customer

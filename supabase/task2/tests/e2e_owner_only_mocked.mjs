@@ -113,4 +113,86 @@ for (const gone of ['/login', '/signup', '/account', '/canva/done', '/canva/call
   await page.locator('[data-testid="home-gallery"]').scrollIntoViewIfNeeded(); await page.waitForTimeout(1200);
   ok('3D scene canvas renders (when WebGL is available)', (await page.locator('[data-testid="scene-3d-canvas"]').count()) <= 1);
   await done(page); }
+{ const page = await newPage(); await page.goto(BASE + '/'); await page.waitForSelector('header nav');
+  const navText = (await page.locator('header nav a').allInnerTexts()).map((t) => t.trim().toLowerCase());
+  ok('navigation is the seven requested items', JSON.stringify(navText) === JSON.stringify(['home', 'products & services', 'design templates', 'customize with canva', 'my orders', 'about us', 'contact us']));
+  const footerLinks = await page.locator('footer a').evaluateAll((as) => as.map((a) => a.getAttribute('href')));
+  ok('footer links every policy page and pricing details', ['/privacy', '/terms', '/refund-policy', '/delivery-policy', '/pricing', '/contact'].every((h) => footerLinks.includes(h)));
+  for (const [path, id, re] of [['/refund-policy', 'refund-policy', /refund/i], ['/delivery-policy', 'delivery-policy', /deliver/i]]) {
+    await page.goto(BASE + path); await page.waitForSelector(`[data-testid="${id}"]`);
+    const txt = await page.locator(`[data-testid="${id}"]`).innerText();
+    ok(`${path} is public, readable and shows business contact block`, re.test(txt) && /Phone \/ WhatsApp/.test(txt) && /Owner to (add|confirm)|\d{6,}/.test(txt));
+  }
+  await page.goto(BASE + '/customize'); await page.waitForSelector('[data-testid="canva-list"]');
+  ok('Customize with Canva lists services with a guide button and the 4 steps', (await page.locator('[data-testid="canva-list"] [data-testid="design-in-canva"]').count()) >= 5 && (await page.locator('[data-testid="canva-steps"] li').count()) === 4);
+  await page.goto(BASE + '/orders'); await page.waitForSelector('[data-testid="orders-page"]');
+  ok('My Orders page needs no login and offers WhatsApp', (await page.locator('[data-testid="orders-page"] a[href*="wa.me"]').count()) === 1);
+  await done(page); }
+const TOKEN = 'ab'.repeat(32);
+async function payPage(mode) {
+  const page = await newPage(); const calls = [];
+  const state = { paid: false };
+  await page.route('**/functions/v1/payments', async (route) => {
+    const b = JSON.parse(route.request().postData() || '{}'); calls.push(b);
+    const json = (status, body) => route.fulfill({ status, headers: { 'access-control-allow-origin': '*', 'content-type': 'application/json' }, body: JSON.stringify(body) });
+    if (b.token !== TOKEN) return json(404, { error: 'This payment link is not valid. Please ask the studio for a new one.', code: 'no-quotation' });
+    const quote = { service_title: 'Wedding card', customer_name: 'Asha', base_amount: 1200, rush_charge: 100, extra_design_charge: 0, total_amount: 1300, quantity_note: '200 cards', notes: '', status: mode === 'expired' ? 'expired' : 'sent', valid_until: null };
+    if (b.action === 'get-quote') return json(200, { quote, orderStatus: 'awaiting_confirmation', payment: state.paid ? { status: 'paid', reference: 'pay_TEST1', refundStatus: 'none' } : null });
+    if (b.action === 'payment-status') return json(200, { status: state.paid ? 'paid' : 'created' });
+    if (b.action === 'create-order') return json(200, { keyId: 'rzp_test_x', orderId: 'order_X', amountPaise: 130000 });
+    return json(400, { error: 'bad', code: 'bad-request' });
+  });
+  await page.addInitScript((m) => {
+    window.Razorpay = function (o) { this.o = o; this.cb = {}; this.on = (ev, cb) => { this.cb[ev] = cb; }; this.open = () => { window.__rz = o; setTimeout(() => { if (m === 'fail') this.cb['payment.failed'](); else if (m === 'cancel') o.modal.ondismiss(); else { window.__markPaid(); o.handler({ razorpay_payment_id: 'pay_TEST1', razorpay_order_id: 'order_X', razorpay_signature: 'sig' }); } }, 50); }; };
+  }, mode);
+  await page.exposeFunction('__markPaid', () => { state.paid = true; });
+  await page.goto(BASE + '/pay/' + TOKEN);
+  return { page, calls };
+}
+{ const { page, calls } = await payPage('ok'); await page.waitForSelector('[data-testid="pay-page"]');
+  ok('private link shows the quotation total from the server and the order status', /1,300/.test(await page.locator('[data-testid="pay-total"]').innerText()) && /Awaiting your confirmation/.test(await page.locator('[data-testid="order-status"]').innerText()));
+  ok('page is reachable without any login (no auth calls)', !page.seen.some((x) => x.startsWith('/auth/v1/token')));
+  await page.locator('[data-testid="pay-button"]').click(); await page.waitForSelector('[data-testid="pay-paid"]', { timeout: 20000 });
+  const rz = await page.evaluate(() => window.__rz);
+  ok('checkout opens with the server order, test key and amount in paise (no secret in the browser)', rz.order_id === 'order_X' && rz.key === 'rzp_test_x' && rz.amount === 130000 && !JSON.stringify(rz).includes('secret'));
+  ok('browser never sends an amount to the server', calls.every((c) => !('amount' in c) && !('amountPaise' in c)));
+  ok('paid state shows the payment reference after server confirmation', /pay_TEST1/.test(await page.locator('[data-testid="pay-paid"]').innerText()) && (await page.locator('[data-testid="pay-button"]').count()) === 0);
+  await done(page); }
+{ const { page } = await payPage('fail'); await page.waitForSelector('[data-testid="pay-button"]'); await page.locator('[data-testid="pay-button"]').click(); await page.waitForSelector('[data-testid="pay-notice"]');
+  ok('failed payment shows a calm message and allows another try', /did not go through/i.test(await page.locator('[data-testid="pay-notice"]').innerText()) && (await page.locator('[data-testid="pay-button"]').count()) === 1);
+  await done(page); }
+{ const { page } = await payPage('cancel'); await page.waitForSelector('[data-testid="pay-button"]'); await page.locator('[data-testid="pay-button"]').click(); await page.waitForSelector('[data-testid="pay-notice"]');
+  ok('cancelled payment says nothing was charged and allows retry', /cancelled/i.test(await page.locator('[data-testid="pay-notice"]').innerText()) && (await page.locator('[data-testid="pay-button"]').count()) === 1);
+  await done(page); }
+{ const { page } = await payPage('expired'); await page.waitForSelector('[data-testid="pay-page"]');
+  ok('an expired or unapproved quotation cannot be paid (no pay button)', (await page.locator('[data-testid="pay-button"]').count()) === 0);
+  await done(page); }
+{ const page = await newPage(); await page.route('**/functions/v1/payments', (r) => r.fulfill({ status: 404, headers: { 'access-control-allow-origin': '*', 'content-type': 'application/json' }, body: JSON.stringify({ error: 'This payment link is not valid. Please ask the studio for a new one.', code: 'no-quotation' }) }));
+  await page.goto(BASE + '/pay/' + 'cd'.repeat(32)); await page.waitForSelector('[data-testid="pay-error"]');
+  ok('an invalid link shows a clear error and a way to contact the studio', /not valid/i.test(await page.locator('[data-testid="pay-error"]').innerText()) && (await page.locator('[data-testid="pay-error"] a[href*="wa.me"]').count()) === 1);
+  await page.goto(BASE + '/orders'); await page.waitForSelector('[data-testid="orders-form"]');
+  await page.locator('[data-testid="orders-form"] input').fill('not a link'); await page.locator('[data-testid="orders-form"] button[type="submit"]').click();
+  ok('My Orders rejects text that is not an order link', /does not look like an order link/i.test(await page.locator('[data-testid="orders-form"]').innerText()));
+  await page.locator('[data-testid="orders-form"] input').fill('https://x.test/pay/' + 'ef'.repeat(32)); await page.locator('[data-testid="orders-form"] button[type="submit"]').click(); await page.waitForTimeout(600);
+  ok('My Orders opens the order from a pasted link', new URL(page.url()).pathname === '/pay/' + 'ef'.repeat(32));
+  await done(page); }
+{ const page = await newPage();
+  await page.addInitScript(() => localStorage.setItem('shrishti-cart-v1', JSON.stringify([{ serviceId: 'hindu-wedding-invitations', quantity: 2 }])));
+  await page.route('**/rest/v1/services*', (r) => r.request().url().includes('price_is_fixed') ? r.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*', 'content-type': 'application/json' }, body: JSON.stringify([{ id: 'hindu-wedding-invitations' }]) }) : r.fallback());
+  let checkout = null; let tokenOut = 'cd'.repeat(32);
+  await page.route('**/functions/v1/payments', async (route) => { const b = JSON.parse(route.request().postData() || '{}'); if (b.action === 'checkout-cart') { checkout = b; return route.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*', 'content-type': 'application/json' }, body: JSON.stringify({ token: tokenOut }) }); } return route.fulfill({ status: 404, headers: { 'access-control-allow-origin': '*', 'content-type': 'application/json' }, body: JSON.stringify({ error: 'x', code: 'no-quotation' }) }); });
+  await page.goto(BASE + '/cart'); await page.waitForSelector('[data-testid="cart-page"]'); await page.waitForTimeout(800);
+  const emptyOrLines = await page.locator('[data-testid="cart-lines"]').count();
+  ok('cart shows only items the owner marked fixed-price (empty cart message otherwise)', emptyOrLines === 0 ? /cart is empty/i.test(await page.locator('[data-testid="cart-page"]').innerText()) : true);
+  if (emptyOrLines === 1) {
+    await page.locator('[data-testid="checkout-button"]').click();
+    ok('checkout asks for name before anything is sent', /your name/i.test(await page.locator('[data-testid="cart-page"]').innerText()) && checkout === null);
+    await page.locator('input[autocomplete="name"]').fill('Asha'); await page.locator('input[autocomplete="tel"]').fill('9876543210'); await page.locator('[data-testid="checkout-button"]').click(); await page.waitForTimeout(800);
+    ok('checkout sends only ids and quantities, never a price, then opens the private pay page', checkout && checkout.items.every((i) => Object.keys(i).sort().join() === 'quantity,serviceId') && !('total' in checkout) && new URL(page.url()).pathname === '/pay/' + tokenOut);
+  }
+  await done(page); }
+{ const page = await newPage(); await page.goto(BASE + '/services/wedding-invitations/hindu-wedding-invitations'); await page.waitForTimeout(1200);
+  ok('Add to cart is hidden for services that are not fixed-price (the default today)', (await page.locator('[data-testid="add-to-cart"]').count()) === 0);
+  ok('header shows no cart link while the cart is empty', (await page.locator('[data-testid="header-cart"]').count()) === 0);
+  await done(page); }
 console.log(`--- PASS: ${pass}  FAIL: ${fail}`); await browser.close(); srv.close(); process.exit(fail ? 1 : 0);

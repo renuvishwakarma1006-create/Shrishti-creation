@@ -6,6 +6,7 @@ import { formatPrice, useServices } from '@/lib/services';
 import { whatsappLink } from '@/lib/whatsapp';
 import { ReviewsPanel } from '@/components/Reviews';
 import { EditInCanvaButton } from '@/components/EditInCanva';
+import { addToCart, useFixedPriceIds } from '@/lib/cart';
 import type { Service, ServiceCategory } from '@/data/services';
 import type { Enquiry } from '@/lib/types';
 import { Badge, Breadcrumbs, Container, EmptyState, Eyebrow, Field, LinkButton, Section, Select, StateMessage, TextArea, TextInput } from '@/components/ui';
@@ -131,6 +132,7 @@ export function ServiceDetailPage({ categoryId, serviceId }: { categoryId: strin
               {service.deliveryNote ? <p className="mt-3 text-sm text-[#686a70]"><b>Delivery:</b> {service.deliveryNote}</p> : null}
               <p className="mt-1 text-xs text-[#99999e]">Final price depends on size, quantity, paper and revisions. You approve a quotation before work starts.</p>
               <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+                <AddToCartButton serviceId={service.id} />
                 <LinkButton variant="coral" href={`/quote?service=${service.id}&intent=order`} className="justify-center"><Sparkles size={15} /> Order this service</LinkButton>
                 <LinkButton variant="outline" href={`/quote?service=${service.id}`} className="justify-center">Send an enquiry</LinkButton>
                 <EditInCanvaButton service={service} />
@@ -277,6 +279,20 @@ export function PricingPage() {
         ))}
         <div className="flex flex-wrap gap-3"><LinkButton variant="coral" href="/quote">Send an enquiry</LinkButton><LinkButton variant="outline" href="/services">Browse services</LinkButton></div>
       </Container>
+    </>
+  );
+}
+
+
+/** Shown only for services the owner marked fixed-price. */
+function AddToCartButton({ serviceId }: { serviceId: string }) {
+  const fixed = useFixedPriceIds();
+  const [added, setAdded] = useState(false);
+  if (!fixed.has(serviceId)) return null;
+  return (
+    <>
+      <button type="button" data-testid="add-to-cart" onClick={() => { addToCart(serviceId); setAdded(true); }} className="button-coral justify-center">{added ? 'Added to cart' : 'Add to cart'}</button>
+      {added ? <LinkButton variant="outline" href="/cart" className="justify-center">View cart</LinkButton> : null}
     </>
   );
 }

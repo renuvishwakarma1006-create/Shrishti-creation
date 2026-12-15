@@ -88,19 +88,27 @@ test('garbage JSON with a valid signature -> 400', async () => {
   assert.equal(r.status, 400);
 });
 
-import { createRazorpayOrder, planPayment } from '../core.ts';
-const quote = { id: 'q1', user_id: 'u1', order_id: 'o1', total_amount: '1250.50', status: 'approved', valid_until: null };
-test('planPayment: amount comes from the approved quotation, in paise', () => {
-  assert.deepEqual(planPayment(quote, 'u1', '2026-12-16'), { ok: true, amountPaise: 125050 });
+import { createRazorpayOrder, hashToken, looksLikeToken, planPayment } from '../core.ts';
+const quote = { id: 'q1', order_id: 'o1', total_amount: '1250.50', status: 'sent', valid_until: null };
+test('planPayment: amount comes from the studio quotation, in paise', () => {
+  assert.deepEqual(planPayment(quote, '2026-12-16'), { ok: true, amountPaise: 125050 });
+  assert.deepEqual(planPayment({ ...quote, status: 'approved' }, '2026-12-16'), { ok: true, amountPaise: 125050 });
 });
-test('planPayment refuses other users, drafts, expired, unlinked and zero quotations', () => {
-  const code = (q: typeof quote | null, u = 'u1') => { const r = planPayment(q, u, '2026-12-16'); return r.ok ? 'ok' : r.code; };
-  assert.equal(code(quote, 'u2'), 'no-quotation');
+test('planPayment refuses drafts, withdrawn, rejected, expired, unlinked and zero quotations', () => {
+  const code = (q: typeof quote | null) => { const r = planPayment(q, '2026-12-16'); return r.ok ? 'ok' : r.code; };
   assert.equal(code(null), 'no-quotation');
-  assert.equal(code({ ...quote, status: 'sent' }), 'not-approved');
+  assert.equal(code({ ...quote, status: 'draft' }), 'not-approved');
+  assert.equal(code({ ...quote, status: 'expired' }), 'not-approved');
+  assert.equal(code({ ...quote, status: 'rejected' }), 'not-approved');
   assert.equal(code({ ...quote, valid_until: '2026-12-01' }), 'expired');
   assert.equal(code({ ...quote, order_id: null }), 'no-order');
   assert.equal(code({ ...quote, total_amount: 0 }), 'bad-amount');
+});
+test('link secrets are 64 hex characters and stored only as a SHA-256 hash', async () => {
+  assert.ok(looksLikeToken('a'.repeat(64)));
+  assert.ok(!looksLikeToken('short') && !looksLikeToken(42) && !looksLikeToken('G'.repeat(64)));
+  const { createHash } = await import('node:crypto');
+  assert.equal(await hashToken('abc'), createHash('sha256').update('abc').digest('hex'));
 });
 test('createRazorpayOrder sends amount in paise with basic auth and returns the order id', async () => {
   let seen: { url: string; init: { headers: Record<string, string>; body: string } } | null = null;
@@ -110,4 +118,21 @@ test('createRazorpayOrder sends amount in paise with basic auth and returns the 
   assert.equal(seen!.init.headers.authorization, `Basic ${btoa('key:secret')}`);
   assert.deepEqual(JSON.parse(seen!.init.body), { amount: 5000, currency: 'INR', receipt: 'r1' });
   await assert.rejects(createRazorpayOrder(async () => ({ ok: false, status: 401, json: async () => ({}) }), 'k', 's', { amountPaise: 1, receipt: 'r' }), /razorpay order failed/);
+});
+
+import { priceCart } from '../core.ts';
+const svcs = [{ id: 'a', title: 'Visiting cards', price_from: 300, price_is_fixed: true, status: 'active' }, { id: 'b', title: 'Poster', price_from: 150, price_is_fixed: false, status: 'active' }, { id: 'c', title: 'Old', price_from: 50, price_is_fixed: true, status: 'inactive' }];
+test('priceCart uses the studio price and ignores anything the browser says', () => {
+  const r = priceCart([{ serviceId: 'a', quantity: 3, price: 1 } as never], svcs);
+  assert.ok(r.ok && r.totalRupees === 900 && r.lines[0].unit_amount === 300);
+});
+test('priceCart refuses non-fixed, inactive, unknown, duplicate and bad quantities', () => {
+  const code = (items: never[]) => { const r = priceCart(items, svcs); return r.ok ? 'ok' : r.code; };
+  assert.equal(code([{ serviceId: 'b', quantity: 1 }] as never[]), 'not-for-sale');
+  assert.equal(code([{ serviceId: 'c', quantity: 1 }] as never[]), 'not-for-sale');
+  assert.equal(code([{ serviceId: 'zzz', quantity: 1 }] as never[]), 'not-for-sale');
+  assert.equal(code([{ serviceId: 'a', quantity: 1 }, { serviceId: 'a', quantity: 1 }] as never[]), 'bad-cart');
+  assert.equal(code([{ serviceId: 'a', quantity: 0 }] as never[]), 'bad-cart');
+  assert.equal(code([{ serviceId: 'a', quantity: 1.5 }] as never[]), 'bad-cart');
+  assert.equal(code([] as never[]), 'bad-cart');
 });

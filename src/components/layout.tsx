@@ -8,6 +8,7 @@ import { useCatalog } from '@/lib/store';
 import { navigation } from '@/data/site';
 import { mailLink, telLink, whatsappLink } from '@/lib/whatsapp';
 import { BrandMark, Container } from '@/components/ui';
+import { useCart } from '@/lib/cart';
 import { QuickStartHost, openQuickStart } from '@/components/QuickStart';
 import type { WebsiteSettings } from '@/lib/types';
 
@@ -68,6 +69,7 @@ function Header() {
         </nav>
 
         <div className="hidden items-center gap-3 sm:flex">
+          <CartLink />
           <button type="button" onClick={() => openQuickStart()} className="button-coral whitespace-nowrap px-4 py-3 text-xs 2xl:px-5 2xl:text-sm" data-testid="header-start">
             <Sparkles size={15} /> {t('cta.start')}
           </button>
@@ -143,8 +145,13 @@ function Footer() {
   const support = [
     { label: t('footer.rate'), to: '/reviews' },
     { label: 'Frequently asked questions', to: '/faq' },
+    { label: 'Business solutions', to: '/business' },
+    { label: 'Our work', to: '/portfolio' },
+    { label: 'Pricing details', to: '/pricing' },
     { label: 'Privacy policy', to: '/privacy' },
     { label: 'Terms & conditions', to: '/terms' },
+    { label: 'Refund & cancellation', to: '/refund-policy' },
+    { label: 'Delivery policy', to: '/delivery-policy' },
     { label: 'Contact the studio', to: '/contact' },
     { label: 'Owner login', to: '/admin' },
   ];
@@ -266,4 +273,12 @@ export function Layout({ children }: { children: ReactNode }) {
       <QuickStartHost />
     </div>
   );
+}
+
+
+/** A cart link that only appears once something is in the cart. */
+function CartLink() {
+  const lines = useCart();
+  if (lines.length === 0) return null;
+  return <Link to="/cart" className="whitespace-nowrap rounded-full border border-[#e4ddd4] px-3 py-2 text-xs font-bold" data-testid="header-cart">Cart ({lines.reduce((n, l) => n + l.quantity, 0)})</Link>;
 }

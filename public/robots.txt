@@ -8,6 +8,8 @@ Disallow: /signup
 Disallow: /login
 Disallow: /editor/
 Disallow: /preview/
+Disallow: /pay/
+Disallow: /cart
 Disallow: /enquiry/
 Disallow: /canva/
 Disallow: /quote?

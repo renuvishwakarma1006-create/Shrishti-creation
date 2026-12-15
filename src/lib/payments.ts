@@ -1,35 +1,39 @@
 import { supabase } from '@/lib/supabase';
 
 /**
- * Browser side of online payment (Razorpay). The amount is decided on the server from the studio's approved
- * quotation; the browser only asks to pay and opens Razorpay's own checkout. A payment counts as paid only after
- * the signed webhook has updated the database, which this file waits for. No keys live here.
+ * Browser side of online payment (Razorpay Standard Checkout). No account: the customer opens a private link the studio
+ * created. The amount is decided on the server from the studio's quotation; the browser only asks to pay and opens
+ * Razorpay's own checkout. A payment counts as paid only after the signed webhook updated the database, which this file
+ * waits for. No keys live here (the public key id comes from the server).
  */
-export type Payable = { quotationId: string; title: string; totalRupees: number };
 export class PayError extends Error { code: string; constructor(message: string, code: string) { super(message); this.code = code; } }
 
-/** The customer's newest approved quotation that has an order and no paid payment yet (null when there is none). */
-export async function findPayable(): Promise<Payable | null> {
-  if (!supabase) return null;
-  const q = await supabase.from('quotations').select('id, service_title, total_amount, order_id').eq('status', 'approved').not('order_id', 'is', null).order('created_at', { ascending: false }).limit(1);
-  const row = q.data?.[0] as { id: string; service_title: string; total_amount: number | string } | undefined;
-  if (q.error || !row) return null;
-  const paid = await supabase.from('payments').select('id').eq('quotation_id', row.id).eq('status', 'paid').limit(1);
-  if (paid.data && paid.data.length) return null;
-  return { quotationId: row.id, title: row.service_title, totalRupees: Number(row.total_amount) };
-}
+export type QuoteView = {
+  quote: { service_title: string; customer_name: string; base_amount: number; rush_charge: number; extra_design_charge: number; total_amount: number; quantity_note: string; notes: string; status: string; valid_until: string | null };
+  orderStatus: string | null;
+  payment: { status: string; reference: string | null; refundStatus: string } | null;
+};
 
-type Order = { keyId: string; orderId: string; amountPaise: number };
-async function createOrder(quotationId: string): Promise<Order> {
-  if (!supabase) throw new PayError('Payment needs the live studio backend.', 'no-backend');
-  const { data, error } = await supabase.functions.invoke('payments', { body: { action: 'create-order', quotationId } });
-  if (!error) return data as Order;
+async function call<T>(body: Record<string, unknown>): Promise<T> {
+  if (!supabase) throw new PayError('Online payment needs the live studio backend.', 'no-backend');
+  const { data, error } = await supabase.functions.invoke('payments', { body });
+  if (!error) return data as T;
   const res = (error as { context?: unknown }).context;
   if (res instanceof Response) {
-    try { const d = (await res.json()) as { error?: string; code?: string }; throw new PayError(d.error ?? 'Payment could not start.', d.code ?? 'error'); } catch (e) { if (e instanceof PayError) throw e; }
+    try { const d = (await res.json()) as { error?: string; code?: string }; throw new PayError(d.error ?? 'Something went wrong.', d.code ?? 'error'); } catch (e) { if (e instanceof PayError) throw e; }
   }
   throw new PayError('We could not reach the payment service. Please try again.', 'unreachable');
 }
+
+export const getQuote = (token: string) => call<QuoteView>({ action: 'get-quote', token });
+const createOrder = (token: string) => call<{ keyId: string; orderId: string; amountPaise: number }>({ action: 'create-order', token });
+const paymentStatus = (token: string) => call<{ status: string }>({ action: 'payment-status', token });
+
+/** Pulls the secret out of a pasted link or code. */
+export const tokenFromInput = (value: string): string | null => {
+  const m = value.trim().match(/[a-f0-9]{64}/i);
+  return m ? m[0].toLowerCase() : null;
+};
 
 type RazorpayResponse = { razorpay_payment_id: string; razorpay_order_id: string; razorpay_signature: string };
 type RazorpayCtor = new (o: Record<string, unknown>) => { open(): void; on(ev: string, cb: () => void): void };
@@ -39,34 +43,34 @@ function loadCheckout(): Promise<RazorpayCtor> {
   return new Promise((resolve, reject) => {
     const s = document.createElement('script');
     s.src = 'https://checkout.razorpay.com/v1/checkout.js';
-    s.onload = () => (w.Razorpay ? resolve(w.Razorpay) : reject(new PayError('Payment window could not load.', 'script')));
-    s.onerror = () => reject(new PayError('Payment window could not load. Check your connection.', 'script'));
+    s.onload = () => (w.Razorpay ? resolve(w.Razorpay) : reject(new PayError('The payment window could not load.', 'script')));
+    s.onerror = () => reject(new PayError('The payment window could not load. Check your connection and try again.', 'script'));
     document.head.appendChild(s);
   });
 }
 
-/** Waits (up to about 30 s) for the webhook to mark the payment paid. */
-async function waitForPaid(orderId: string): Promise<boolean> {
-  for (let i = 0; i < 15; i++) {
-    const r = await supabase?.from('payments').select('status').eq('provider_order_id', orderId).maybeSingle();
-    if ((r?.data as { status?: string } | null)?.status === 'paid') return true;
+/** Waits (up to about 30 s) for the signed webhook to mark the payment paid. */
+export async function waitForPaid(token: string): Promise<boolean> {
+  for (let i = 0; i < 15; i += 1) {
+    try { if ((await paymentStatus(token)).status === 'paid') return true; } catch { /* keep waiting */ }
     await new Promise((res) => setTimeout(res, 2000));
   }
   return false;
 }
 
-/** Opens Razorpay checkout. Resolves 'paid' once confirmed by the server, 'pending' if confirmation is slow, 'dismissed' if the customer closed it. */
-export async function payForQuotation(quotationId: string, prefill: { name?: string; email?: string }): Promise<'paid' | 'pending' | 'dismissed'> {
-  const order = await createOrder(quotationId);
+/** Opens Razorpay checkout. 'paid' once the server confirmed it, 'pending' if confirmation is slow, 'dismissed' if the customer closed it; failures throw PayError. */
+export async function pay(token: string, prefill: { name?: string }): Promise<'paid' | 'pending' | 'dismissed'> {
+  const order = await createOrder(token);
   const Razorpay = await loadCheckout();
   return new Promise((resolve, reject) => {
     const rz = new Razorpay({
       key: order.keyId, order_id: order.orderId, amount: order.amountPaise, currency: 'INR', name: 'Shrishti Creation Point',
-      prefill: { name: prefill.name ?? '', email: prefill.email ?? '' },
-      handler: (r: RazorpayResponse) => { void waitForPaid(r.razorpay_order_id).then((ok) => resolve(ok ? 'paid' : 'pending')).catch(reject); },
+      prefill: { name: prefill.name ?? '' },
+      handler: () => { void waitForPaid(token).then((ok) => resolve(ok ? 'paid' : 'pending')).catch(reject); },
       modal: { ondismiss: () => resolve('dismissed') },
     });
     rz.on('payment.failed', () => reject(new PayError('The payment did not go through. You were not charged; please try again.', 'failed')));
     rz.open();
   });
 }
+export type { RazorpayResponse };

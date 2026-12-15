@@ -32,6 +32,12 @@ const AboutPage = lazy(() => import('@/pages/InfoPages').then((m) => ({ default:
 const ContactPage = lazy(() => import('@/pages/InfoPages').then((m) => ({ default: m.ContactPage })));
 const FaqPage = lazy(() => import('@/pages/InfoPages').then((m) => ({ default: m.FaqPage })));
 const PrivacyPage = lazy(() => import('@/pages/InfoPages').then((m) => ({ default: m.PrivacyPage })));
+const CustomizePage = lazy(() => import('@/pages/CustomizePage'));
+const CartPage = lazy(() => import('@/pages/CartPage'));
+const PayPage = lazy(() => import('@/pages/PayPage'));
+const OrdersPage = lazy(() => import('@/pages/OrdersPage'));
+const RefundPolicyPage = lazy(() => import('@/pages/InfoPages').then((m) => ({ default: m.RefundPolicyPage })));
+const DeliveryPolicyPage = lazy(() => import('@/pages/InfoPages').then((m) => ({ default: m.DeliveryPolicyPage })));
 const TermsPage = lazy(() => import('@/pages/InfoPages').then((m) => ({ default: m.TermsPage })));
 const EnquiryPage = lazy(() => import('@/pages/EnquiryPage'));
 const PreviewPage = lazy(() => import('@/pages/PreviewPage'));
@@ -110,8 +116,20 @@ function renderPage(root: string | undefined, child: string | undefined, third?:
       return <FaqPage />;
     case 'privacy':
       return <PrivacyPage />;
+    case 'customize':
+      return <CustomizePage />;
+    case 'orders':
+      return <OrdersPage />;
+    case 'cart':
+      return <CartPage />;
+    case 'pay':
+      return child ? <PayPage token={child} /> : <OrdersPage />;
     case 'terms':
       return <TermsPage />;
+    case 'refund-policy':
+      return <RefundPolicyPage />;
+    case 'delivery-policy':
+      return <DeliveryPolicyPage />;
     case 'forgot-password':
       return <ForgotPasswordPage />;
     case 'reset-password':
@@ -136,6 +154,11 @@ const STATIC_SEO: Record<string, { title: string; description: string }> = {
   contact: { title: 'Contact', description: 'Call, WhatsApp or visit Shrishti Creation Point for design and printing enquiries.' },
   faq: { title: 'Frequently Asked Questions', description: 'Answers about designing online, proofs, printing, quotations and delivery.' },
   privacy: { title: 'Privacy Policy', description: 'How Shrishti Creation Point handles the information you share through this website.' },
+  'refund-policy': { title: 'Refund & Cancellation Policy', description: 'How cancellations, revisions and refunds work for design and printing orders at Shrishti Creation Point.' },
+  'delivery-policy': { title: 'Delivery Policy', description: 'How digital designs and printed products are delivered by Shrishti Creation Point.' },
+  customize: { title: 'Customize with Canva', description: 'Design your own invitation, card or poster in Canva at the right size, then send it to Shrishti Creation Point for a quotation and printing.' },
+  cart: { title: 'Your Cart', description: 'Review the fixed-price items in your cart and continue to payment.' },
+  orders: { title: 'My Orders', description: 'Track your design and printing order with Shrishti Creation Point.' },
   terms: { title: 'Terms & Conditions', description: 'Terms for using the Shrishti Creation Point website and ordering design and printing work.' },
 };
 
@@ -248,6 +271,8 @@ function RouteSeo() {
     seo = { title: 'Reset password', description: 'Studio owner password reset.', noindex: true };
   } else if (root === 'preview' || root === 'enquiry' || root === 'admin') {
     seo = { title: root === 'admin' ? 'Studio' : 'Your design', description: 'Private design page.', noindex: true };
+  } else if (root === 'pay' || root === 'cart') {
+    seo = { title: root === 'pay' ? 'Your quotation and payment' : 'Your cart', description: 'Private page for your Shrishti Creation Point order.', path: root === 'pay' ? '/pay' : path, noindex: true };
   } else if (root && STATIC_SEO[root] && !child) {
     seo = { ...STATIC_SEO[root], path, ...(root === 'faq' ? { jsonLd: { '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: faqs.map((f) => ({ '@type': 'Question', name: f.question, acceptedAnswer: { '@type': 'Answer', text: f.answer } })) } } : {}) };
   } else {
