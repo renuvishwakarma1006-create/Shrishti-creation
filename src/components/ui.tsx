@@ -51,7 +51,7 @@ export function BrandMark({ compact = false, className = '' }: { compact?: boole
     <img
       src="/logo.png"
       alt="Shrishti Creation Point"
-      className={`w-auto object-contain ${compact ? 'h-[80px] sm:h-[108px]' : 'h-32'} ${className}`}
+      className={`w-auto object-contain ${compact ? 'logo-3d h-[80px] sm:h-[108px]' : 'h-32'} ${className}`}
     />
   );
 }
