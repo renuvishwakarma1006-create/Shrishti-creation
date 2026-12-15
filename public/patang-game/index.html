@@ -420,7 +420,7 @@ function pick(kind, id) {
   if (started) applyLoadout();
 }
 function flashCoins(t) { toast(t); const e = document.querySelector('.coins'); e.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.15)', background: '#ffd0d0' }, { transform: 'scale(1)' }], { duration: 400 }); }
-$('bGo').onclick = () => { initAudio(); $('menu').style.display = 'none'; $('hud').style.display = 'block'; if (!started) { started = true; applyLoadout(); } paused = false; clock.getDelta(); };
+$('bGo').onclick = () => { initAudio(); if (document.body.classList.contains('touch') && !document.fullscreenElement) { try { const r = document.documentElement.requestFullscreen(); r && r.catch(() => { }); } catch (e) { } } $('menu').style.display = 'none'; $('hud').style.display = 'block'; if (!started) { started = true; applyLoadout(); } paused = false; clock.getDelta(); };
 function openMenu() { paused = true; renderMenu(); $('menu').style.display = 'flex'; }
 $('bMenu').onclick = openMenu;
 
