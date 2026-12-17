@@ -39,7 +39,12 @@ export type Env = { verifyToken?: string; appSecret?: string };
 
 export async function handle(req: Request, env: Env): Promise<Response> {
   if (req.method === 'GET') {
-    const challenge = verifyChallenge(new URL(req.url).searchParams, env.verifyToken);
+    const params = new URL(req.url).searchParams;
+    const challenge = verifyChallenge(params, env.verifyToken);
+    // Owner-only server log, never the values: helps tell "secret missing" from "text differs".
+    if (challenge === null) {
+      console.log(`webhook check refused: secret_set=${Boolean(env.verifyToken?.trim())} secret_len=${env.verifyToken?.trim().length ?? 0} sent_len=${params.get('hub.verify_token')?.trim().length ?? 0} mode=${params.get('hub.mode')}`);
+    }
     return challenge === null
       ? new Response('forbidden', { status: 403 })
       : new Response(challenge, { status: 200, headers: { 'content-type': 'text/plain' } });
