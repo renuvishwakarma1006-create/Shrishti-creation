@@ -18,12 +18,13 @@ function timingSafeEqual(a: string, b: string): boolean {
 
 /** Meta's subscribe handshake: returns the challenge text when mode and token match, otherwise null. */
 export function verifyChallenge(params: URLSearchParams, expectedToken: string | undefined): string | null {
-  if (!expectedToken) return null;
+  const expected = expectedToken?.trim();
+  if (!expected) return null;
   const mode = params.get('hub.mode');
-  const token = params.get('hub.verify_token');
+  const token = params.get('hub.verify_token')?.trim();
   const challenge = params.get('hub.challenge');
   if (mode !== 'subscribe' || !token || !challenge) return null;
-  return timingSafeEqual(token, expectedToken) ? challenge : null;
+  return timingSafeEqual(token, expected) ? challenge : null;
 }
 
 export async function signatureValid(rawBody: string, header: string | null, appSecret: string): Promise<boolean> {

@@ -29,3 +29,8 @@ test('POST is accepted without an app secret, and checked with one', async () =>
 test('other methods are refused', async () => {
   assert.equal((await handle(new Request(url(''), { method: 'DELETE' }), {})).status, 405);
 });
+
+test('stray whitespace around the secret does not break the check', async () => {
+  const res = await handle(new Request(url('hub.mode=subscribe&hub.verify_token=tok&hub.challenge=9')), { verifyToken: ' tok\n' });
+  assert.equal(res.status, 200);
+});
