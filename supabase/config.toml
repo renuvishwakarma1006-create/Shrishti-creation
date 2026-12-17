@@ -23,3 +23,7 @@ verify_jwt = true
 # payments: Razorpay webhook receiver, PREPARED NOT DEPLOYED. Razorpay cannot send a Supabase JWT; the HMAC signature is the authentication.
 [functions.payments]
 verify_jwt = false
+
+# whatsapp-webhook: Meta calls it with no JWT; the verify token (and optional app-secret signature) is the authentication.
+[functions.whatsapp-webhook]
+verify_jwt = false
