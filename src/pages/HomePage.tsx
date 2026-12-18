@@ -32,6 +32,14 @@ const WHY = [
   { icon: Languages, title: 'In your language, on your phone', text: 'Browse in English or Hindi, and talk to us on WhatsApp whenever it suits you.' },
 ];
 
+const HERO_PILLS: [string, string][] = [['Wedding cards', 'wedding-invitations'], ['Business', 'business-printing'], ['Social posts', 'social-media'], ['Flex & banners', 'flex-advertising'], ['Video', 'video-presentation']];
+const HERO_CARDS: [string, string, string, 'invite' | 'card' | 'banner' | 'social', string, string, string, number, number][] = [
+  ['c1', '16', 'hindu-wedding-invitations', 'invite', 'ruby', 'hero wedding invitation', 'Wedding invitation', 520, 700],
+  ['c2', '26', 'visiting-cards', 'card', 'navy', 'hero business card', 'Visiting card', 480, 320],
+  ['c3', '34', 'flex-banners', 'banner', 'coral', 'hero banner', 'Shop banner', 640, 420],
+  ['c4', '22', 'instagram-posts', 'social', 'plum', 'hero social post', 'Instagram post', 400, 400],
+];
+
 const RECOMMENDED = ['hindu-wedding-invitations', 'visiting-cards', 'instagram-posts', 'flex-banners', 'logo-design', 'menu-cards', 'diwali-designs', 'wedding-invitation-videos'];
 const PALETTE_BY_CATEGORY: Record<string, string> = { 'wedding-invitations': 'ruby', 'festival-designs': 'coral', 'business-printing': 'navy', 'flex-advertising': 'teal', 'social-media': 'coral', branding: 'plum', 'video-presentation': 'plum' };
 
@@ -121,14 +129,14 @@ export default function HomePage() {
             <span className="spark" style={{ left: '30%', top: '2.5%', animationDelay: '0s' }} aria-hidden="true" />
             <span className="spark" style={{ right: '5%', top: '9%', animationDelay: '1.1s' }} aria-hidden="true" />
             <span className="spark" style={{ left: '44%', top: '10%', animationDelay: '2s', width: 14, height: 14 }} aria-hidden="true" />
-            <div className="relative z-10 grid gap-6 text-xs sm:grid-cols-[1fr_auto_1fr] sm:items-start" aria-hidden="true">
-              <ul className="font-semibold leading-5 text-white">
+            <div className="relative z-10 grid gap-6 text-xs sm:grid-cols-[1fr_auto_1fr] sm:items-start">
+              <ul className="font-semibold leading-5 text-white" aria-hidden="true">
                 <li>Design</li><li>Print</li><li>Deliver</li>
               </ul>
-              <div className="flex flex-wrap gap-2 sm:max-w-sm sm:justify-center">
-                {['Wedding cards', 'Business', 'Social posts', 'Flex & banners', 'Video'].map((p, i) => <span key={p} className={`pill ${i === 1 ? 'on' : ''}`}>{p}</span>)}
+              <div className="flex flex-wrap gap-2 sm:max-w-sm sm:justify-center" data-testid="hero-pills">
+                {HERO_PILLS.map(([label, categoryId], i) => <Link key={label} to={`/services/${categoryId}`} className={`pill ${i === 1 ? 'on' : ''}`}>{label}</Link>)}
               </div>
-              <ul className="cycle hidden text-right text-xl font-semibold leading-7 sm:block lg:text-2xl">
+              <ul className="cycle hidden text-right text-xl font-semibold leading-7 sm:block lg:text-2xl" aria-hidden="true">
                 {['Imagine', 'Design', 'Print', 'Deliver', 'Celebrate'].map((w, i) => <li key={w} style={{ animationDelay: `${i * 1.2}s` }}>{w}</li>)}
               </ul>
             </div>
@@ -146,12 +154,17 @@ export default function HomePage() {
                   <LinkButton variant="outline" href={whatsappLink(settings, 'Hello Shrishti Creation Point, I would like to discuss a design project.')} external className="justify-center !border-white/30 !text-white hover:!border-white hover:!text-white"><MessageCircle size={15} /> {t('cta.whatsapp')}</LinkButton>
                 </div>
               </div>
-              <div className="hero-stage" data-scene aria-hidden="true">
+              <div className="hero-stage" data-scene>
                 <div className="hero-stack" data-testid="hero-3d">
-                  <div className="hero-card c1" data-depth="16"><img src={mockupDataUri('hero wedding invitation', { kind: 'invite', palette: 'ruby', title: 'Wedding invitation', width: 520, height: 700 })} alt="" /></div>
-                  <div className="hero-card c2" data-depth="26"><img src={mockupDataUri('hero business card', { kind: 'card', palette: 'navy', title: 'Visiting card', width: 480, height: 320 })} alt="" /></div>
-                  <div className="hero-card c3" data-depth="34"><img src={mockupDataUri('hero banner', { kind: 'banner', palette: 'coral', title: 'Shop banner', width: 640, height: 420 })} alt="" /></div>
-                  <div className="hero-card c4" data-depth="22"><img src={mockupDataUri('hero social post', { kind: 'social', palette: 'plum', title: 'Instagram post', width: 400, height: 400 })} alt="" /></div>
+                  {HERO_CARDS.map(([cls, depth, serviceId, kind, palette, seed, title, w, h]) => {
+                    const svc = services.find((x) => x.id === serviceId);
+                    const href = svc ? `/services/${svc.categoryId}/${svc.id}` : '/services';
+                    return (
+                      <Link key={cls} to={href} className={`hero-card ${cls}`} data-depth={depth} aria-label={svc?.title ?? title}>
+                        <img src={mockupDataUri(seed, { kind, palette, title, width: w, height: h })} alt="" />
+                      </Link>
+                    );
+                  })}
                   <span className="hero-badge" data-depth="40">Design · Print · Create</span>
                 </div>
               </div>
@@ -268,12 +281,12 @@ export default function HomePage() {
 
       <Section className="py-10 lg:py-14">
         <Container><div data-testid="studio-numbers">
-          {[[categories.length, 'Categories', 'From wedding cards to flex banners, logos and video.'], [services.length, 'Design and print services', 'Each one starts with a written quotation you approve first.'], [BUSINESS_TYPES.length, 'Business types served', 'Ready-made graphic sets for shops, clinics, schools and more.']].map(([n, label, text]) => (
-            <div key={String(label)} className="nv-stat">
+          {[[categories.length, 'Categories', 'From wedding cards to flex banners, logos and video.', '/services'], [services.length, 'Design and print services', 'Each one starts with a written quotation you approve first.', '/services'], [BUSINESS_TYPES.length, 'Business types served', 'Ready-made graphic sets for shops, clinics, schools and more.', '/business']].map(([n, label, text, href]) => (
+            <Link key={String(label)} to={String(href)} className="nv-stat block">
               <p className="text-sm font-semibold text-[#3c3e43]">({label})</p>
               <p className="nv-num font-display"><CountUp to={Number(n)} /></p>
               <p className="max-w-xs text-xs leading-5 text-[#777981]">{text}</p>
-            </div>
+            </Link>
           ))}
         </div></Container>
       </Section>
@@ -347,10 +360,12 @@ export default function HomePage() {
             </div>
             <div className="mt-8 grid gap-5 sm:grid-cols-3">
               {portfolio.map((p) => (
-                <figure key={p.id} className="overflow-hidden rounded-[1.25rem] bg-[#eee8df]">
-                  <img src={p.image} alt={p.title} loading="lazy" className="aspect-[1.2] w-full object-cover" />
-                  <figcaption className="p-4"><p className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#99999e]">{p.type}</p><p className="mt-1 font-display text-base font-semibold">{p.title}</p></figcaption>
-                </figure>
+                <Link key={p.id} to="/portfolio" className="block">
+                  <figure className="overflow-hidden rounded-[1.25rem] bg-[#eee8df]">
+                    <img src={p.image} alt={p.title} loading="lazy" className="aspect-[1.2] w-full object-cover" />
+                    <figcaption className="p-4"><p className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#99999e]">{p.type}</p><p className="mt-1 font-display text-base font-semibold">{p.title}</p></figcaption>
+                  </figure>
+                </Link>
               ))}
             </div>
             <p className="mt-4 text-[11px] text-[#99999e]">Images shown may be illustrative samples until the studio uploads its own finished work.</p>
