@@ -11,13 +11,14 @@ let pass = 0, fail = 0; const ok = (n, c) => { (c ? pass++ : fail++); console.lo
 const browser = await chromium.launch();
 async function newPage(w = 1440, h = 900) {
   const ctx = await browser.newContext({ viewport: { width: w, height: h } }); const page = await ctx.newPage();
-  const seen = []; page.seen = seen; page.enquiries = [];
+  const seen = []; page.seen = seen; page.enquiries = []; page.uploads = [];
   page.on('pageerror', (e) => console.log('  pageerror', e.message));
   await page.route('https://mock.supabase.co/**', async (route) => {
     const req = route.request(); const url = new URL(req.url()); const p = url.pathname;
     seen.push(p);
     if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
     const reply = (status, body) => route.fulfill({ status, headers: { ...cors, 'content-type': 'application/json' }, body: JSON.stringify(body) });
+    if (p === '/functions/v1/upload-design') { let b = null; try { b = req.postDataJSON(); } catch {} page.uploads.push(b); return reply(200, { ok: true, path: 'enquiry/3f2b8c1a-0d4e-4b7a-9c11-5e6f7a8b9c0d.jpg' }); }
     if (p === '/functions/v1/submit-enquiry') { try { page.enquiries.push(req.postDataJSON()); } catch {} return reply(200, { ok: true, id: 'srv-1', ack: 'not-configured' }); }
     if (p === '/auth/v1/recover') return reply(200, {});
     if (p === '/auth/v1/token') return reply(400, { code: 400, error_code: 'invalid_credentials', msg: 'Invalid login credentials' });
@@ -112,6 +113,7 @@ for (const gone of ['/login', '/signup', '/account', '/canva/done', '/canva/call
   await page.waitForSelector('[data-testid="pick-done"]');
   const sentDesign = page.enquiries[page.enquiries.length - 1];
   ok('enquiry is sent with the picked design attached', sentDesign && sentDesign.templateName === 'Gallery design' && /Picked design/.test(sentDesign.notes) && sentDesign.productName.length > 0);
+  ok('the picked design photo goes with the enquiry (uploaded privately, sent as designFile)', page.uploads.length === 1 && typeof page.uploads[0].image === 'string' && page.uploads[0].image.length > 100 && sentDesign.designFile === 'enquiry/3f2b8c1a-0d4e-4b7a-9c11-5e6f7a8b9c0d.jpg');
   ok('confirmation offers WhatsApp', (await page.locator('[data-testid="pick-done"] a[href*="wa.me"]').count()) === 1);
   await done(page); }
 { const page = await newPage(); await page.goto(BASE + '/'); await page.waitForSelector('[data-testid="home-gallery"]');

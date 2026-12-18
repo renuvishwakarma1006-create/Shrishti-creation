@@ -993,7 +993,7 @@ function CustomerDesign({ enquiry }: { enquiry: Enquiry }) {
   return (
     <div className="mt-3 flex flex-wrap items-start gap-3 rounded-xl bg-[#faf7f3] p-3" data-testid="enquiry-design">
       {file ? (
-        url ? <a href={url} target="_blank" rel="noreferrer" aria-label="Open the customer's design picture"><img src={url} alt="Customer's design" className="h-24 w-24 rounded-lg object-cover" /></a>
+        url ? <a href={url} target="_blank" rel="noreferrer" aria-label="Open the design picture"><img src={url} alt="Design picture" className="h-24 w-24 rounded-lg object-cover" /></a>
           : <p className="text-xs text-[#8a8b90]">{failed ? 'The design picture could not be opened.' : 'Loading the design picture…'}</p>
       ) : null}
       {link ? <p className="min-w-0 break-all text-xs leading-5 text-[#4b4d53]"><span className="text-[#8a8b90]">Design link:</span> <a href={link} target="_blank" rel="noreferrer" className="font-bold text-[#e42b52] underline">{link}</a></p> : null}
