@@ -316,6 +316,7 @@ function rowToEnquiry(row: Row): Enquiry {
     previewUrl: String(row.preview_url ?? ''),
     productImage: String(row.product_image ?? ''),
     productDetails: String(row.product_details ?? ''),
+    designFile: String(row.design_file ?? ''),
     channel: 'whatsapp',
     status: (row.status as Enquiry['status']) ?? 'new',
   };
@@ -338,6 +339,8 @@ function enquiryToRow(enquiry: Enquiry): Row {
     preview_url: enquiry.previewUrl,
     product_image: enquiry.productImage ?? '',
     product_details: enquiry.productDetails ?? '',
+    // Only sent when there is a picture, so saving works the same before the design_file column exists.
+    ...(enquiry.designFile ? { design_file: enquiry.designFile } : {}),
     channel: enquiry.channel,
     status: enquiry.status,
   };
@@ -560,6 +563,7 @@ async function submitEnquiryViaFunction(row: Row, website: string): Promise<{ ac
     previewUrl: row.preview_url,
     productImage: row.product_image,
     productDetails: row.product_details,
+    designFile: row.design_file ?? '',
     projectId: row.project_id,
     shareToken: row.share_token,
     website,

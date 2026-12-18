@@ -70,7 +70,7 @@ for (const gone of ['/login', '/signup', '/account', '/canva/done', '/canva/call
   ok('every hero pill links to its category', pillHrefs.length === 5 && pillHrefs.every((h) => /^\/services\/[a-z-]+$/.test(h)));
   const cardHrefs = await page.$$eval('[data-testid="hero-3d"] a.hero-card', (as) => as.map((a) => a.getAttribute('href')));
   ok('every hero card links to a service detail', cardHrefs.length === 4 && cardHrefs.every((h) => /^\/services\/[a-z-]+\/[a-z-]+$/.test(h)));
-  await page.click('[data-testid="hero-3d"] a.hero-card.c2', { force: true });
+  await page.locator('[data-testid="hero-3d"] a.hero-card.c2').dispatchEvent('click');
   await page.waitForFunction(() => location.pathname.split('/').length === 4);
   ok('clicking a hero card opens that service page', /^\/services\/[a-z-]+\/[a-z-]+$/.test(new URL(page.url()).pathname));
   await page.goto(BASE + '/'); await page.waitForSelector('[data-testid="studio-numbers"]');

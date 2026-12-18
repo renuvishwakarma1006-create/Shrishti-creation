@@ -144,6 +144,8 @@ export type Enquiry = {
   productImage?: string;
   /** Short product description / price note shown to the customer; '' when none. */
   productDetails?: string;
+  /** Storage path of a picture of the customer's own design (private bucket; opened from Admin through a signed link). */
+  designFile?: string;
   channel: 'whatsapp';
   status: EnquiryStatus;
 };

@@ -31,6 +31,8 @@ export interface EnquiryRow {
   preview_url: string;
   product_image: string;
   product_details: string;
+  /** Storage path of a picture the customer uploaded (upload-design). Left out of the row when there is none. */
+  design_file?: string;
   channel: 'whatsapp';
   status: 'new';
   /** Only present when LINK_ENQUIRIES_TO_USER is on (needs migration 003) and the caller is signed in. */
@@ -65,6 +67,8 @@ export function parseAllowedOrigins(extra: string | undefined | null): string[] 
   return [...new Set([...DEFAULT_ALLOWED_ORIGINS, ...added])];
 }
 
+/** Exactly what upload-design hands out: nothing else may ever be stored or later signed. */
+export const DESIGN_FILE_PATTERN = /^enquiry\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(png|jpg|webp)$/;
 export const MAX_BODY_BYTES = 20_000;
 export const WINDOW_MS = 10 * 60 * 1000;
 export const MAX_PER_PHONE = 3;
@@ -119,6 +123,7 @@ export function parseEnquiry(body: Record<string, unknown>): Parsed {
   // Product photo link (https or in-site path only; a data: picture is never stored) and a short description.
   const productImage = cleanPreviewUrl(body.productImage);
   const productDetails = text(body.productDetails, 600, true);
+  const designFile = body.designFile === undefined || body.designFile === null || body.designFile === '' ? '' : typeof body.designFile === 'string' && DESIGN_FILE_PATTERN.test(body.designFile) ? body.designFile : null;
 
   if (name === null) return { ok: false, error: 'Your name is too long (80 characters maximum).' };
   if (phone === null) return { ok: false, error: 'Please enter a valid phone number (10 to 15 digits) or leave it empty.' };
@@ -128,6 +133,7 @@ export function parseEnquiry(body: Record<string, unknown>): Parsed {
   if (previewUrl === null) return { ok: false, error: 'Invalid preview link.' };
   if (productImage === null) return { ok: false, error: 'Invalid product photo link.' };
   if (productDetails === null) return { ok: false, error: 'Product details are too long (600 characters maximum).' };
+  if (designFile === null) return { ok: false, error: 'Invalid design picture.' };
 
   const rawOptions = body.printOptions ?? [];
   if (!Array.isArray(rawOptions) || rawOptions.length > 20) return { ok: false, error: 'Invalid print options.' };
@@ -161,6 +167,7 @@ export function parseEnquiry(body: Record<string, unknown>): Parsed {
       preview_url: previewUrl,
       product_image: productImage,
       product_details: productDetails,
+      ...(designFile ? { design_file: designFile } : {}),
       channel: 'whatsapp',
       status: 'new',
     },

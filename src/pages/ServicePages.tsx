@@ -4,6 +4,7 @@ import { Link, useRouter } from '@/lib/router';
 import { randomId, useCatalog } from '@/lib/store';
 import { formatPrice, useServices } from '@/lib/services';
 import { whatsappLink } from '@/lib/whatsapp';
+import { checkPickedFile, uploadDesignPicture } from '@/lib/designUpload';
 import { ReviewsPanel } from '@/components/Reviews';
 import { addToCart, useFixedPriceIds } from '@/lib/cart';
 import type { Service, ServiceCategory } from '@/data/services';
@@ -134,6 +135,7 @@ export function ServiceDetailPage({ categoryId, serviceId }: { categoryId: strin
                 <AddToCartButton serviceId={service.id} />
                 <LinkButton variant="coral" href={`/quote?service=${service.id}&intent=order`} className="justify-center"><Sparkles size={15} /> Order this service</LinkButton>
                 <LinkButton variant="outline" href={`/quote?service=${service.id}`} className="justify-center">Send an enquiry</LinkButton>
+                <LinkButton variant="outline" href={`/quote?service=${service.id}&own=1`} className="justify-center">Send your own design</LinkButton>
                 <LinkButton variant="outline" href={whatsappLink(database.settings, `Hello ${database.settings.studioName}, I am interested in: ${service.title}`)} external className="justify-center"><MessageCircle size={15} /> WhatsApp</LinkButton>
               </div>
             </div>
@@ -158,6 +160,7 @@ export function QuotePage() {
   const { query: params } = useRouter();
   const productParam = params.get('product');
   const isOrder = params.get('intent') === 'order';
+  const isOwn = params.get('own') === '1';
   const initial = params.get('service') ?? services[0]?.id ?? '';
   const [serviceId, setServiceId] = useState(initial);
   const [name, setName] = useState('');
@@ -165,6 +168,7 @@ export function QuotePage() {
   const [quantity, setQuantity] = useState('');
   const [link, setLink] = useState(() => (params.get('link') ?? '').startsWith('https://') ? params.get('link') ?? '' : '');
   const [notes, setNotes] = useState('');
+  const [picture, setPicture] = useState<File | null>(null);
   const [website, setWebsite] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -188,15 +192,20 @@ export function QuotePage() {
     if (busyRef.current) return;
     setError('');
     if (link && !/^https:\/\/\S+$/i.test(link.trim())) return setError('The design link must start with https:// (for example a Google Drive share link).');
-    if (!notes.trim() && !link.trim()) return setError('Please tell us a little about what you need, or add a design link.');
+    if (!notes.trim() && !link.trim() && !picture) return setError('Please tell us a little about what you need, or add a design link or picture.');
+    if (isOwn && !link.trim() && !picture) return setError('Please add the link to your design, or a picture of it.');
     busyRef.current = true; setBusy(true);
     const enquiry: Enquiry = {
       id: randomId(), createdAt: new Date().toISOString(), projectId: null, shareToken: null,
       customerName: shownName.trim(), customerPhone: shownPhone.trim(), productId: product?.id ?? service?.id ?? 'custom',
-      productName: subject, templateName: isOrder ? 'Order request' : link ? 'Customer design link' : 'Quote request', quantity: quantity.trim(),
+      productName: subject, templateName: isOrder ? 'Order request' : isOwn ? 'Customer own design' : picture ? 'Customer design picture' : link ? 'Customer design link' : 'Quote request', quantity: quantity.trim(),
       printOptions: [], notes: (isOrder ? '[Order request - awaiting quotation] ' : '') + notes.trim(), previewUrl: link.trim(), productImage, productDetails: productDetails.slice(0, 600), channel: 'whatsapp', status: 'new',
     };
-    try { await submitEnquiry(enquiry, website); setDone(true); }
+    try {
+      if (picture) enquiry.designFile = await uploadDesignPicture(picture, website);
+      await submitEnquiry(enquiry, website);
+      setDone(true);
+    }
     catch (e) { setError(e instanceof Error ? e.message : 'We could not send your request. Please try again.'); }
     finally { busyRef.current = false; setBusy(false); }
   };
@@ -218,8 +227,8 @@ export function QuotePage() {
     <Section className="pt-12 sm:pt-16">
       <Container className="grid gap-12 lg:grid-cols-[0.9fr_1.1fr]">
         <div>
-          <Eyebrow>{isOrder ? 'Order request' : 'Enquiry and quotation'}</Eyebrow>
-          <h1 className="font-display text-4xl font-semibold leading-[1] tracking-[-0.03em] sm:text-5xl">{isOrder ? 'Place your order request.' : 'Tell us what you need.'}<br /><em className="font-serif font-normal text-[#e42b52]">{isOrder ? 'We confirm the price first.' : 'We will quote for it.'}</em></h1>
+          <Eyebrow>{isOrder ? 'Order request' : isOwn ? 'Your own design' : 'Enquiry and quotation'}</Eyebrow>
+          <h1 className="font-display text-4xl font-semibold leading-[1] tracking-[-0.03em] sm:text-5xl">{isOrder ? 'Place your order request.' : isOwn ? 'Send us your design.' : 'Tell us what you need.'}<br /><em className="font-serif font-normal text-[#e42b52]">{isOrder ? 'We confirm the price first.' : isOwn ? 'We will check it and quote.' : 'We will quote for it.'}</em></h1>
           <p className="mt-5 max-w-md text-base leading-7 text-[#686a70]">There is no online checkout yet. We review your brief, send a quotation, and work starts only after you approve it.</p>
           <ul className="mt-6 space-y-2 text-sm text-[#686a70]">
             <li className="flex gap-2"><Check size={15} className="mt-1 shrink-0 text-[#e42b52]" /> Have your own design? Paste its share link below.</li>
@@ -250,6 +259,10 @@ export function QuotePage() {
           </div>
           <Field label="Quantity or size (optional)"><TextInput value={quantity} onChange={(e) => setQuantity(e.target.value)} maxLength={100} placeholder="e.g. 500 cards, A4, 6 x 3 ft" /></Field>
           <Field label="Design link (optional)" hint="A share link to your design (for example Google Drive), https only."><TextInput value={link} onChange={(e) => setLink(e.target.value)} inputMode="url" placeholder="https://drive.google.com/..." /></Field>
+          <Field label="Picture of your design (optional)" hint="PNG, JPG or WebP. Only the studio can see it.">
+            <input type="file" accept="image/png,image/jpeg,image/webp" data-testid="design-picture" className="block w-full text-xs file:mr-3 file:rounded-full file:border-0 file:bg-[#f0e9e0] file:px-4 file:py-2 file:text-xs file:font-bold"
+              onChange={(e) => { const f = e.target.files?.[0] ?? null; if (!f) return setPicture(null); const problem = checkPickedFile(f); if (problem) { setPicture(null); e.target.value = ''; setError(problem); } else { setError(''); setPicture(f); } }} />
+          </Field>
           <Field label="Your brief"><TextArea rows={5} value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={2000} placeholder="Names, dates, colours, language, deadline, anything we should know." /></Field>
           <input type="text" tabIndex={-1} autoComplete="off" aria-hidden="true" value={website} onChange={(e) => setWebsite(e.target.value)} className="absolute -left-[9999px] h-0 w-0 opacity-0" name="website" />
           {error ? <StateMessage tone="error">{error}</StateMessage> : null}

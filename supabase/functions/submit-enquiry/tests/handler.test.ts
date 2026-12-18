@@ -172,3 +172,17 @@ test('the product photo link and details are stored with the enquiry; unsafe pho
   await plain.handler(post(valid));
   assert.equal(plain.inserted[0].product_image, '');
 });
+
+test('keeps an uploaded design picture only when its path is exactly what upload-design hands out', async () => {
+  const good = 'enquiry/3f2b8c1a-0d4e-4b7a-9c11-5e6f7a8b9c0d.png';
+  const { handler, inserted } = fake();
+  assert.equal((await handler(post({ ...valid, designFile: good }))).status, 200);
+  assert.equal(inserted[0].design_file, good);
+  const plain = fake();
+  await plain.handler(post(valid));
+  assert.equal('design_file' in plain.inserted[0], false);
+  for (const bad of ['../secret.png', 'enquiry/x.png', 'other/3f2b8c1a-0d4e-4b7a-9c11-5e6f7a8b9c0d.png', 'enquiry/3f2b8c1a-0d4e-4b7a-9c11-5e6f7a8b9c0d.svg', 'https://evil.test/a.png', 42]) {
+    const res = await fake().handler(post({ ...valid, designFile: bad }));
+    assert.equal(res.status, 400, String(bad));
+  }
+});
