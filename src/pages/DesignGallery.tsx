@@ -6,6 +6,7 @@ import { BUSINESS_TYPES } from '@/data/businesses';
 import { serviceCategoryName } from '@/data/services';
 import { mockupDataUri } from '@/lib/mockups';
 import { whatsappLink } from '@/lib/whatsapp';
+import { uploadDesignFromSource } from '@/lib/designUpload';
 import type { Enquiry } from '@/lib/types';
 import { Container, Eyebrow, Field, LinkButton, Modal, Section, StateMessage, TextArea, TextInput } from '@/components/ui';
 
@@ -110,7 +111,14 @@ function PickModal({ design, onClose }: { design: Design | null; onClose: () => 
       productName: design.title, templateName: 'Gallery design', quantity: '', printOptions: [],
       notes: `[Picked design: ${design.title}${design.sample ? ' (sample)' : ''}] ${notes.trim()}`.trim(), previewUrl: design.canvaUrl, productImage: design.image.startsWith('https://') ? design.image : design.image.startsWith('/') && !design.image.startsWith('//') ? `${window.location.origin}${design.image}` : '', productDetails: `${design.group} design${design.sample ? ' (sample picture)' : ''}`, channel: 'whatsapp', status: 'new',
     };
-    try { await submitEnquiry(enquiry, website); setDone(true); }
+    try {
+      // A design picture that only exists inside the page (a data: address, e.g. a sample) cannot be linked, so it is
+      // uploaded: the studio then sees the exact design that was picked. If the upload fails the enquiry is still sent.
+      if (!enquiry.productImage && design.image.startsWith('data:')) {
+        try { enquiry.designFile = await uploadDesignFromSource(design.image, website); } catch { /* the enquiry matters more than the picture */ }
+      }
+      await submitEnquiry(enquiry, website); setDone(true);
+    }
     catch (e) { setError(e instanceof Error ? e.message : 'We could not send your request. Please try again.'); }
     finally { busyRef.current = false; setBusy(false); }
   };
