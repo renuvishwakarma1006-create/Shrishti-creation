@@ -974,6 +974,33 @@ function PortfolioSection() {
 
 const enquiryStatuses: Enquiry['status'][] = ['new', 'review', 'quoted', 'closed'];
 
+/** The design a customer sent: their link (https only) and/or an uploaded picture opened through a short-lived signed link. */
+function CustomerDesign({ enquiry }: { enquiry: Enquiry }) {
+  const [url, setUrl] = useState('');
+  const [failed, setFailed] = useState(false);
+  const file = enquiry.designFile ?? '';
+  useEffect(() => {
+    if (!file || !supabase) return;
+    let live = true;
+    void supabase.storage.from('design-uploads').createSignedUrl(file, 600).then(({ data, error }) => {
+      if (!live) return;
+      if (error || !data?.signedUrl) setFailed(true); else setUrl(data.signedUrl);
+    });
+    return () => { live = false; };
+  }, [file]);
+  const link = /^https:\/\/\S+$/i.test(enquiry.previewUrl) ? enquiry.previewUrl : '';
+  if (!link && !file) return null;
+  return (
+    <div className="mt-3 flex flex-wrap items-start gap-3 rounded-xl bg-[#faf7f3] p-3" data-testid="enquiry-design">
+      {file ? (
+        url ? <a href={url} target="_blank" rel="noreferrer" aria-label="Open the customer's design picture"><img src={url} alt="Customer's design" className="h-24 w-24 rounded-lg object-cover" /></a>
+          : <p className="text-xs text-[#8a8b90]">{failed ? 'The design picture could not be opened.' : 'Loading the design picture…'}</p>
+      ) : null}
+      {link ? <p className="min-w-0 break-all text-xs leading-5 text-[#4b4d53]"><span className="text-[#8a8b90]">Design link:</span> <a href={link} target="_blank" rel="noreferrer" className="font-bold text-[#e42b52] underline">{link}</a></p> : null}
+    </div>
+  );
+}
+
 function EnquiriesSection() {
   const { database, saveEnquiry, loadAdminData } = useCatalog();
   // Re-read the studio's enquiries when this page opens, so the list always shows what is really saved.
@@ -1043,6 +1070,7 @@ function EnquiriesSection() {
                   {enquiry.productDetails ? <p className="text-xs leading-5 text-[#4b4d53]"><span className="text-[#8a8b90]">Product details:</span> {enquiry.productDetails}</p> : null}
                 </div>
               ) : null}
+              <CustomerDesign enquiry={enquiry} />
               <div className="mt-3 grid gap-2 text-xs text-[#4b4d53] sm:grid-cols-2">
                 <p><span className="text-[#8a8b90]">Customer:</span> {enquiry.customerName || '—'}</p>
                 <p><span className="text-[#8a8b90]">Phone:</span> {enquiry.customerPhone || '—'}</p>

@@ -58,6 +58,7 @@ async function newPage() {
       if (state.enquiryFn === 'reject') return reply(429, { error: 'Too many enquiries just now.' });
       return reply(200, { ok: true, id: 'srv-1', ack: state.ack ?? 'not-configured' });
     }
+    if (p === '/functions/v1/upload-design') return reply(200, { ok: true, path: 'enquiry/3f2b8c1a-0d4e-4b7a-9c11-5e6f7a8b9c0d.jpg' });
     if (p === '/rest/v1/enquiries' && req.method() === 'POST') return reply(201, []);
     if (p.startsWith('/rest/v1/')) return reply(200, []);  // empty catalogue -> sample data
     return reply(404, {});
@@ -173,7 +174,7 @@ const BASE = 'http://localhost:4599';
   await page.goto(BASE + '/services/wedding-invitations'); await page.waitForSelector('h1');
   ok('category page shows its services', (await page.locator('a[href^="/services/wedding-invitations/"]').count()) === 16);
   await page.locator('a[href^="/services/wedding-invitations/"]').first().click(); await page.waitForSelector('a[href^="/quote?service="]');
-  ok('service detail has Order and Enquiry actions', (await page.locator('a[href*="intent=order"]').count()) === 1 && (await page.locator('a[href^="/quote?service="]').count()) === 2);
+  ok('service detail has Order and Enquiry actions', (await page.locator('a[href*="intent=order"]').count()) === 1 && (await page.locator('a[href^="/quote?service="]').count()) === 3 && (await page.locator('a[href$="&own=1"]').count()) === 1);
   ok('service detail has WhatsApp and no Canva button', (await page.locator('[data-testid="design-in-canva"]').count()) === 0 && (await page.locator('a[href*="wa.me"]').count()) >= 1);
   await page.goto(BASE + '/services/nope/nothing'); await page.waitForSelector('text=was not found');
   ok('unknown service shows a friendly message', true);
@@ -213,6 +214,21 @@ for (const old of ['/editor/marigold-evening', '/video-studio', '/template-libra
   await page.getByLabel('Design link (optional)').fill(''); await page.getByLabel('Your brief').fill('');
   await page.getByRole('button', { name: 'Send request' }).click(); await page.waitForTimeout(200);
   ok('quote request needs a brief or a link', /tell us a little/i.test(await page.locator('body').innerText()));
+  // own design: link and/or picture
+  await page.goto(BASE + '/quote?own=1&service=hindu-wedding-invitations'); await page.waitForSelector('form[aria-label="Request a quote"]');
+  ok('own-design page says so and offers a picture picker', /send us your design/i.test(await page.locator('h1').innerText()) && (await page.locator('[data-testid="design-picture"]').count()) === 1);
+  await page.getByLabel('Your brief').fill('Same as my old card');
+  await page.getByRole('button', { name: 'Send request' }).click(); await page.waitForTimeout(200);
+  ok('own-design needs a link or a picture', /link to your design, or a picture/i.test(await page.locator('body').innerText()));
+  calls.length = 0;
+  const PIXEL = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==', 'base64');
+  await page.setInputFiles('[data-testid="design-picture"]', { name: 'my-card.png', mimeType: 'image/png', buffer: PIXEL });
+  await page.getByRole('button', { name: 'Send request' }).click(); await page.waitForTimeout(1500);
+  const up = calls.find(c => c.p === '/functions/v1/upload-design'); const sent = calls.find(c => c.p === '/functions/v1/submit-enquiry');
+  ok('picture is uploaded first (base64 jpeg), then the enquiry carries only its private path', !!up && typeof up.body?.image === 'string' && up.body.image.length > 20 && !up.body.image.startsWith('data:') && !!sent && sent.body.designFile === 'enquiry/3f2b8c1a-0d4e-4b7a-9c11-5e6f7a8b9c0d.jpg' && sent.body.productName.length > 0 && /request received/i.test(await page.locator('body').innerText()));
+  await page.goto(BASE + '/quote'); await page.waitForSelector('form[aria-label="Request a quote"]');
+  await page.setInputFiles('[data-testid="design-picture"]', { name: 'note.txt', mimeType: 'text/plain', buffer: Buffer.from('hello') });
+  ok('a non-image file is refused with a clear message', /PNG, JPG or WebP/i.test(await page.locator('body').innerText()));
   await page.context().close(); }
 { const page = await newPage(); await page.addInitScript(() => { try { window.localStorage.setItem('__e2e_anon__', '1'); window.localStorage.removeItem('sb-mock-auth-token'); } catch {} }); await page.goto(BASE + '/admin'); await page.waitForTimeout(1200);
   ok('admin still asks a signed-out visitor to sign in (no studio data)', /sign in|log in|studio/i.test(await page.locator('body').innerText()) && (await page.locator('text=Design records').count()) === 0 && (await page.locator('input[type=password]').count()) === 1);

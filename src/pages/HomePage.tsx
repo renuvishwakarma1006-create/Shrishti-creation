@@ -323,7 +323,7 @@ export default function HomePage() {
               Made something yourself? Paste its share link in an enquiry and we will check it, polish it and print it. Or just tell us your idea and we will design it for you.
             </p>
             <div className="mt-7 flex flex-wrap gap-3">
-              <LinkButton variant="coral" href="/quote">Send an enquiry</LinkButton>
+              <LinkButton variant="coral" href="/quote?own=1">Send your design</LinkButton>
               <LinkButton variant="outline" href="/services" className="!border-white/30 !text-white">Choose a service</LinkButton>
             </div>
           </div>

@@ -27,3 +27,7 @@ verify_jwt = false
 # whatsapp-webhook: Meta calls it with no JWT; the verify token (and optional app-secret signature) is the authentication.
 [functions.whatsapp-webhook]
 verify_jwt = false
+
+# upload-design: stores a customer picture in a private bucket; it checks origin, file type and size and throttles itself.
+[functions.upload-design]
+verify_jwt = false
