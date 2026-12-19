@@ -1,0 +1,21 @@
+/** Hindi: design gallery. */
+export const HINDI_GALLERY: Record<string, string> = {
+  'All': 'सभी',
+  'Design': 'डिज़ाइन',
+  'Pick a design.': 'कोई डिज़ाइन चुनिए।',
+  'We make it yours.': 'हम उसे आपका बनाते हैं।',
+  'Browse designs made by the studio. Choose the one you like, send an enquiry with it attached, or pass it on over WhatsApp. No sign-up.': 'स्टूडियो के बनाए डिज़ाइन देखिए। जो पसंद आए उसे चुनिए, उसके साथ पूछताछ भेजिए, या व्हाट्सऐप पर आगे भेजिए। साइन-अप नहीं।',
+  'Design groups': 'डिज़ाइन समूह',
+  'Sample designs shown for illustration. The studio adds its own designs here.': 'चित्रण के लिए नमूना डिज़ाइन दिखाए गए हैं। स्टूडियो यहाँ अपने डिज़ाइन जोड़ता है।',
+  'Pick this design': 'यह डिज़ाइन चुनें',
+  'Share {name} on WhatsApp': '{name} को व्हाट्सऐप पर भेजें',
+  'No designs in this group yet.': 'इस समूह में अभी कोई डिज़ाइन नहीं।',
+  'Want something that is not here?': 'कुछ ऐसा चाहिए जो यहाँ नहीं है?',
+  'Describe your own design': 'अपना डिज़ाइन बताइए',
+  'We send this design with your enquiry. Nothing is printed or charged before you approve a quotation.': 'हम यह डिज़ाइन आपकी पूछताछ के साथ भेजते हैं। कोटेशन मंज़ूर करने से पहले कुछ भी प्रिंट या चार्ज नहीं होता।',
+  'What should we change? (optional)': 'हमें क्या बदलना चाहिए? (वैकल्पिक)',
+  'Names, dates, colours, quantity...': 'नाम, तारीख़, रंग, मात्रा...',
+  'Send enquiry with this design': 'इस डिज़ाइन के साथ पूछताछ भेजें',
+  'The studio will send you a personal quotation for “{name}”.': 'स्टूडियो आपको “{name}” का अपना कोटेशन भेजेगा।',
+  'Send on WhatsApp': 'व्हाट्सऐप पर भेजें',
+};
