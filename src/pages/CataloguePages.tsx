@@ -12,6 +12,7 @@ import {
 import { Breadcrumbs, Button, Container, EmptyState, Eyebrow, LinkButton, Section, Select, StepGuide } from '@/components/ui';
 import { CategoryTile, ProductCard } from '@/components/cards';
 import { whatsappLink } from '@/lib/whatsapp';
+import { useLang } from '@/lib/i18n';
 
 function PageHeader({ eyebrow, title, accent, children }: { eyebrow: string; title: string; accent?: string; children?: React.ReactNode }) {
   return (
@@ -34,6 +35,7 @@ function PageHeader({ eyebrow, title, accent, children }: { eyebrow: string; tit
 const PAGE_SIZE = 24;
 
 export function AllProductsPage() {
+  const { tr } = useLang();
   const { database, notice, source } = useCatalog();
   const { query, navigate } = useRouter();
   const activeCategoryId = query.get('category') ?? 'all';
@@ -58,8 +60,8 @@ export function AllProductsPage() {
 
   return (
     <>
-      <PageHeader eyebrow="All products & services" title="Everything we design" accent="and print.">
-        {source === 'sample' ? notice : 'Browse the live studio catalogue. Tell us what you need and we will take it from there.'}
+      <PageHeader eyebrow={tr('All products & services')} title={tr('Everything we design')} accent={tr('and print.')}>
+        {source === 'sample' ? notice : tr('Browse the live studio catalogue. Tell us what you need and we will take it from there.')}
       </PageHeader>
 
       <Container className="pb-20">
@@ -71,18 +73,18 @@ export function AllProductsPage() {
             <input
               value={search}
               onChange={(event) => { setSearch(event.target.value); setVisible(PAGE_SIZE); }}
-              aria-label="Search products"
-              placeholder="Search cards, packaging, posters, signage…"
+              aria-label={tr('Search products')}
+              placeholder={tr('Search cards, packaging, posters, signage…')}
               className="w-full rounded-xl border border-[#e4ddd4] bg-white py-3.5 pl-11 pr-4 text-sm outline-none transition focus:border-[#e42b52]"
             />
           </div>
           <div className="flex items-center gap-3">
             <span className="hidden items-center gap-2 rounded-xl border border-[#e4ddd4] px-4 py-3 text-xs font-semibold text-[#8a8b90] sm:flex">
-              <Layers size={15} className="text-[#e42b52]" /> {products.length} results
+              <Layers size={15} className="text-[#e42b52]" /> {tr('{n} results', { n: products.length })}
             </span>
             <Select value={sort} onChange={(event) => setSort(event.target.value as 'featured' | 'az')} className="w-auto">
-              <option value="featured">Sort: Popular</option>
-              <option value="az">Sort: A → Z</option>
+              <option value="featured">{tr('Sort: Popular')}</option>
+              <option value="az">{tr('Sort: A → Z')}</option>
             </Select>
           </div>
         </div>
@@ -93,7 +95,7 @@ export function AllProductsPage() {
             onClick={() => navigate('/products')}
             className={`whitespace-nowrap rounded-full border px-4 py-2.5 text-xs font-bold transition ${activeCategoryId === 'all' ? 'border-[#1e2024] bg-[#1e2024] text-white' : 'border-[#e4ddd4] text-[#62646b] hover:border-[#e42b52] hover:text-[#e42b52]'}`}
           >
-            All services
+            {tr('All services')}
           </button>
           {categories.map((category) => (
             <button
@@ -110,9 +112,9 @@ export function AllProductsPage() {
         {products.length === 0 ? (
           <div className="mt-10">
             <EmptyState
-              title="No services match that search yet."
-              text="Try a broader phrase, clear the search box, or browse every category."
-              action={<Button variant="dark" onClick={() => { setSearch(''); navigate('/products'); }}>Reset filters</Button>}
+              title={tr('No services match that search yet.')}
+              text={tr('Try a broader phrase, clear the search box, or browse every category.')}
+              action={<Button variant="dark" onClick={() => { setSearch(''); navigate('/products'); }}>{tr('Reset filters')}</Button>}
             />
           </div>
         ) : (
@@ -124,8 +126,8 @@ export function AllProductsPage() {
         )}
         {products.length > visible ? (
           <div className="mt-10 text-center">
-            <p className="text-xs font-semibold text-[#8a8b90]">Showing {visible} of {products.length}</p>
-            <Button variant="dark" className="mt-3" onClick={() => setVisible((count) => count + PAGE_SIZE)}>Show more</Button>
+            <p className="text-xs font-semibold text-[#8a8b90]">{tr('Showing {n} of {total}', { n: visible, total: products.length })}</p>
+            <Button variant="dark" className="mt-3" onClick={() => setVisible((count) => count + PAGE_SIZE)}>{tr('Show more')}</Button>
           </div>
         ) : null}
       </Container>
@@ -134,6 +136,7 @@ export function AllProductsPage() {
 }
 
 export function CategoriesPage() {
+  const { tr } = useLang();
   const { database } = useCatalog();
   const { query } = useRouter();
   const [search, setSearch] = useState(query.get('q') ?? '');
@@ -162,9 +165,8 @@ export function CategoriesPage() {
 
   return (
     <>
-      <PageHeader eyebrow="Product categories" title="Find your starting" accent="point.">
-        Organised categories — from wedding invitations and corporate stationery to outdoor
-        printing and social media design.
+      <PageHeader eyebrow={tr('Product categories')} title={tr('Find your starting')} accent={tr('point.')}>
+        {tr('Organised categories — from wedding invitations and corporate stationery to outdoor printing and social media design.')}
       </PageHeader>
 
       <Container className="pb-16">
@@ -174,15 +176,15 @@ export function CategoriesPage() {
             <input
               value={search}
               onChange={(event) => setSearch(event.target.value)}
-              aria-label="Search categories"
-              placeholder="Search category"
+              aria-label={tr('Search categories')}
+              placeholder={tr('Search category')}
               className="w-full rounded-full border border-[#e4ddd4] bg-white py-3.5 pl-11 pr-4 text-sm outline-none transition focus:border-[#e42b52]"
             />
           </div>
           <button
             type="button"
             onClick={() => setFilterOpen((open) => !open)}
-            aria-label="Sort categories"
+            aria-label={tr('Sort categories')}
             aria-expanded={filterOpen}
             className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full border border-[#e4ddd4] bg-white text-[#1e2024] transition hover:border-[#e42b52] hover:text-[#e42b52]"
           >
@@ -190,7 +192,7 @@ export function CategoriesPage() {
           </button>
           {filterOpen ? (
             <div role="menu" className="absolute right-0 top-14 z-20 w-56 rounded-2xl border border-[#ebe5de] bg-white p-2 shadow-[0_18px_40px_rgba(42,31,24,0.12)]">
-              {([['default', 'Default order'], ['az', 'Name A to Z'], ['most', 'Most products']] as const).map(([value, label]) => (
+              {([['default', tr('Default order')], ['az', tr('Name A to Z')], ['most', tr('Most products')]] as const).map(([value, label]) => (
                 <button
                   key={value}
                   type="button"
@@ -209,9 +211,9 @@ export function CategoriesPage() {
         {rows.length === 0 ? (
           <div className="mt-8">
             <EmptyState
-              title="No categories match that search."
-              text="Try a shorter word, or clear the search to see every category."
-              action={<Button variant="dark" onClick={() => setSearch('')}>Clear search</Button>}
+              title={tr('No categories match that search.')}
+              text={tr('Try a shorter word, or clear the search to see every category.')}
+              action={<Button variant="dark" onClick={() => setSearch('')}>{tr('Clear search')}</Button>}
             />
           </div>
         ) : (
@@ -225,9 +227,9 @@ export function CategoriesPage() {
 
       <Section className="bg-[#f5f1eb] pt-16">
         <Container>
-          <Eyebrow>Category at a glance</Eyebrow>
+          <Eyebrow>{tr('Category at a glance')}</Eyebrow>
           <h2 className="max-w-2xl font-display text-3xl font-semibold tracking-[-0.03em] sm:text-4xl">
-            Every service, grouped the way you would ask for it.
+            {tr('Every service, grouped the way you would ask for it.')}
           </h2>
           <div className="mt-10 space-y-6">
             {categories.map((category) => {
@@ -238,7 +240,7 @@ export function CategoriesPage() {
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <h3 className="font-display text-xl font-semibold tracking-[-0.02em]">{category.name}</h3>
                     <Link to={`/products?category=${category.id}`} className="flex items-center gap-1 text-xs font-bold text-[#e42b52]">
-                      Open category <ArrowRight size={14} />
+                      {tr('Open category')} <ArrowRight size={14} />
                     </Link>
                   </div>
                   <div className="mt-4 flex flex-wrap gap-2">
@@ -259,6 +261,7 @@ export function CategoriesPage() {
 }
 
 export function ProductDetailPage() {
+  const { tr } = useLang();
   const { database } = useCatalog();
   const { segments, navigate } = useRouter();
   const productId = segments[1] ?? '';
@@ -270,9 +273,9 @@ export function ProductDetailPage() {
     return (
       <Container className="py-24">
         <EmptyState
-          title="That product could not be found."
-          text="It may have been renamed or deactivated in the studio dashboard."
-          action={<Button variant="coral" onClick={() => navigate('/products')}>Browse all products</Button>}
+          title={tr('That product could not be found.')}
+          text={tr('It may have been renamed or deactivated in the studio dashboard.')}
+          action={<Button variant="coral" onClick={() => navigate('/products')}>{tr('Browse all products')}</Button>}
         />
       </Container>
     );
@@ -286,9 +289,9 @@ export function ProductDetailPage() {
   const isDigital = product.categoryId === 'digital';
 
   const optionGroups = [
-    { key: 'size', label: 'Size', values: product.sizes },
-    { key: 'paper', label: isDigital ? 'Delivery' : 'Paper type', values: product.paperTypes },
-    { key: 'finish', label: isDigital ? 'Format' : 'Finish', values: product.finishes },
+    { key: 'size', label: tr('Size'), values: product.sizes },
+    { key: 'paper', label: isDigital ? tr('Delivery') : tr('Paper type'), values: product.paperTypes },
+    { key: 'finish', label: isDigital ? tr('Format') : tr('Finish'), values: product.finishes },
   ].filter((group) => group.values.length > 0);
   const chosen = optionGroups.filter((group) => picked[group.key]).map((group) => `${group.label}: ${picked[group.key]}`);
   const qty = quantity.trim() || (product.minQuantity ? String(product.minQuantity) : '');
@@ -300,14 +303,14 @@ export function ProductDetailPage() {
       <Container className="pt-8">
         <Breadcrumbs
           items={[
-            { label: 'Home', to: '/' },
-            { label: 'Products', to: '/products' },
+            { label: tr('Home'), to: '/' },
+            { label: tr('Products'), to: '/products' },
             ...(category ? [{ label: category.name, to: `/products?category=${category.id}` }] : []),
             { label: product.name },
           ]}
         />
         <button type="button" onClick={() => navigate('/products')} className="mt-4 flex items-center gap-2 text-xs font-bold text-[#62646b] transition hover:text-[#e42b52]">
-          <ArrowLeft size={15} /> Back to all products
+          <ArrowLeft size={15} /> {tr('Back to all products')}
         </button>
       </Container>
 
@@ -319,9 +322,9 @@ export function ProductDetailPage() {
             </div>
             <div className="mt-6 rounded-2xl border border-[#ebe5de] bg-white p-5 sm:p-6">
               <div className="flex items-center justify-between gap-3">
-                <p className="detail-label">Build your print brief</p>
+                <p className="detail-label">{tr('Build your print brief')}</p>
                 {chosen.length > 0 ? (
-                  <button type="button" onClick={() => { setPicked({}); setQuantity(''); }} className="text-[11px] font-bold text-[#e42b52]">Reset</button>
+                  <button type="button" onClick={() => { setPicked({}); setQuantity(''); }} className="text-[11px] font-bold text-[#e42b52]">{tr('Reset')}</button>
                 ) : null}
               </div>
               <div className="mt-5 grid gap-5 sm:grid-cols-3">
@@ -349,17 +352,17 @@ export function ProductDetailPage() {
               </div>
               <div className="mt-6 flex flex-col gap-4 border-t border-[#f0ebe4] pt-5 sm:flex-row sm:items-center sm:justify-between">
                 <label className="flex items-center gap-3 text-[11px] font-bold text-[#3c3e43]">
-                  Quantity
+                  {tr('Quantity')}
                   <input
                     inputMode="numeric"
                     value={quantity}
                     onChange={(event) => setQuantity(event.target.value.replace(/[^\d]/g, '').slice(0, 7))}
-                    placeholder={product.minQuantity ? `Min ${product.minQuantity}` : 'e.g. 100'}
+                    placeholder={product.minQuantity ? tr('Min {n}', { n: product.minQuantity }) : tr('e.g. 100')}
                     className="w-28 rounded-xl border border-[#e4ddd4] bg-[#faf8f5] px-3 py-2 text-sm font-semibold outline-none focus:border-[#e42b52]"
                   />
                 </label>
                 <p className="text-[11px] leading-5 text-[#8b8c91]">
-                  {chosen.length ? chosen.join(' · ') : 'Pick any options you like — they are added to your enquiry.'}
+                  {chosen.length ? chosen.join(' · ') : tr('Pick any options you like — they are added to your enquiry.')}
                 </p>
               </div>
             </div>
@@ -368,34 +371,34 @@ export function ProductDetailPage() {
           <div>
             <div className="flex flex-wrap items-center gap-3">
               <span className="rounded-full bg-[#fff0e6] px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-[#df3453]">{category?.name}</span>
-              {product.featured ? <span className="rounded-full bg-[#ffaf70] px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-[#1e2024]">Popular</span> : null}
-              {product.minQuantity ? <span className="text-[11px] font-semibold text-[#8a8b90]">Minimum quantity {product.minQuantity}</span> : null}
+              {product.featured ? <span className="rounded-full bg-[#ffaf70] px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-[#1e2024]">{tr('Popular')}</span> : null}
+              {product.minQuantity ? <span className="text-[11px] font-semibold text-[#8a8b90]">{tr('Minimum quantity {n}', { n: product.minQuantity })}</span> : null}
             </div>
 
             <h1 className="mt-5 font-display text-4xl font-semibold leading-[1] tracking-[-0.03em] sm:text-5xl">{product.name}</h1>
             <p className="mt-5 text-base leading-7 text-[#686a70]">
-              {product.description} Share your requirement and we will recommend the best format{isDigital ? '' : ', paper and finish'} for your brief.
+              {product.description} {tr('Share your requirement and we will recommend the best format{extra} for your brief.', { extra: isDigital ? '' : tr(', paper and finish') })}
             </p>
 
             <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
               <LinkButton variant="coral" href={`/quote?product=${product.id}`} className="justify-center">
-                <Sparkles size={15} /> Request a quote
+                <Sparkles size={15} /> {tr('Request a quote')}
               </LinkButton>
               <LinkButton variant="outline" href={whatsappLink(settings, enquiryMessage)} external className="justify-center">
-                Enquire on WhatsApp <ArrowUpRight size={15} />
+                {tr('Enquire on WhatsApp')} <ArrowUpRight size={15} />
               </LinkButton>
             </div>
 
             <div className="mt-6 rounded-2xl border border-[#ebe5de] p-5">
-              <p className="detail-label">What you will share</p>
+              <p className="detail-label">{tr('What you will share')}</p>
               <ul className="mt-3 space-y-2 text-sm leading-6 text-[#686a70]">
-                <li className="flex items-start gap-2"><Check size={15} className="mt-1 shrink-0 text-[#e42b52]" /> Your exact text — names, dates, venue or offers.</li>
-                <li className="flex items-start gap-2"><Check size={15} className="mt-1 shrink-0 text-[#e42b52]" /> Your logo and photos, if you have them ready.</li>
-                <li className="flex items-start gap-2"><Check size={15} className="mt-1 shrink-0 text-[#e42b52]" /> Any printing preferences you already have in mind.</li>
+                <li className="flex items-start gap-2"><Check size={15} className="mt-1 shrink-0 text-[#e42b52]" /> {tr('Your exact text — names, dates, venue or offers.')}</li>
+                <li className="flex items-start gap-2"><Check size={15} className="mt-1 shrink-0 text-[#e42b52]" /> {tr('Your logo and photos, if you have them ready.')}</li>
+                <li className="flex items-start gap-2"><Check size={15} className="mt-1 shrink-0 text-[#e42b52]" /> {tr('Any printing preferences you already have in mind.')}</li>
               </ul>
               <p className="mt-4 flex items-start gap-2 text-[11px] leading-5 text-[#99999e]">
                 <MessageCircle size={14} className="mt-0.5 shrink-0" />
-                No online checkout, and no fixed online price. You will review a proof and receive a personal quotation before anything is printed.
+                {tr('No online checkout, and no fixed online price. You will review a proof and receive a personal quotation before anything is printed.')}
               </p>
             </div>
           </div>
@@ -406,8 +409,8 @@ export function ProductDetailPage() {
         <Section className="bg-[#f5f1eb] pt-16">
           <Container>
             <div className="flex items-end justify-between gap-4">
-              <h2 className="font-display text-3xl font-semibold tracking-[-0.03em]">More in {categoryName(database, product.categoryId)}</h2>
-              <Link to={`/products?category=${product.categoryId}`} className="text-xs font-bold text-[#e42b52]">View category</Link>
+              <h2 className="font-display text-3xl font-semibold tracking-[-0.03em]">{tr('More in {name}', { name: categoryName(database, product.categoryId) })}</h2>
+              <Link to={`/products?category=${product.categoryId}`} className="text-xs font-bold text-[#e42b52]">{tr('View category')}</Link>
             </div>
             <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
               {related.map((item) => <ProductCard key={item.id} product={item} category={category} />)}

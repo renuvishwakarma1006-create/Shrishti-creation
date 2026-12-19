@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from 'react';
 import { X } from 'lucide-react';
+import { useLang } from '@/lib/i18n';
 
 /** Small set of shared presentational primitives so every page keeps one visual language. */
 
@@ -27,6 +28,7 @@ export function Eyebrow({ children, light = false }: { children: ReactNode; ligh
 
 /** Three-point reminder shown on browsing pages so first-time visitors always know the next step. */
 export function StepGuide({ current }: { current?: number }) {
+  const { tr } = useLang();
   const steps = ['Choose a service', 'Share your brief', 'Receive a quotation'];
   return (
     <ol className="grid gap-3 sm:grid-cols-3">
@@ -38,7 +40,7 @@ export function StepGuide({ current }: { current?: number }) {
             className={`flex items-center gap-3 rounded-xl border px-4 py-3 text-xs font-semibold ${active ? 'border-[#e42b52]/50 bg-[#fff0e6] text-[#b81f43]' : 'border-[#ebe5de] bg-white text-[#686a70]'}`}
           >
             <span className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-bold ${active ? 'bg-[#e42b52] text-white' : 'bg-[#f5f1eb] text-[#8a8b90]'}`}>{index + 1}</span>
-            {label}
+            {tr(label)}
           </li>
         );
       })}
@@ -128,6 +130,7 @@ export function Modal({
   maxWidth?: string;
   labelledBy?: string;
 }) {
+  const { tr } = useLang();
   if (!open) return null;
   return (
     <div className="modal-backdrop" role="presentation" onMouseDown={onClose}>
@@ -141,7 +144,7 @@ export function Modal({
         <button
           type="button"
           onClick={onClose}
-          aria-label="Close"
+          aria-label={tr('Close')}
           className="absolute right-5 top-5 z-10 flex h-9 w-9 items-center justify-center rounded-full bg-white/90 text-[#1e2024] shadow-sm transition hover:bg-[#1e2024] hover:text-white"
         >
           <X size={17} />
@@ -232,8 +235,9 @@ export type Crumb = { label: string; to?: string };
 
 /** Visible breadcrumb trail; the last item is the current page. Mirrors the BreadcrumbList JSON-LD. */
 export function Breadcrumbs({ items }: { items: Crumb[] }) {
+  const { tr } = useLang();
   return (
-    <nav aria-label="Breadcrumb" className="text-xs font-semibold text-[#8a8b90]">
+    <nav aria-label={tr('Breadcrumb')} className="text-xs font-semibold text-[#8a8b90]">
       <ol className="flex flex-wrap items-center gap-x-2 gap-y-1">
         {items.map((item, index) => (
           <li key={`${item.label}-${index}`} className="flex items-center gap-2">

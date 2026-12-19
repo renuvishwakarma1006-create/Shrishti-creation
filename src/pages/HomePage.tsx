@@ -260,7 +260,7 @@ export default function HomePage() {
               <li key={b.id}>
                 <Link to={`/business/${b.id}`} className="card-3d flex h-full flex-col overflow-hidden rounded-2xl border border-[#ebe5de] bg-white">
                   <img src={mockupDataUri(b.name, { kind: b.graphics[0].kind, palette: b.palette, title: b.name, width: 360, height: 240 })} alt="" loading="lazy" className="aspect-[1.5] w-full object-cover" />
-                  <span className="p-3 text-xs font-bold leading-snug">{b.name}</span>
+                  <span className="p-3 text-xs font-bold leading-snug">{lang === 'hi' ? b.hindi : b.name}</span>
                 </Link>
               </li>
             ))}
