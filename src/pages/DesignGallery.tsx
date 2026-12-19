@@ -107,6 +107,7 @@ function PickModal({ design, onClose }: { design: Design | null; onClose: () => 
     if (busyRef.current) return;
     setError('');
     if (!name.trim()) return setError(tr('Please tell us your name.'));
+    if (!/^[+]?[0-9 ]{10,16}$/.test(phone.trim())) return setError(tr('Please enter a phone number with 10 to 15 digits.'));
     busyRef.current = true; setBusy(true);
     const enquiry: Enquiry = {
       id: randomId(), createdAt: new Date().toISOString(), projectId: null, shareToken: null,
@@ -145,7 +146,7 @@ function PickModal({ design, onClose }: { design: Design | null; onClose: () => 
                 <p className="mt-1 text-xs text-[#686a70]">{tr('We send this design with your enquiry. Nothing is printed or charged before you approve a quotation.')}</p>
               </div>
               <Field label={tr('Your name')}><TextInput value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" /></Field>
-              <Field label={tr('Phone (optional)')}><TextInput value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" autoComplete="tel" placeholder={tr('10 to 15 digits')} /></Field>
+              <Field label={tr('Phone (WhatsApp)')}><TextInput value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" autoComplete="tel" placeholder={tr('10 to 15 digits')} /></Field>
               <Field label={tr('What should we change? (optional)')}><TextArea rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder={tr('Names, dates, colours, quantity...')} /></Field>
               <input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" value={website} onChange={(e) => setWebsite(e.target.value)} className="absolute -left-[9999px] h-0 w-0 opacity-0" />
               {error ? <StateMessage tone="error">{error}</StateMessage> : null}

@@ -92,6 +92,8 @@ for (const gone of ['/login', '/signup', '/account', '/canva/done', '/canva/call
   await modal.locator('button[type="submit"]').click();
   ok('empty form asks for the name first', /tell us your name/i.test(await modal.innerText()));
   await modal.locator('input[autocomplete="name"]').fill('Test Customer'); await modal.locator('button[type="submit"]').click();
+  ok('missing phone is refused with a clear message', /phone number with 10 to 15 digits/i.test(await modal.innerText()));
+  await modal.locator('input[autocomplete="tel"]').fill('9876543210'); await modal.locator('button[type="submit"]').click();
   ok('missing brief is refused with a clear message', /little about what you need/i.test(await modal.innerText()));
   await modal.locator('select').selectOption({ index: 3 }); await modal.locator('textarea').fill('200 visiting cards, blue and gold'); await modal.locator('button[type="submit"]').click();
   await page.waitForSelector('[data-testid="quick-start-done"]');
@@ -110,6 +112,8 @@ for (const gone of ['/login', '/signup', '/account', '/canva/done', '/canva/call
   await pm.locator('button[type="submit"]').click();
   ok('picking a design without a name is refused', /your name/i.test(await pm.innerText()));
   await pm.locator('input[autocomplete="name"]').fill('Test Customer'); await pm.locator('button[type="submit"]').click();
+  ok('picking a design without a phone is refused', /phone number with 10 to 15 digits/i.test(await pm.innerText()));
+  await pm.locator('input[autocomplete="tel"]').fill('9876543210'); await pm.locator('button[type="submit"]').click();
   await page.waitForSelector('[data-testid="pick-done"]');
   const sentDesign = page.enquiries[page.enquiries.length - 1];
   ok('enquiry is sent with the picked design attached', sentDesign && sentDesign.templateName === 'Gallery design' && /Picked design/.test(sentDesign.notes) && sentDesign.productName.length > 0);

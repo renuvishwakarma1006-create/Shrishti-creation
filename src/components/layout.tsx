@@ -263,7 +263,7 @@ export function Layout({ children }: { children: ReactNode }) {
         <span className="mx-2 text-white/30">•</span>
         {tr('Serving Shujalpur mandi and beyond')}
         <span className="mx-2 text-white/30">•</span>
-        <a href={whatsappLink(settings)} target="_blank" rel="noreferrer" className="underline underline-offset-4">
+        <a href={whatsappLink(settings)} target="_blank" rel="noreferrer" className="inline-block py-2 underline underline-offset-4">
           {tr('Chat on WhatsApp')}
         </a>
       </div>

@@ -203,6 +203,8 @@ export function QuotePage() {
     event.preventDefault();
     if (busyRef.current) return;
     setError('');
+    if (!shownName.trim()) return setError(tr('Please tell us your name.'));
+    if (!/^[+]?[0-9 ]{10,16}$/.test(shownPhone.trim())) return setError(tr('Please enter a phone number with 10 to 15 digits.'));
     if (link && !/^https:\/\/\S+$/i.test(link.trim())) return setError(tr('The design link must start with https:// (for example a Google Drive share link).'));
     if (!notes.trim() && !link.trim() && !picture) return setError(tr('Please tell us a little about what you need, or add a design link or picture.'));
     if (isOwn && !link.trim() && !picture) return setError(tr('Please add the link to your design, or a picture of it.'));
@@ -267,7 +269,7 @@ export function QuotePage() {
           </Field>
           <div className="grid gap-5 sm:grid-cols-2">
             <Field label={tr('Your name')}><TextInput value={shownName} onChange={(e) => setName(e.target.value)} autoComplete="name" maxLength={80} /></Field>
-            <Field label={tr('Phone (optional)')}><TextInput value={shownPhone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" autoComplete="tel" placeholder={tr('10 to 15 digits')} /></Field>
+            <Field label={tr('Phone (WhatsApp)')}><TextInput value={shownPhone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" autoComplete="tel" placeholder={tr('10 to 15 digits')} /></Field>
           </div>
           <Field label={tr('Quantity or size (optional)')}><TextInput value={quantity} onChange={(e) => setQuantity(e.target.value)} maxLength={100} placeholder={tr('e.g. 500 cards, A4, 6 x 3 ft')} /></Field>
           <Field label={tr('Design link (optional)')} hint={tr('A share link to your design (for example Google Drive), https only.')}><TextInput value={link} onChange={(e) => setLink(e.target.value)} inputMode="url" placeholder="https://drive.google.com/..." /></Field>

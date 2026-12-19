@@ -34,6 +34,7 @@ export function QuickStartForm({ initialServiceId = '', compact = false }: { ini
     if (busyRef.current) return;
     setError('');
     if (!name.trim()) return setError(tr('Please tell us your name.'));
+    if (!/^[+]?[0-9 ]{10,16}$/.test(phone.trim())) return setError(tr('Please enter a phone number with 10 to 15 digits.'));
     if (!notes.trim()) return setError(tr('Please tell us a little about what you need.'));
     busyRef.current = true; setBusy(true);
     const enquiry: Enquiry = {
@@ -65,7 +66,7 @@ export function QuickStartForm({ initialServiceId = '', compact = false }: { ini
       </Field>
       <div className={`grid gap-4 ${compact ? '' : 'sm:grid-cols-2'}`}>
         <Field label={tr('Your name')}><TextInput value={name} onChange={(e) => setName(e.target.value)} autoComplete="name" maxLength={80} /></Field>
-        <Field label={tr('Phone (optional)')}><TextInput value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" autoComplete="tel" placeholder={tr('10 to 15 digits')} /></Field>
+        <Field label={tr('Phone (WhatsApp)')}><TextInput value={phone} onChange={(e) => setPhone(e.target.value)} inputMode="tel" autoComplete="tel" placeholder={tr('10 to 15 digits')} /></Field>
       </div>
       <Field label={tr('Short brief')}><TextArea rows={compact ? 3 : 4} value={notes} onChange={(e) => setNotes(e.target.value)} maxLength={2000} placeholder={tr('Names, dates, colours, quantity, deadline…')} /></Field>
       <input type="text" tabIndex={-1} autoComplete="off" aria-hidden="true" value={website} onChange={(e) => setWebsite(e.target.value)} className="absolute -left-[9999px] h-0 w-0 opacity-0" name="website" />

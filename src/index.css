@@ -46,7 +46,7 @@ html:lang(en) .font-wide { text-transform: uppercase; }
 
 /* ---- Landing hero (dark, animated) ---- */
 .landing-hero { background: radial-gradient(120% 90% at 80% 0%, #2a1a1f 0%, #141416 55%, #0e0e10 100%); color: #fff; }
-.landing-hero .pill { display: inline-flex; border: 1px solid rgba(255,255,255,.28); border-radius: 999px; padding: 4px 11px; font-size: 11px; font-weight: 600; color: #e9e6e2; transition: background .25s, color .25s, border-color .25s; }
+.landing-hero .pill { display: inline-flex; border: 1px solid rgba(255,255,255,.28); border-radius: 999px; padding: 8px 13px; font-size: 11px; font-weight: 600; color: #e9e6e2; transition: background .25s, color .25s, border-color .25s; }
 .landing-hero .pill:hover, .landing-hero .pill.on { background: #fff; color: #141416; border-color: #fff; }
 .landing-hero .wordmark { font-size: clamp(2.2rem, 12vw, 10.5rem); line-height: 1.05; padding-bottom: .12em; position: relative; z-index: 20; mix-blend-mode: normal; white-space: nowrap; color: #fff; letter-spacing: -0.04em; }
 .wm-l { display: inline-block; animation: wmIn 1s cubic-bezier(.2,.7,.2,1) both; }
@@ -287,3 +287,9 @@ a:hover > .logo-3d, .logo-3d:hover { animation-play-state: paused; transform: pe
 
 /* Hindi: letter-spacing pulls Devanagari conjuncts apart, so it is switched off for Hindi text (the SHRISHTI wordmark keeps its own). */
 html[lang='hi'] :where(h1, h2, h3, h4, p, a, button, li, label, dt, dd, summary, span, em, i, .font-display, .font-wide):not(.wordmark, .wm-l, .laptop-word, .nv-big) { letter-spacing: normal !important; }
+
+/* Easier thumb taps on phones: footer links, breadcrumbs and contact lines get a taller tap area. */
+@media (max-width: 1023px) {
+  footer a { padding-block: 0.35rem; }
+  nav[aria-label] ol a { display: inline-block; padding-block: 0.6rem; }
+}

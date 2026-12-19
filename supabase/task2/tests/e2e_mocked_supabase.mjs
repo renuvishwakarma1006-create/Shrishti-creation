@@ -195,7 +195,7 @@ for (const old of ['/editor/marigold-evening', '/video-studio', '/template-libra
     state.enquiryFn = mode === 'ok' ? 'up' : mode;
     const page = await newPage(); calls.length = 0;
     await page.goto(BASE + '/quote?service=hindu-wedding-invitations'); await page.waitForSelector('form[aria-label="Request a quote"]');
-    await page.getByLabel('Your name').fill('Asha'); await page.getByLabel('Phone (optional)').fill('9876543210');
+    await page.getByLabel('Your name').fill('Asha'); await page.getByLabel('Phone (WhatsApp)').fill('9876543210');
     await page.getByLabel('Your brief').fill('Names Asha and Ravi, 12 February, maroon and gold');
     await page.getByLabel('Design link (optional)').fill('https://drive.google.com/file/d/abc/view');
     await page.getByRole('button', { name: 'Send request' }).click(); await page.waitForTimeout(1500);
@@ -208,7 +208,7 @@ for (const old of ['/editor/marigold-evening', '/video-studio', '/template-libra
   state.enquiryFn = 'up';
   const page = await newPage(); calls.length = 0;
   await page.goto(BASE + '/quote'); await page.waitForSelector('form');
-  await page.getByLabel('Your brief').fill('x'); await page.getByLabel('Design link (optional)').fill('http://insecure.example/x');
+  await page.getByLabel('Your name').fill('Asha'); await page.getByLabel('Phone (WhatsApp)').fill('9876543210'); await page.getByLabel('Your brief').fill('x'); await page.getByLabel('Design link (optional)').fill('http://insecure.example/x');
   await page.getByRole('button', { name: 'Send request' }).click(); await page.waitForTimeout(300);
   ok('quote request rejects a non-https design link before sending', /must start with https/i.test(await page.locator('body').innerText()) && !calls.some(c => c.p === '/functions/v1/submit-enquiry'));
   await page.getByLabel('Design link (optional)').fill(''); await page.getByLabel('Your brief').fill('');
@@ -217,7 +217,7 @@ for (const old of ['/editor/marigold-evening', '/video-studio', '/template-libra
   // own design: link and/or picture
   await page.goto(BASE + '/quote?own=1&service=hindu-wedding-invitations'); await page.waitForSelector('form[aria-label="Request a quote"]');
   ok('own-design page says so and offers a picture picker', /send us your design/i.test(await page.locator('h1').innerText()) && (await page.locator('[data-testid="design-picture"]').count()) === 1);
-  await page.getByLabel('Your brief').fill('Same as my old card');
+  await page.getByLabel('Your name').fill('Asha'); await page.getByLabel('Phone (WhatsApp)').fill('9876543210'); await page.getByLabel('Your brief').fill('Same as my old card');
   await page.getByRole('button', { name: 'Send request' }).click(); await page.waitForTimeout(200);
   ok('own-design needs a link or a picture', /link to your design, or a picture/i.test(await page.locator('body').innerText()));
   calls.length = 0;
