@@ -208,8 +208,8 @@ function Footer() {
             </a>
             <span className="flex items-start gap-2">
               <MapPin size={15} className="mt-0.5 shrink-0" />
-              {settings.addressLine1},<br />
-              {settings.addressLine2}
+              {tr(settings.addressLine1)},<br />
+              {tr(settings.addressLine2)}
             </span>
             <a href={settings.instagramUrl} target="_blank" rel="noreferrer" className="flex items-center gap-2 transition hover:text-white">
               <Instagram size={16} />
@@ -221,7 +221,7 @@ function Footer() {
               <a href={telLink(settings)} aria-label={tr('Call the studio')} className="social-dot"><Phone size={17} /></a>
               <a href={mailLink(settings)} aria-label={tr('Email the studio')} className="social-dot"><Mail size={17} /></a>
             </div>
-            <p className="pt-2 text-xs leading-5 text-white/35">{settings.openingHours}</p>
+            <p className="pt-2 text-xs leading-5 text-white/35">{tr(settings.openingHours)}</p>
           </div>
         </div>
       </Container>

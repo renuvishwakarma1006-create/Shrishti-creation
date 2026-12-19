@@ -146,7 +146,7 @@ export default function HomePage() {
                 <h1 className="blur-in font-wide mt-5 max-w-3xl text-[clamp(1.35rem,2.6vw,2.3rem)] leading-[1.3] text-white" style={{ animationDelay: '.15s' }}>
                   {t('home.title1')} {t('home.title2')} <span className="text-[#ff5c7c]">{t('home.title3')}</span>
                 </h1>
-                <p className="blur-in mt-5 text-sm font-semibold italic text-[#ffaf70]" style={{ animationDelay: '.3s' }}>{settings.tagline}</p>
+                <p className="blur-in mt-5 text-sm font-semibold italic text-[#ffaf70]" style={{ animationDelay: '.3s' }}>{tr(settings.tagline)}</p>
                 <p className="blur-in mt-4 max-w-xl text-base leading-7 text-[#c9c6c1]" style={{ animationDelay: '.4s' }}>{t('home.lead')}</p>
                 <div className="blur-in mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap" style={{ animationDelay: '.5s' }}>
                   <button type="button" onClick={() => openQuickStart()} className="button-coral justify-center"><Sparkles size={15} /> {t('cta.start')}</button>
@@ -204,7 +204,7 @@ export default function HomePage() {
       </Section>
 
       <Section className="py-10 lg:py-14">
-        <Container><WordReveal text={settings.tagline} /></Container>
+        <Container><WordReveal text={tr(settings.tagline)} /></Container>
       </Section>
 
       <Section className="py-12 lg:py-16" id="why-shrishti">
@@ -362,8 +362,8 @@ export default function HomePage() {
               {portfolio.map((p) => (
                 <Link key={p.id} to="/portfolio" className="block">
                   <figure className="overflow-hidden rounded-[1.25rem] bg-[#eee8df]">
-                    <img src={p.image} alt={p.title} loading="lazy" className="aspect-[1.2] w-full object-cover" />
-                    <figcaption className="p-4"><p className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#99999e]">{p.type}</p><p className="mt-1 font-display text-base font-semibold">{p.title}</p></figcaption>
+                    <img src={p.image} alt={tr(p.title)} loading="lazy" className="aspect-[1.2] w-full object-cover" />
+                    <figcaption className="p-4"><p className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#99999e]">{tr(p.type)}</p><p className="mt-1 font-display text-base font-semibold">{tr(p.title)}</p></figcaption>
                   </figure>
                 </Link>
               ))}
@@ -386,8 +386,8 @@ export default function HomePage() {
           <div className="divide-y divide-[#e4ddd4]">
             {faqs.slice(0, 5).map((f) => (
               <details key={f.question} className="group py-4">
-                <summary className="cursor-pointer list-none font-display text-lg font-semibold tracking-[-0.01em]">{f.question}</summary>
-                <p className="mt-2 text-sm leading-7 text-[#686a70]">{f.answer}</p>
+                <summary className="cursor-pointer list-none font-display text-lg font-semibold tracking-[-0.01em]">{tr(f.question)}</summary>
+                <p className="mt-2 text-sm leading-7 text-[#686a70]">{tr(f.answer)}</p>
               </details>
             ))}
           </div>

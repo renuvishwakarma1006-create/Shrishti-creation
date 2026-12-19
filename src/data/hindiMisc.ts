@@ -12,5 +12,10 @@ export const HINDI_MISC: Record<string, string> = {
   'No saved design matches this link. The design may have been removed, or the link was copied incompletely.': 'इस लिंक से कोई सहेजा डिज़ाइन नहीं मिला। हो सकता है डिज़ाइन हटा दिया गया हो, या लिंक अधूरा कॉपी हुआ हो।',
   'We could not load this design right now.': 'हम अभी यह डिज़ाइन लोड नहीं कर सके।',
   'Please check your connection and try again. If it keeps happening, contact the studio on WhatsApp. ({message})': 'कृपया अपना कनेक्शन जाँचकर फिर कोशिश कीजिए। बार-बार हो तो स्टूडियो को व्हाट्सऐप पर बताइए। ({message})',
+  'Designs': 'डिज़ाइन',
+  'Shri Nagar Colony': 'श्री नगर कॉलोनी',
+  'Shujalpur mandi, Madhya Pradesh': 'शुजालपुर मंडी, मध्य प्रदेश',
+  'Monday to Saturday, 10:00 am — 7:00 pm': 'सोमवार से शनिवार, सुबह 10:00 — शाम 7:00',
+  'Shrishti Creation Point': 'श्रृष्टि क्रिएशन पॉइंट',
   'Try again': 'फिर कोशिश करें',
 };

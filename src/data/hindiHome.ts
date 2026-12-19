@@ -24,6 +24,7 @@ export const HINDI_HOME: Record<string, string> = {
   'Tell us what you need and receive a written quotation before any work or payment.': 'बताइए आपको क्या चाहिए और काम या भुगतान से पहले लिखित कोटेशन पाइए।',
   'In your language, on your phone': 'आपकी भाषा में, आपके फ़ोन पर',
   'Browse in English or Hindi, and talk to us on WhatsApp whenever it suits you.': 'अंग्रेज़ी या हिंदी में देखिए, और जब सुविधा हो व्हाट्सऐप पर हमसे बात कीजिए।',
+  'Creative designs. Professional printing. Your vision, our creation.': 'रचनात्मक डिज़ाइन। पेशेवर प्रिंटिंग। आपकी सोच, हमारी रचना।',
   'Wedding cards': 'शादी के कार्ड',
   'Business': 'बिज़नेस',
   'Social posts': 'सोशल पोस्ट',

@@ -60,7 +60,7 @@ html:lang(en) .font-wide { text-transform: uppercase; }
 .word-reveal span { display: inline-block; opacity: 0; filter: blur(10px); transform: translateY(12px); transition: opacity .8s, filter .8s, transform .8s; }
 .word-reveal.in span { opacity: 1; filter: none; transform: none; }
 @media (prefers-reduced-motion: reduce) { .wm-l, .blur-in, .cycle li, .spark { animation: none !important; } .word-reveal span { opacity: 1; filter: none; transform: none; transition: none; } }
-.font-serif { font-family: 'Playfair Display', Georgia, serif; }
+.font-serif { font-family: 'Playfair Display', Georgia, 'Noto Sans Devanagari Variable', serif; }
 
 .nav-link { position: relative; color: #62646b; font-size: 13px; font-weight: 700; transition: color .2s ease; }
 .nav-link:hover { color: #e42b52; }
@@ -284,3 +284,6 @@ html:lang(en) .font-wide { text-transform: uppercase; }
 a:hover > .logo-3d, .logo-3d:hover { animation-play-state: paused; transform: perspective(600px) rotateY(-18deg) rotateX(8deg) scale(1.04); }
 @keyframes logo-swing { 0%, 100% { transform: perspective(600px) rotateY(-9deg) rotateX(3deg); } 50% { transform: perspective(600px) rotateY(9deg) rotateX(-2deg); } }
 @media (prefers-reduced-motion: reduce) { .logo-3d { animation: none; transform: perspective(600px) rotateY(-8deg) rotateX(3deg); } }
+
+/* Hindi: letter-spacing pulls Devanagari conjuncts apart, so it is switched off for Hindi text (the SHRISHTI wordmark keeps its own). */
+html[lang='hi'] :where(h1, h2, h3, h4, p, a, button, li, label, dt, dd, summary, span, em, i, .font-display, .font-wide):not(.wordmark, .wm-l, .laptop-word, .nv-big) { letter-spacing: normal !important; }

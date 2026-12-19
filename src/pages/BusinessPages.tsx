@@ -18,12 +18,12 @@ export function OwnerCard() {
     <aside className="rounded-[1.5rem] bg-[#1e2024] p-6 text-white" aria-label={t('biz.owner')}>
       <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#ffaf70]">{t('biz.owner')}</p>
       <p className="mt-3 font-display text-2xl font-semibold tracking-[-0.02em]">Manoj Vishwakarma</p>
-      <p className="text-xs text-white/60">{tr('Proprietor, {name}', { name: s.studioName })}</p>
+      <p className="text-xs text-white/60">{tr('Proprietor, {name}', { name: tr(s.studioName) })}</p>
       <ul className="mt-5 space-y-3 text-sm">
         <li><a href={telLink(s)} className="flex items-center gap-3 hover:text-[#ffaf70]"><Phone size={16} /> {s.phone}</a></li>
         <li><a href={whatsappLink(s, 'Hello Shrishti Creation Point, I would like to discuss graphics for my business.')} target="_blank" rel="noreferrer" className="flex items-center gap-3 hover:text-[#ffaf70]"><MessageCircle size={16} /> {tr('WhatsApp')}</a></li>
         <li><a href={mailLink(s, 'Business design enquiry')} className="flex items-center gap-3 break-all hover:text-[#ffaf70]"><Mail size={16} /> {s.email}</a></li>
-        <li className="flex items-start gap-3"><MapPin size={16} className="mt-0.5 shrink-0" /> <span>{s.addressLine1}, {s.addressLine2}<br /><span className="text-white/60">{s.openingHours}</span></span></li>
+        <li className="flex items-start gap-3"><MapPin size={16} className="mt-0.5 shrink-0" /> <span>{tr(s.addressLine1)}, {tr(s.addressLine2)}<br /><span className="text-white/60">{tr(s.openingHours)}</span></span></li>
       </ul>
     </aside>
   );

@@ -122,7 +122,7 @@ export function AboutPage() {
               {tr('A small studio with a')}<br /><em className="font-serif font-normal text-[#e42b52]">{tr('big visual energy.')}</em>
             </h1>
             <p className="mt-7 max-w-lg text-base leading-7 text-[#686a70]">
-              {tr('Shrishti Creation Point is a graphic design and printing studio in {place}. We work with families, businesses and institutions across the region — designing the artwork and handling the printing under one roof, so nothing is lost between the idea and the press.', { place: settings.addressLine2 })}
+              {tr('Shrishti Creation Point is a graphic design and printing studio in {place}. We work with families, businesses and institutions across the region — designing the artwork and handling the printing under one roof, so nothing is lost between the idea and the press.', { place: tr(settings.addressLine2) })}
             </p>
             <p className="mt-5 max-w-lg text-base leading-7 text-[#686a70]">
               {tr('Proprietor Manoj Vishwakarma keeps every project personal. You speak to the person doing the work, you see a proof before printing, and you get honest advice about paper, finish and quantities.')}
@@ -132,7 +132,7 @@ export function AboutPage() {
             <p className="font-serif text-3xl italic leading-tight">{tr('“Good design should feel personal before it feels impressive.”')}</p>
             <div className="mt-10 border-t border-white/20 pt-5">
               <p className="text-sm font-bold">Manoj Vishwakarma</p>
-              <p className="mt-1 text-xs text-white/60">{tr('Proprietor, {name}', { name: settings.studioName })}</p>
+              <p className="mt-1 text-xs text-white/60">{tr('Proprietor, {name}', { name: tr(settings.studioName) })}</p>
             </div>
             <div className="mt-10 grid grid-cols-3 gap-4">
               {stats.map((stat) => (
@@ -261,10 +261,10 @@ export function ContactPage() {
                   <Mail size={17} className="mt-0.5 shrink-0 text-[#e42b52]" /> {settings.email}
                 </a>
                 <span className="flex items-start gap-3">
-                  <MapPin size={17} className="mt-0.5 shrink-0 text-[#e42b52]" /> {settings.addressLine1}, {settings.addressLine2}
+                  <MapPin size={17} className="mt-0.5 shrink-0 text-[#e42b52]" /> {tr(settings.addressLine1)}, {tr(settings.addressLine2)}
                 </span>
                 <span className="flex items-start gap-3">
-                  <Clock size={17} className="mt-0.5 shrink-0 text-[#e42b52]" /> {settings.openingHours}
+                  <Clock size={17} className="mt-0.5 shrink-0 text-[#e42b52]" /> {tr(settings.openingHours)}
                 </span>
               </div>
               <LinkButton variant="dark" href={whatsappLink(settings, `Hello ${settings.studioName}, I have a question.`)} external className="mt-7 w-full justify-center">
@@ -357,7 +357,7 @@ export function PrivacyPage() {
         <Eyebrow>{tr('Privacy policy')}</Eyebrow>
         <h1 className="font-display text-4xl font-semibold leading-[1] tracking-[-0.03em] sm:text-5xl">{tr('How we handle your information.')}</h1>
         <p className="mt-5 text-sm leading-7 text-[#777981]">
-          {tr('This is a plain-language summary of how {name} treats the information you share with us through this website. It is not a substitute for legal advice.', { name: settings.studioName })}
+          {tr('This is a plain-language summary of how {name} treats the information you share with us through this website. It is not a substitute for legal advice.', { name: tr(settings.studioName) })}
         </p>
         <div className="mt-10 space-y-8">
           {sections.map((section) => (
@@ -394,7 +394,7 @@ export function TermsPage() {
         <Eyebrow>{tr('Terms & conditions')}</Eyebrow>
         <h1 className="font-display text-4xl font-semibold leading-[1] tracking-[-0.03em] sm:text-5xl">{tr('The basis on which we work.')}</h1>
         <p className="mt-5 text-sm leading-7 text-[#777981]">
-          {tr('These terms describe how {name} handles design and printing work requested through this website. They are written in plain language for clarity and are not a substitute for legal advice.', { name: settings.studioName })}
+          {tr('These terms describe how {name} handles design and printing work requested through this website. They are written in plain language for clarity and are not a substitute for legal advice.', { name: tr(settings.studioName) })}
         </p>
         <div className="mt-10 space-y-8">
           {sections.map((section) => (
@@ -433,10 +433,10 @@ function PolicyShell({ eyebrow, title, intro, sections, testId }: { eyebrow: str
             ))}
           </div>
           <div className="mt-10 rounded-2xl border border-[#eadfd3] bg-white p-5 text-sm leading-7 text-[#686a70]">
-            <p className="font-bold text-[#1e2024]">{settings.studioName}</p>
+            <p className="font-bold text-[#1e2024]">{tr(settings.studioName)}</p>
             <p>{tr('Phone / WhatsApp: {value}', { value: settings.phone || '[Owner to add]' })}</p>
             <p>{tr('Email: {value}', { value: settings.email || '[Owner to add]' })}</p>
-            <p>{tr('Address: {value}', { value: [settings.addressLine1, settings.addressLine2].filter(Boolean).join(', ') || '[Owner to add]' })}</p>
+            <p>{tr('Address: {value}', { value: [tr(settings.addressLine1), tr(settings.addressLine2)].filter(Boolean).join(', ') || '[Owner to add]' })}</p>
           </div>
         </div>
       </Container>

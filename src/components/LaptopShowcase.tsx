@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { useLang } from '@/lib/i18n';
 
 /**
  * A laptop that starts tilted in 3D and levels out as it scrolls into view, like the opening and
@@ -6,6 +7,7 @@ import { useEffect, useRef } from 'react';
  * visitor prefers reduced motion.
  */
 export function LaptopShowcase({ images, title = 'Shrishti' }: { images: string[]; title?: string }) {
+  const { tr } = useLang();
   const stage = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = stage.current;
@@ -30,7 +32,7 @@ export function LaptopShowcase({ images, title = 'Shrishti' }: { images: string[
     <div ref={stage} className="laptop-stage" data-testid="laptop-showcase" aria-hidden="true">
       <div className="laptop">
         <div className="laptop-screen">
-          <div className="laptop-bar"><span>{title}</span><span className="laptop-links"><i>Services</i><i>Designs</i><i>Pricing</i><i>Contact</i></span></div>
+          <div className="laptop-bar"><span>{title}</span><span className="laptop-links"><i>{tr('Services')}</i><i>{tr('Designs')}</i><i>{tr('Pricing')}</i><i>{tr('Contact')}</i></span></div>
           <p className="laptop-word">SHRISHTI</p>
           <div className="laptop-cards">{images.slice(0, 3).map((src, i) => <img key={i} src={src} alt="" />)}</div>
         </div>
