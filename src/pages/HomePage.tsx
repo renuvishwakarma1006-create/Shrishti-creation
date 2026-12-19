@@ -239,7 +239,7 @@ export default function HomePage() {
                 <img src={s.image || mockupDataUri(`${s.categoryId}:${s.title}`, { palette: PALETTE_BY_CATEGORY[s.categoryId] ?? 'coral', title: s.title, width: 520, height: 400 })} alt={s.title} loading="lazy" className="aspect-[1.3] w-full object-cover" />
                 <span className="block p-4">
                   <span className="block font-display text-base font-semibold leading-snug tracking-[-0.02em]">{s.title}</span>
-                  <span className="mt-1 block text-xs font-bold text-[#e42b52]">{formatPrice(s)}</span>
+                  <span className="mt-1 block text-xs font-bold text-[#e42b52]">{formatPrice(s, lang)}</span>
                 </span>
               </Link>
             ))}

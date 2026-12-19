@@ -57,4 +57,4 @@ export function useServices(): ServicesState {
   return useMemo(() => localizeState(raw, lang), [raw, lang]);
 }
 
-export const formatPrice = (service: Service): string => (service.priceFrom ? `₹${service.priceFrom.toLocaleString('en-IN')}${service.priceNote ? ` · ${service.priceNote}` : ''}` : 'Request a quote');
+export const formatPrice = (service: Service, lang = 'en'): string => (service.priceFrom ? `₹${service.priceFrom.toLocaleString('en-IN')}${service.priceNote ? ` · ${service.priceNote}` : ''}` : lang === 'hi' ? 'कोटेशन माँगें' : 'Request a quote');
