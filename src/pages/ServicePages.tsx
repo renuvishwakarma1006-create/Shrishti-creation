@@ -5,7 +5,7 @@ import { randomId, useCatalog } from '@/lib/store';
 import { formatPrice, useServices } from '@/lib/services';
 import { useLang } from '@/lib/i18n';
 import { SERVICES } from '@/data/services';
-import { HINDI_SERVICE_TITLES } from '@/data/hindiCatalogue';
+import { englishTitle, HINDI_SERVICE_TITLES } from '@/data/hindiCatalogue';
 import { whatsappLink } from '@/lib/whatsapp';
 import { checkPickedFile, uploadDesignPicture } from '@/lib/designUpload';
 import { ReviewsPanel } from '@/components/Reviews';
@@ -186,7 +186,7 @@ export function QuotePage() {
   const product = productParam ? database.products.find((p) => p.id === productParam) : undefined;
   // What the studio receives stays in English, whatever language the customer is browsing in.
   const seedService = service ? SERVICES.find((x) => x.id === service.id && HINDI_SERVICE_TITLES[x.title] === service.title) ?? service : undefined;
-  const subject = product?.name ?? seedService?.title ?? 'Custom design';
+  const subject = product?.name ?? englishTitle(service, SERVICES) ?? 'Custom design';
   const shownSubject = product?.name ?? service?.title ?? tr('Custom design');
   // The product photo and details travel with the enquiry. Only a real link is sent: a picture that exists only
   // inside the page (data:) cannot be opened by the studio, so it is left out.

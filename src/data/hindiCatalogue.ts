@@ -66,3 +66,10 @@ export function hindiCategory(seed: ServiceCategory | undefined, category: Servi
 }
 
 export { TAIL_EN };
+
+/** The studio always receives English service names, even when the customer browsed in Hindi. */
+export function englishTitle(service: Service | undefined, seeds: Service[]): string | undefined {
+  if (!service) return undefined;
+  const seed = seeds.find((x) => x.id === service.id && HINDI_SERVICE_TITLES[x.title] === service.title);
+  return seed ? seed.title : service.title;
+}
