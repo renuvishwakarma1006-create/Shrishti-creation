@@ -1,5 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { supabase } from '@/lib/supabase';
+import { useLang } from '@/lib/i18n';
+import { hindiCategory, hindiService } from '@/data/hindiCatalogue';
 import { SERVICES, SERVICE_CATEGORIES, type CanvaDesignSpec, type Service, type ServiceCategory } from '@/data/services';
 
 /**
@@ -34,14 +36,25 @@ export async function loadServices(): Promise<ServicesState> {
   }
 }
 
+/** Shows the built-in Hindi wording while a service or category still has its original English text. */
+export function localizeState(state: ServicesState, lang: string): ServicesState {
+  if (lang !== 'hi') return state;
+  return {
+    ...state,
+    categories: state.categories.map((c) => hindiCategory(SERVICE_CATEGORIES.find((s) => s.id === c.id), c)),
+    services: state.services.map((s) => hindiService(SERVICES.find((x) => x.id === s.id), s)),
+  };
+}
+
 export function useServices(): ServicesState {
-  const [state, setState] = useState<ServicesState>(cache ?? { categories: SERVICE_CATEGORIES, services: SERVICES, source: 'builtin', loading: true });
+  const { lang } = useLang();
+  const [raw, setState] = useState<ServicesState>(cache ?? { categories: SERVICE_CATEGORIES, services: SERVICES, source: 'builtin', loading: true });
   useEffect(() => {
     let live = true;
     void loadServices().then((next) => { cache = next; if (live) setState(next); });
     return () => { live = false; };
   }, []);
-  return state;
+  return useMemo(() => localizeState(raw, lang), [raw, lang]);
 }
 
 export const formatPrice = (service: Service): string => (service.priceFrom ? `₹${service.priceFrom.toLocaleString('en-IN')}${service.priceNote ? ` · ${service.priceNote}` : ''}` : 'Request a quote');

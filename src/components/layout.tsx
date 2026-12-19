@@ -38,7 +38,7 @@ export function LanguageSwitcher({ className = '' }: { className?: string }) {
 }
 
 function Header() {
-  const { t } = useLang();
+  const { t, tr } = useLang();
   const { database } = useCatalog();
   const settings = database.settings;
   const [open, setOpen] = useState(false);
@@ -51,11 +51,11 @@ function Header() {
   return (
     <header className="sticky top-0 z-40 border-b border-[#ebe7e1]/80 bg-[#fbfaf8]/90 backdrop-blur-xl">
       <div className="mx-auto flex max-w-[1320px] items-center justify-between px-5 py-2 sm:px-8 lg:px-10">
-        <Link to="/" aria-label="Go to home">
+        <Link to="/" aria-label={tr('Go to home')}>
           <BrandMark compact />
         </Link>
 
-        <nav className="hidden items-center gap-3.5 xl:flex 2xl:gap-6" aria-label="Primary">
+        <nav className="hidden items-center gap-3.5 xl:flex 2xl:gap-6" aria-label={tr('Primary')}>
           {navigation.map((item) => (
             <Link
               key={item.to}
@@ -78,20 +78,20 @@ function Header() {
             href={whatsappLink(settings, 'Hello Shrishti Creation Point, I would like to start a design project.')}
             target="_blank"
             rel="noreferrer"
-            aria-label="Chat on WhatsApp"
-            title="Chat on WhatsApp"
+            aria-label={tr('Chat on WhatsApp')}
+            title={tr('Chat on WhatsApp')}
             className="hidden h-11 w-11 2xl:flex items-center justify-center rounded-full bg-[#25d366] text-white shadow-[0_10px_22px_rgba(37,211,102,0.25)] transition hover:-translate-y-0.5"
           >
             <MessageCircle size={19} />
           </a>
-          <Link to="/admin" className="hidden rounded-full border border-[#e4ddd4] px-3 py-1.5 text-[11px] font-bold text-[#5d616a] transition hover:border-[#e42b52] hover:text-[#e42b52] xl:inline-block" data-testid="owner-login-link">Owner login</Link>
+          <Link to="/admin" className="hidden rounded-full border border-[#e4ddd4] px-3 py-1.5 text-[11px] font-bold text-[#5d616a] transition hover:border-[#e42b52] hover:text-[#e42b52] xl:inline-block" data-testid="owner-login-link">{tr('Owner login')}</Link>
         </div>
 
         <button
           type="button"
           onClick={() => setOpen((value) => !value)}
           className="rounded-xl border border-[#e8e1d9] p-2.5 xl:hidden"
-          aria-label="Toggle menu"
+          aria-label={tr('Toggle menu')}
           aria-expanded={open}
         >
           {open ? <X size={20} /> : <Menu size={20} />}
@@ -105,7 +105,7 @@ function Header() {
           </button>
           <div className="mt-3 flex justify-center"><LanguageSwitcher /></div>
           <p className="mt-3 text-center text-[11px] font-semibold text-[#99999e]">
-            New here? Tell us what you need — no login needed.
+            {tr('New here? Tell us what you need — no login needed.')}
           </p>
 
           <div className="mt-5 flex flex-col gap-1">
@@ -126,9 +126,9 @@ function Header() {
 
           <div className="mt-5 flex flex-col gap-3 border-t border-[#ebe7e1] pt-5">
             <a href={whatsappLink(settings, 'Hello Shrishti Creation Point, I would like to start a design project.')} target="_blank" rel="noreferrer" className="button-dark justify-center">
-              <MessageCircle size={15} /> Chat on WhatsApp
+              <MessageCircle size={15} /> {tr('Chat on WhatsApp')}
             </a>
-            <Link to="/admin" className="text-center text-xs font-bold text-[#5d616a]">Owner login</Link>
+            <Link to="/admin" className="text-center text-xs font-bold text-[#5d616a]">{tr('Owner login')}</Link>
           </div>
         </div>
       ) : null}
@@ -137,44 +137,44 @@ function Header() {
 }
 
 function Footer() {
-  const { t } = useLang();
+  const { t, tr } = useLang();
   const { database } = useCatalog();
   const settings = database.settings;
 
   const explore = navigation.slice(0, 7);
   const support = [
     { label: t('footer.rate'), to: '/reviews' },
-    { label: 'Frequently asked questions', to: '/faq' },
-    { label: 'Business solutions', to: '/business' },
-    { label: 'Our work', to: '/portfolio' },
-    { label: 'Pricing details', to: '/pricing' },
-    { label: 'Privacy policy', to: '/privacy' },
-    { label: 'Terms & conditions', to: '/terms' },
-    { label: 'Refund & cancellation', to: '/refund-policy' },
-    { label: 'Delivery policy', to: '/delivery-policy' },
-    { label: 'Contact the studio', to: '/contact' },
-    { label: 'Owner login', to: '/admin' },
+    { label: tr('Frequently asked questions'), to: '/faq' },
+    { label: tr('Business solutions'), to: '/business' },
+    { label: tr('Our work'), to: '/portfolio' },
+    { label: tr('Pricing details'), to: '/pricing' },
+    { label: tr('Privacy policy'), to: '/privacy' },
+    { label: tr('Terms & conditions'), to: '/terms' },
+    { label: tr('Refund & cancellation'), to: '/refund-policy' },
+    { label: tr('Delivery policy'), to: '/delivery-policy' },
+    { label: tr('Contact the studio'), to: '/contact' },
+    { label: tr('Owner login'), to: '/admin' },
   ];
 
   return (
     <footer className="overflow-hidden bg-[#1e2024] px-5 pb-10 pt-16 text-white sm:px-8 lg:px-10">
       <Container className="mb-14">
-        <p className="text-xs font-semibold text-white/80">Crafted by hand in Shujalpur Mandi. Designed for your occasion.</p>
+        <p className="text-xs font-semibold text-white/80">{tr('Crafted by hand in Shujalpur Mandi. Designed for your occasion.')}</p>
         <p className="nv-big mt-5 select-none" aria-hidden="true" data-testid="footer-wordmark">Shrishti</p>
       </Container>
       <Container className="grid gap-12 md:grid-cols-2 lg:grid-cols-[1.15fr_0.8fr_0.8fr_0.9fr]">
         <div>
           <span className="inline-flex rounded-2xl bg-white p-3"><BrandMark /></span>
           <p className="mt-6 max-w-xs text-sm leading-6 text-white/50">
-            All design &amp; printing solutions for people, brands and celebrations in Shujalpur mandi.
+            {tr('All design & printing solutions for people, brands and celebrations in Shujalpur mandi.')}
           </p>
           <a href={whatsappLink(settings, 'Hello Shrishti Creation Point, I have a design requirement.')} target="_blank" rel="noreferrer" className="mt-6 inline-flex items-center gap-2 text-sm font-bold text-[#ffaf70]">
-            Talk to the studio <ArrowUpRight size={15} />
+            {tr('Talk to the studio')} <ArrowUpRight size={15} />
           </a>
         </div>
 
         <div>
-          <p className="footer-heading">Explore</p>
+          <p className="footer-heading">{tr('Explore')}</p>
           <div className="mt-5 space-y-3 text-sm text-white/55">
             {explore.map((item) => (
               <Link key={item.to} to={item.to} className="block transition hover:text-white">
@@ -185,7 +185,7 @@ function Footer() {
         </div>
 
         <div>
-          <p className="footer-heading">Support</p>
+          <p className="footer-heading">{tr('Support')}</p>
           <div className="mt-5 space-y-3 text-sm text-white/55">
             {support.map((item) => (
               <Link key={item.to} to={item.to} className="block transition hover:text-white">
@@ -196,7 +196,7 @@ function Footer() {
         </div>
 
         <div>
-          <p className="footer-heading">Contact</p>
+          <p className="footer-heading">{tr('Contact')}</p>
           <div className="mt-5 space-y-3 text-sm text-white/55">
             <a href={telLink(settings)} className="flex items-start gap-2 transition hover:text-white">
               <Phone size={15} className="mt-0.5 shrink-0" />
@@ -218,8 +218,8 @@ function Footer() {
             <div className="flex gap-3 pt-3">
               <a href={settings.instagramUrl} target="_blank" rel="noreferrer" aria-label="Instagram" className="social-dot"><Instagram size={17} /></a>
               <a href={whatsappLink(settings)} target="_blank" rel="noreferrer" aria-label="WhatsApp" className="social-dot"><MessageCircle size={17} /></a>
-              <a href={telLink(settings)} aria-label="Call the studio" className="social-dot"><Phone size={17} /></a>
-              <a href={mailLink(settings)} aria-label="Email the studio" className="social-dot"><Mail size={17} /></a>
+              <a href={telLink(settings)} aria-label={tr('Call the studio')} className="social-dot"><Phone size={17} /></a>
+              <a href={mailLink(settings)} aria-label={tr('Email the studio')} className="social-dot"><Mail size={17} /></a>
             </div>
             <p className="pt-2 text-xs leading-5 text-white/35">{settings.openingHours}</p>
           </div>
@@ -228,28 +228,30 @@ function Footer() {
 
       <Container className="mt-12 flex flex-col justify-between gap-3 border-t border-white/10 pt-5 text-[10px] font-semibold uppercase tracking-[0.16em] text-white/30 sm:flex-row">
         <span>© {new Date().getFullYear()} {settings.studioName}</span>
-        <span>Design · Print · Create</span>
+        <span>{tr('Design · Print · Create')}</span>
       </Container>
     </footer>
   );
 }
 
 function WhatsAppFab({ settings }: { settings: WebsiteSettings }) {
+  const { tr } = useLang();
   return (
     <a
       href={whatsappLink(settings, 'Hello Shrishti Creation Point, I would like to enquire about a design.')}
       target="_blank"
       rel="noreferrer"
-      aria-label="Contact on WhatsApp"
+      aria-label={tr('Contact on WhatsApp')}
       className="fixed bottom-5 right-5 z-30 flex items-center gap-2 rounded-full bg-[#25d366] px-4 py-3 text-sm font-bold text-white shadow-[0_14px_35px_rgba(37,211,102,0.3)] transition hover:-translate-y-1 sm:bottom-7 sm:right-7"
     >
       <MessageCircle size={19} />
-      <span className="hidden sm:inline">WhatsApp us</span>
+      <span className="hidden sm:inline">{tr('WhatsApp us')}</span>
     </a>
   );
 }
 
 export function Layout({ children }: { children: ReactNode }) {
+  const { tr } = useLang();
   const { database } = useCatalog();
   const settings = database.settings;
   useDepthMotion();
@@ -257,12 +259,12 @@ export function Layout({ children }: { children: ReactNode }) {
   return (
     <div className="site-3d min-h-screen overflow-x-hidden bg-[#fbfaf8] text-[#1e2024]">
       <div className="bg-[#1e2024] px-6 py-2.5 text-center text-[11px] font-semibold tracking-wide text-white sm:text-xs">
-        <span className="text-[#ffac70]">Open for creative briefs</span>
+        <span className="text-[#ffac70]">{tr('Open for creative briefs')}</span>
         <span className="mx-2 text-white/30">•</span>
-        Serving Shujalpur mandi and beyond
+        {tr('Serving Shujalpur mandi and beyond')}
         <span className="mx-2 text-white/30">•</span>
         <a href={whatsappLink(settings)} target="_blank" rel="noreferrer" className="underline underline-offset-4">
-          Chat on WhatsApp
+          {tr('Chat on WhatsApp')}
         </a>
       </div>
 
@@ -278,7 +280,8 @@ export function Layout({ children }: { children: ReactNode }) {
 
 /** A cart link that only appears once something is in the cart. */
 function CartLink() {
+  const { tr } = useLang();
   const lines = useCart();
   if (lines.length === 0) return null;
-  return <Link to="/cart" className="whitespace-nowrap rounded-full border border-[#e4ddd4] px-3 py-2 text-xs font-bold" data-testid="header-cart">Cart ({lines.reduce((n, l) => n + l.quantity, 0)})</Link>;
+  return <Link to="/cart" className="whitespace-nowrap rounded-full border border-[#e4ddd4] px-3 py-2 text-xs font-bold" data-testid="header-cart">{tr('Cart ({n})', { n: lines.reduce((n, l) => n + l.quantity, 0) })}</Link>;
 }
