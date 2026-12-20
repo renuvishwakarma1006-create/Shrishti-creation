@@ -72,7 +72,7 @@ export default function PayPage({ token }: { token: string }) {
         {paid ? (
           <div className="mt-6 flex items-center gap-3 rounded-2xl bg-[#e8f7ee] p-5 text-sm text-[#1c8a4a]" data-testid="pay-paid"><Check size={20} /> {tr('Paid. Payment reference: {ref}.', { ref: view.payment?.reference || tr('being confirmed') })}</div>
         ) : payable ? (
-          <button type="button" onClick={() => void onPay()} disabled={busy} data-testid="pay-button" className="button-coral mt-6 w-full rounded-full px-6 py-4 text-sm font-bold text-white disabled:opacity-60">{busy ? tr('Opening payment…') : view.payment?.status === 'failed' ? tr('Try again: pay {amount}', { amount: rupees(q.total_amount) }) : tr('Pay {amount}', { amount: rupees(q.total_amount) })}</button>
+          <button type="button" onClick={() => void onPay()} disabled={busy} data-testid="pay-button" className="button-coral mt-6 w-full justify-center rounded-full px-6 py-4 text-sm font-bold text-white disabled:opacity-60">{busy ? tr('Opening payment…') : view.payment?.status === 'failed' ? tr('Try again: pay {amount}', { amount: rupees(q.total_amount) }) : tr('Pay {amount}', { amount: rupees(q.total_amount) })}</button>
         ) : (
           <div className="mt-6"><StateMessage tone="info">{tr('This quotation cannot be paid right now ({why}). Please message the studio.', { why: tr(q.status === 'expired' || (q.valid_until && q.valid_until < new Date().toISOString().slice(0, 10)) ? 'it has expired' : 'the studio has not approved it for payment') })}</StateMessage></div>
         )}
