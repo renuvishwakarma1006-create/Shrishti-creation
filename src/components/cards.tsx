@@ -1,11 +1,13 @@
 import { ArrowUpRight } from 'lucide-react';
 import { Link } from '@/lib/router';
 import { Badge } from '@/components/ui';
+import { useLang } from '@/lib/i18n';
 import type { Category, Product } from '@/lib/types';
 
 /** Product cards share the same hover language across every browsing page. */
 
 export function ProductCard({ product, category }: { product: Product; category?: Category }) {
+  const { tr } = useLang();
   return (
     <Link to={`/products/${product.id}`} className="group card-3d block text-left">
       <div className="relative aspect-[1.03] overflow-hidden rounded-[1.25rem] bg-[#eee8df]">
@@ -31,19 +33,20 @@ export function ProductCard({ product, category }: { product: Product; category?
         </div>
       </div>
       <div className="mt-3 flex items-center justify-between gap-3">
-        <p className="text-xs font-semibold text-[#8a8b90]">{category?.shortName ?? 'Design & print'}</p>
+        <p className="text-xs font-semibold text-[#8a8b90]">{category?.shortName ?? tr('Design & print')}</p>
         {product.minQuantity ? (
-          <p className="text-xs font-semibold text-[#8a8b90]">Min. order {product.minQuantity}</p>
+          <p className="text-xs font-semibold text-[#8a8b90]">{tr('Min. order {n}', { n: product.minQuantity })}</p>
         ) : null}
       </div>
       <span className="mt-2 inline-flex items-center gap-1 text-xs font-bold text-[#e42b52]">
-        View details <ArrowUpRight size={13} />
+        {tr('View details')} <ArrowUpRight size={13} />
       </span>
     </Link>
   );
 }
 
 export function CategoryCard({ category, count }: { category: Category; count: number }) {
+  const { tr } = useLang();
   return (
     <Link
       to={`/products?category=${category.id}`}
@@ -52,7 +55,7 @@ export function CategoryCard({ category, count }: { category: Category; count: n
       <span className="absolute inset-x-0 top-0 h-1 origin-left scale-x-0 bg-gradient-to-r from-[#e42b52] to-[#ffaf70] transition-transform duration-300 group-hover:scale-x-100" />
       <div>
         <div className="flex items-center justify-between gap-3">
-          <Badge tone="coral">{count} services</Badge>
+          <Badge tone="coral">{tr('{n} services', { n: count })}</Badge>
           <span className="flex h-9 w-9 items-center justify-center rounded-full bg-[#f5f1eb] text-[#1e2024] transition group-hover:bg-[#ffaf70]">
             <ArrowUpRight size={16} />
           </span>
@@ -60,7 +63,7 @@ export function CategoryCard({ category, count }: { category: Category; count: n
         <h3 className="mt-6 font-display text-xl font-semibold leading-tight tracking-[-0.02em]">{category.name}</h3>
         <p className="mt-3 text-sm leading-6 text-[#777981]">{category.description}</p>
       </div>
-      <span className="mt-6 flex items-center gap-2 text-xs font-bold text-[#e42b52]">Browse category</span>
+      <span className="mt-6 flex items-center gap-2 text-xs font-bold text-[#e42b52]">{tr('Browse category')}</span>
     </Link>
   );
 }
@@ -70,6 +73,7 @@ export function CategoryCard({ category, count }: { category: Category; count: n
  * name and product count over a dark gradient. Falls back to a brand gradient when a category is empty.
  */
 export function CategoryTile({ category, count, image }: { category: Category; count: number; image?: string }) {
+  const { tr } = useLang();
   return (
     <Link
       to={`/products?category=${category.id}`}
@@ -82,7 +86,7 @@ export function CategoryTile({ category, count, image }: { category: Category; c
       <div className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-4 p-5 sm:p-6">
         <div className="min-w-0">
           <h3 className="font-display text-2xl font-semibold leading-tight tracking-[-0.02em] text-white">{category.name}</h3>
-          <p className="mt-1 text-sm font-medium text-white/80">{count} {count === 1 ? 'Product' : 'Products'}</p>
+          <p className="mt-1 text-sm font-medium text-white/80">{tr(count === 1 ? '{n} Product' : '{n} Products', { n: count })}</p>
         </div>
         <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white text-[#1e2024] transition group-hover:bg-[#ffaf70]">
           <ArrowUpRight size={17} />

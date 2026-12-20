@@ -1,5 +1,6 @@
 import { Button, Container, EmptyState, Spinner } from '@/components/ui';
 import { useRouter } from '@/lib/router';
+import { useLang } from '@/lib/i18n';
 import type { SharedProjectState } from '@/lib/useSharedProject';
 
 /**
@@ -16,15 +17,16 @@ export function SharedProjectStatus({
   kind: 'preview' | 'enquiry';
 }) {
   const { navigate } = useRouter();
-  const browse = <Button variant="coral" onClick={() => navigate('/services')}>Browse services</Button>;
-  const noun = kind === 'preview' ? 'preview link' : 'design link';
+  const { tr } = useLang();
+  const browse = <Button variant="coral" onClick={() => navigate('/services')}>{tr('Browse services')}</Button>;
+  const noun = tr(kind === 'preview' ? 'preview link' : 'design link');
 
   if (state.status === 'ready') return null;
 
   if (state.status === 'loading') {
     return (
       <Container className="min-h-[50vh] py-24">
-        <Spinner label="Loading the saved design…" />
+        <Spinner label={tr('Loading the saved design…')} />
       </Container>
     );
   }
@@ -33,8 +35,8 @@ export function SharedProjectStatus({
     return (
       <Container className="py-24">
         <EmptyState
-          title={`This ${noun} is not valid.`}
-          text="The link looks incomplete or mistyped. Please ask for the full link to be copied again, or contact the studio for a new one."
+          title={tr('This {noun} is not valid.', { noun })}
+          text={tr('The link looks incomplete or mistyped. Please ask for the full link to be copied again, or contact the studio for a new one.')}
           action={browse}
         />
       </Container>
@@ -45,8 +47,8 @@ export function SharedProjectStatus({
     return (
       <Container className="py-24">
         <EmptyState
-          title={`This ${noun} is not available.`}
-          text="No saved design matches this link. The design may have been removed, or the link was copied incompletely."
+          title={tr('This {noun} is not available.', { noun })}
+          text={tr('No saved design matches this link. The design may have been removed, or the link was copied incompletely.')}
           action={browse}
         />
       </Container>
@@ -56,12 +58,12 @@ export function SharedProjectStatus({
   return (
     <Container className="py-24">
       <EmptyState
-        title="We could not load this design right now."
-        text={`Please check your connection and try again. If it keeps happening, contact the studio on WhatsApp. (${state.message})`}
+        title={tr('We could not load this design right now.')}
+        text={tr('Please check your connection and try again. If it keeps happening, contact the studio on WhatsApp. ({message})', { message: state.message })}
         action={
           <div className="flex flex-col gap-3 sm:flex-row">
-            <Button variant="coral" onClick={retry}>Try again</Button>
-            <Button variant="outline" onClick={() => navigate('/services')}>Browse services</Button>
+            <Button variant="coral" onClick={retry}>{tr('Try again')}</Button>
+            <Button variant="outline" onClick={() => navigate('/services')}>{tr('Browse services')}</Button>
           </div>
         }
       />

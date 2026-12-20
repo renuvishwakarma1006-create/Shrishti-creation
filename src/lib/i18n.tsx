@@ -1,8 +1,11 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { DICTIONARIES, LANGUAGES, type Lang } from '@/data/translations';
+import { fill, translate } from '@/lib/translate';
 
 const KEY = 'shrishti-lang';
-type LangValue = { lang: Lang; chosen: boolean; setLang: (lang: Lang) => void; t: (key: string) => string };
+export { fill, translate };
+
+type LangValue = { lang: Lang; chosen: boolean; setLang: (lang: Lang) => void; t: (key: string) => string; tr: (text: string, vars?: Record<string, string | number>) => string };
 const LangContext = createContext<LangValue | null>(null);
 
 const read = (): Lang | null => {
@@ -21,7 +24,8 @@ export function LangProvider({ children }: { children: ReactNode }) {
     try { window.localStorage.setItem(KEY, next); } catch { /* private mode: keep it for this visit only */ }
   }, []);
   const t = useCallback((key: string) => DICTIONARIES[lang][key] ?? DICTIONARIES.en[key] ?? key, [lang]);
-  const value = useMemo(() => ({ lang, chosen: stored !== null, setLang, t }), [lang, stored, setLang, t]);
+  const tr = useCallback((text: string, vars?: Record<string, string | number>) => translate(lang, text, vars), [lang]);
+  const value = useMemo(() => ({ lang, chosen: stored !== null, setLang, t, tr }), [lang, stored, setLang, t, tr]);
   return <LangContext.Provider value={value}>{children}</LangContext.Provider>;
 }
 

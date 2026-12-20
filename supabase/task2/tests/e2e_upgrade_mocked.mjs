@@ -52,6 +52,7 @@ const overflow = (page) => page.evaluate(() => document.documentElement.scrollWi
   ok('signed-out visitor sees the landing page freely (no entry gate)', (await page.locator('[data-testid="entry-gate"]').count()) === 0 && (await page.locator('[data-testid="landing-hero"]').count()) === 1);
   await page.selectOption('[data-testid="language-select"]', 'hi'); await page.waitForTimeout(200);
   ok('language can be changed from the header and is remembered', (await page.evaluate(() => document.documentElement.lang)) === 'hi' && (await page.evaluate(() => localStorage.getItem('shrishti-lang'))) === 'hi');
+  await page.selectOption('[data-testid="language-select"]', 'en'); // the rest of this suite checks the English wording
   // acting (requesting a quote) asks for an account
   await page.goto(BASE + '/quote'); await page.waitForSelector('form[aria-label="Request a quote"]');
   ok('requesting a quote needs no login (no wall, no Google button)', (await page.locator('[data-testid="account-wall"]').count()) === 0 && (await page.locator('[data-testid="google-signin"]').count()) === 0);

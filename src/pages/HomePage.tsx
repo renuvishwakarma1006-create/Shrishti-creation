@@ -116,7 +116,7 @@ function CategoryList({ categories, services }: { categories: { id: string; name
 
 export default function HomePage() {
   const { database } = useCatalog();
-  const { t } = useLang();
+  const { t, tr, lang } = useLang();
   const { categories, services } = useServices();
   const settings = database.settings;
   const portfolio = database.portfolio.filter((p) => p.status === 'active').sort((a, b) => a.sortOrder - b.sortOrder).slice(0, 3);
@@ -131,13 +131,13 @@ export default function HomePage() {
             <span className="spark" style={{ left: '44%', top: '10%', animationDelay: '2s', width: 14, height: 14 }} aria-hidden="true" />
             <div className="relative z-10 grid gap-6 text-xs sm:grid-cols-[1fr_auto_1fr] sm:items-start">
               <ul className="font-semibold leading-5 text-white" aria-hidden="true">
-                <li>Design</li><li>Print</li><li>Deliver</li>
+                <li>{tr('Design')}</li><li>{tr('Print')}</li><li>{tr('Deliver')}</li>
               </ul>
               <div className="flex flex-wrap gap-2 sm:max-w-sm sm:justify-center" data-testid="hero-pills">
-                {HERO_PILLS.map(([label, categoryId], i) => <Link key={label} to={`/services/${categoryId}`} className={`pill ${i === 1 ? 'on' : ''}`}>{label}</Link>)}
+                {HERO_PILLS.map(([label, categoryId], i) => <Link key={label} to={`/services/${categoryId}`} className={`pill ${i === 1 ? 'on' : ''}`}>{tr(label)}</Link>)}
               </div>
               <ul className="cycle hidden text-right text-xl font-semibold leading-7 sm:block lg:text-2xl" aria-hidden="true">
-                {['Imagine', 'Design', 'Print', 'Deliver', 'Celebrate'].map((w, i) => <li key={w} style={{ animationDelay: `${i * 1.2}s` }}>{w}</li>)}
+                {['Imagine', 'Design', 'Print', 'Deliver', 'Celebrate'].map((w, i) => <li key={w} style={{ animationDelay: `${i * 1.2}s` }}>{tr(w)}</li>)}
               </ul>
             </div>
             <div className="relative z-10 mt-6 grid items-center gap-8 lg:grid-cols-[1.05fr_0.95fr]">
@@ -146,7 +146,7 @@ export default function HomePage() {
                 <h1 className="blur-in font-wide mt-5 max-w-3xl text-[clamp(1.35rem,2.6vw,2.3rem)] leading-[1.3] text-white" style={{ animationDelay: '.15s' }}>
                   {t('home.title1')} {t('home.title2')} <span className="text-[#ff5c7c]">{t('home.title3')}</span>
                 </h1>
-                <p className="blur-in mt-5 text-sm font-semibold italic text-[#ffaf70]" style={{ animationDelay: '.3s' }}>{settings.tagline}</p>
+                <p className="blur-in mt-5 text-sm font-semibold italic text-[#ffaf70]" style={{ animationDelay: '.3s' }}>{tr(settings.tagline)}</p>
                 <p className="blur-in mt-4 max-w-xl text-base leading-7 text-[#c9c6c1]" style={{ animationDelay: '.4s' }}>{t('home.lead')}</p>
                 <div className="blur-in mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap" style={{ animationDelay: '.5s' }}>
                   <button type="button" onClick={() => openQuickStart()} className="button-coral justify-center"><Sparkles size={15} /> {t('cta.start')}</button>
@@ -160,12 +160,12 @@ export default function HomePage() {
                     const svc = services.find((x) => x.id === serviceId);
                     const href = svc ? `/services/${svc.categoryId}/${svc.id}` : '/services';
                     return (
-                      <Link key={cls} to={href} className={`hero-card ${cls}`} data-depth={depth} aria-label={svc?.title ?? title}>
+                      <Link key={cls} to={href} className={`hero-card ${cls}`} data-depth={depth} aria-label={svc?.title ?? tr(title)}>
                         <img src={mockupDataUri(seed, { kind, palette, title, width: w, height: h })} alt="" />
                       </Link>
                     );
                   })}
-                  <span className="hero-badge" data-depth="40">Design · Print · Create</span>
+                  <span className="hero-badge" data-depth="40">{tr('Design · Print · Create')}</span>
                 </div>
               </div>
             </div>
@@ -181,10 +181,10 @@ export default function HomePage() {
       <Section className="overflow-hidden py-8 lg:py-12" id="design-gallery"><Container>
         <div className="grid items-center gap-4 rounded-[2rem] border border-[#eadfd3] bg-white px-6 py-8 shadow-[0_30px_70px_-40px_rgba(30,32,36,.4)] lg:grid-cols-[0.8fr_1.2fr] lg:px-12" data-testid="home-gallery">
           <div>
-            <Eyebrow>Design gallery</Eyebrow>
-            <h2 className="font-display text-3xl font-semibold leading-[1.05] tracking-[-0.03em] sm:text-5xl">See a design you like?<br /><em className="font-serif font-normal text-[#e42b52]">Pick it.</em></h2>
-            <p className="mt-4 max-w-md text-sm leading-7 text-[#686a70]">Browse designs from the studio, send an enquiry with the one you choose, or pass it on over WhatsApp.</p>
-            <div className="mt-6"><LinkButton variant="coral" href="/designs">Open the gallery <ArrowRight size={16} /></LinkButton></div>
+            <Eyebrow>{tr('Design gallery')}</Eyebrow>
+            <h2 className="font-display text-3xl font-semibold leading-[1.05] tracking-[-0.03em] sm:text-5xl">{tr('See a design you like?')}<br /><em className="font-serif font-normal text-[#e42b52]">{tr('Pick it.')}</em></h2>
+            <p className="mt-4 max-w-md text-sm leading-7 text-[#686a70]">{tr('Browse designs from the studio, send an enquiry with the one you choose, or pass it on over WhatsApp.')}</p>
+            <div className="mt-6"><LinkButton variant="coral" href="/designs">{tr('Open the gallery')} <ArrowRight size={16} /></LinkButton></div>
           </div>
           <div className="h-[260px] sm:h-[340px]"><Suspense fallback={null}><Scene3D images={SCENE_IMAGES} className="h-full w-full" /></Suspense></div>
         </div>
@@ -194,9 +194,9 @@ export default function HomePage() {
         <Container>
           <div className="grid gap-8 rounded-[2rem] border border-[#ebe5de] bg-white p-6 sm:p-9 lg:grid-cols-[0.85fr_1.15fr] lg:gap-12" data-testid="quick-start-card">
             <div className="flex flex-col justify-center">
-              <Eyebrow>Quick start</Eyebrow>
-              <h2 className="font-display text-3xl font-semibold leading-tight tracking-[-0.03em] sm:text-4xl">Start any job in one step.</h2>
-              <p className="mt-4 max-w-md text-sm leading-7 text-[#686a70]">Pick what you need, tell us in a line or two, and send. No sign-up and no browsing through pages. We reply with a personal quotation before anything is printed or charged.</p>
+              <Eyebrow>{tr('Quick start')}</Eyebrow>
+              <h2 className="font-display text-3xl font-semibold leading-tight tracking-[-0.03em] sm:text-4xl">{tr('Start any job in one step.')}</h2>
+              <p className="mt-4 max-w-md text-sm leading-7 text-[#686a70]">{tr('Pick what you need, tell us in a line or two, and send. No sign-up and no browsing through pages. We reply with a personal quotation before anything is printed or charged.')}</p>
             </div>
             <QuickStartForm />
           </div>
@@ -204,7 +204,7 @@ export default function HomePage() {
       </Section>
 
       <Section className="py-10 lg:py-14">
-        <Container><WordReveal text={settings.tagline} /></Container>
+        <Container><WordReveal text={tr(settings.tagline)} /></Container>
       </Section>
 
       <Section className="py-12 lg:py-16" id="why-shrishti">
@@ -217,8 +217,8 @@ export default function HomePage() {
               <Reveal key={w.title} delay={i * 30}>
                 <div className="card-3d h-full rounded-[1.25rem] border border-[#ebe5de] bg-white p-6">
                   <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-[#fff0e6] text-[#e42b52]"><w.icon size={20} /></span>
-                  <h3 className="mt-4 font-display text-lg font-semibold tracking-[-0.02em]">{w.title}</h3>
-                  <p className="mt-2 text-sm leading-6 text-[#777981]">{w.text}</p>
+                  <h3 className="mt-4 font-display text-lg font-semibold tracking-[-0.02em]">{tr(w.title)}</h3>
+                  <p className="mt-2 text-sm leading-6 text-[#777981]">{tr(w.text)}</p>
                 </div>
               </Reveal>
             ))}
@@ -239,12 +239,12 @@ export default function HomePage() {
                 <img src={s.image || mockupDataUri(`${s.categoryId}:${s.title}`, { palette: PALETTE_BY_CATEGORY[s.categoryId] ?? 'coral', title: s.title, width: 520, height: 400 })} alt={s.title} loading="lazy" className="aspect-[1.3] w-full object-cover" />
                 <span className="block p-4">
                   <span className="block font-display text-base font-semibold leading-snug tracking-[-0.02em]">{s.title}</span>
-                  <span className="mt-1 block text-xs font-bold text-[#e42b52]">{formatPrice(s)}</span>
+                  <span className="mt-1 block text-xs font-bold text-[#e42b52]">{formatPrice(s, lang)}</span>
                 </span>
               </Link>
             ))}
           </div>
-          <p className="mt-4 text-[11px] text-[#99999e]">Pictures are sample illustrations, not finished client work.</p>
+          <p className="mt-4 text-[11px] text-[#99999e]">{tr('Pictures are sample illustrations, not finished client work.')}</p>
         </Container>
       </Section>
 
@@ -260,7 +260,7 @@ export default function HomePage() {
               <li key={b.id}>
                 <Link to={`/business/${b.id}`} className="card-3d flex h-full flex-col overflow-hidden rounded-2xl border border-[#ebe5de] bg-white">
                   <img src={mockupDataUri(b.name, { kind: b.graphics[0].kind, palette: b.palette, title: b.name, width: 360, height: 240 })} alt="" loading="lazy" className="aspect-[1.5] w-full object-cover" />
-                  <span className="p-3 text-xs font-bold leading-snug">{b.name}</span>
+                  <span className="p-3 text-xs font-bold leading-snug">{lang === 'hi' ? b.hindi : b.name}</span>
                 </Link>
               </li>
             ))}
@@ -270,10 +270,10 @@ export default function HomePage() {
 
       <Section className="relative py-12 lg:py-16">
         <Container>
-          <Eyebrow>What we do</Eyebrow>
+          <Eyebrow>{tr('What we do')}</Eyebrow>
           <div className="flex flex-wrap items-end justify-between gap-4">
-            <h2 className="max-w-2xl font-display text-3xl font-semibold leading-tight tracking-[-0.03em] sm:text-4xl">Every kind of design and print job, in one studio.</h2>
-            <Link to="/services" className="text-xs font-bold text-[#e42b52]">All services</Link>
+            <h2 className="max-w-2xl font-display text-3xl font-semibold leading-tight tracking-[-0.03em] sm:text-4xl">{tr('Every kind of design and print job, in one studio.')}</h2>
+            <Link to="/services" className="text-xs font-bold text-[#e42b52]">{tr('All services')}</Link>
           </div>
           <div className="mt-10"><CategoryList categories={categories} services={services} /></div>
         </Container>
@@ -281,7 +281,7 @@ export default function HomePage() {
 
       <Section className="py-10 lg:py-14">
         <Container><div data-testid="studio-numbers">
-          {[[categories.length, 'Categories', 'From wedding cards to flex banners, logos and video.', '/services'], [services.length, 'Design and print services', 'Each one starts with a written quotation you approve first.', '/services'], [BUSINESS_TYPES.length, 'Business types served', 'Ready-made graphic sets for shops, clinics, schools and more.', '/business']].map(([n, label, text, href]) => (
+          {[[categories.length, tr('Categories'), tr('From wedding cards to flex banners, logos and video.'), '/services'], [services.length, tr('Design and print services'), tr('Each one starts with a written quotation you approve first.'), '/services'], [BUSINESS_TYPES.length, tr('Business types served'), tr('Ready-made graphic sets for shops, clinics, schools and more.'), '/business']].map(([n, label, text, href]) => (
             <Link key={String(label)} to={String(href)} className="nv-stat block">
               <p className="text-sm font-semibold text-[#3c3e43]">({label})</p>
               <p className="nv-num font-display"><CountUp to={Number(n)} /></p>
@@ -299,15 +299,15 @@ export default function HomePage() {
           <Section key={sc.categoryId} className={`py-12 lg:py-16 ${idx % 2 ? 'bg-[#f5f1eb]' : ''}`}>
             <Container className="grid gap-8 lg:grid-cols-[0.9fr_1.1fr] lg:items-center">
               <div className={`relative overflow-hidden rounded-[1.75rem] p-8 text-white ${idx % 2 ? 'lg:order-2' : ''}`} style={{ background: `linear-gradient(135deg, ${cat.accent}, ${cat.accent}cc 60%, #ffaf70)`, minHeight: '14rem' }}>
-                <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-white/70">{sc.eyebrow}</p>
-                <h2 className="mt-3 font-display text-3xl font-semibold leading-tight tracking-[-0.03em]">{sc.title}</h2>
-                <p className="mt-3 max-w-sm text-sm leading-6 text-white/80">{sc.text}</p>
+                <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-white/70">{tr(sc.eyebrow)}</p>
+                <h2 className="mt-3 font-display text-3xl font-semibold leading-tight tracking-[-0.03em]">{tr(sc.title)}</h2>
+                <p className="mt-3 max-w-sm text-sm leading-6 text-white/80">{tr(sc.text)}</p>
               </div>
               <div>
                 <ul className="flex flex-wrap gap-2">
                   {list.map((x) => <li key={x.id}><Link to={`/services/${cat.id}/${x.id}`} className="inline-block rounded-full border border-[#e4ddd4] bg-white px-4 py-2 text-xs font-bold text-[#3c3e43] transition hover:border-[#e42b52] hover:text-[#e42b52]">{x.title}</Link></li>)}
                 </ul>
-                <Link to={`/services/${cat.id}`} className="mt-5 inline-flex items-center gap-1 text-xs font-bold text-[#e42b52]">All {cat.name.toLowerCase()} services <ArrowUpRight size={13} /></Link>
+                <Link to={`/services/${cat.id}`} className="mt-5 inline-flex items-center gap-1 text-xs font-bold text-[#e42b52]">{lang === 'hi' ? tr('All {name} services', { name: cat.name }) : `All ${cat.name.toLowerCase()} services`} <ArrowUpRight size={13} /></Link>
               </div>
             </Container>
           </Section>
@@ -317,20 +317,20 @@ export default function HomePage() {
       <Section className="bg-[#1e2024] py-14 text-white lg:py-20">
         <Container className="grid gap-10 lg:grid-cols-[1fr_1fr] lg:items-center">
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#ffaf70]">Your own design</p>
-            <h2 className="mt-3 font-display text-3xl font-semibold leading-tight tracking-[-0.03em] sm:text-4xl">Already have a design? Send it to us.</h2>
+            <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#ffaf70]">{tr('Your own design')}</p>
+            <h2 className="mt-3 font-display text-3xl font-semibold leading-tight tracking-[-0.03em] sm:text-4xl">{tr('Already have a design? Send it to us.')}</h2>
             <p className="mt-4 max-w-lg text-sm leading-7 text-white/65">
-              Made something yourself? Paste its share link in an enquiry and we will check it, polish it and print it. Or just tell us your idea and we will design it for you.
+              {tr('Made something yourself? Paste its share link in an enquiry and we will check it, polish it and print it. Or just tell us your idea and we will design it for you.')}
             </p>
             <div className="mt-7 flex flex-wrap gap-3">
-              <LinkButton variant="coral" href="/quote?own=1">Send your design</LinkButton>
-              <LinkButton variant="outline" href="/services" className="!border-white/30 !text-white">Choose a service</LinkButton>
+              <LinkButton variant="coral" href="/quote?own=1">{tr('Send your design')}</LinkButton>
+              <LinkButton variant="outline" href="/services" className="!border-white/30 !text-white">{tr('Choose a service')}</LinkButton>
             </div>
           </div>
           <ol className="grid gap-3 sm:grid-cols-2">
-            {[[Palette, 'Pick a service'], [Wand2, 'Send your idea or link'], [Sparkles, 'Approve the quotation'], [Printer, 'We design and print']].map(([Icon, label], i) => {
+            {[[Palette, tr('Pick a service')], [Wand2, tr('Send your idea or link')], [Sparkles, tr('Approve the quotation')], [Printer, tr('We design and print')]].map(([Icon, label], i) => {
               const I = Icon as typeof Palette;
-              return <li key={String(label)} className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.05] p-4 text-sm font-semibold"><span className="flex h-9 w-9 items-center justify-center rounded-full bg-white/10"><I size={16} /></span><span><span className="block text-[10px] text-white/40">Step {i + 1}</span>{String(label)}</span></li>;
+              return <li key={String(label)} className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.05] p-4 text-sm font-semibold"><span className="flex h-9 w-9 items-center justify-center rounded-full bg-white/10"><I size={16} /></span><span><span className="block text-[10px] text-white/40">{tr('Step {n}', { n: i + 1 })}</span>{String(label)}</span></li>;
             })}
           </ol>
         </Container>
@@ -338,13 +338,13 @@ export default function HomePage() {
 
       <Section className="bg-[#f5f1eb] py-14 lg:py-20">
         <Container>
-          <Eyebrow>How it works</Eyebrow>
+          <Eyebrow>{tr('How it works')}</Eyebrow>
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
             {STEPS.map((s) => (
               <div key={s.n} className="rounded-[1.25rem] bg-white p-6">
                 <p className="font-display text-3xl font-semibold text-[#e42b52]/80">{s.n}</p>
-                <h3 className="mt-3 font-display text-lg font-semibold">{s.title}</h3>
-                <p className="mt-2 text-sm leading-6 text-[#777981]">{s.text}</p>
+                <h3 className="mt-3 font-display text-lg font-semibold">{tr(s.title)}</h3>
+                <p className="mt-2 text-sm leading-6 text-[#777981]">{tr(s.text)}</p>
               </div>
             ))}
           </div>
@@ -355,20 +355,20 @@ export default function HomePage() {
         <Section className="py-14 lg:py-20">
           <Container>
             <div className="flex items-end justify-between gap-4">
-              <div><Eyebrow>Our portfolio</Eyebrow><h2 className="font-display text-3xl font-semibold tracking-[-0.03em] sm:text-4xl">Work we are glad to show.</h2></div>
-              <Link to="/portfolio" className="text-xs font-bold text-[#e42b52]">Full portfolio</Link>
+              <div><Eyebrow>{tr('Our portfolio')}</Eyebrow><h2 className="font-display text-3xl font-semibold tracking-[-0.03em] sm:text-4xl">{tr('Work we are glad to show.')}</h2></div>
+              <Link to="/portfolio" className="text-xs font-bold text-[#e42b52]">{tr('Full portfolio')}</Link>
             </div>
             <div className="mt-8 grid gap-5 sm:grid-cols-3">
               {portfolio.map((p) => (
                 <Link key={p.id} to="/portfolio" className="block">
                   <figure className="overflow-hidden rounded-[1.25rem] bg-[#eee8df]">
-                    <img src={p.image} alt={p.title} loading="lazy" className="aspect-[1.2] w-full object-cover" />
-                    <figcaption className="p-4"><p className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#99999e]">{p.type}</p><p className="mt-1 font-display text-base font-semibold">{p.title}</p></figcaption>
+                    <img src={p.image} alt={tr(p.title)} loading="lazy" className="aspect-[1.2] w-full object-cover" />
+                    <figcaption className="p-4"><p className="text-[10px] font-bold uppercase tracking-[0.16em] text-[#99999e]">{tr(p.type)}</p><p className="mt-1 font-display text-base font-semibold">{tr(p.title)}</p></figcaption>
                   </figure>
                 </Link>
               ))}
             </div>
-            <p className="mt-4 text-[11px] text-[#99999e]">Images shown may be illustrative samples until the studio uploads its own finished work.</p>
+            <p className="mt-4 text-[11px] text-[#99999e]">{tr('Images shown may be illustrative samples until the studio uploads its own finished work.')}</p>
           </Container>
         </Section>
       ) : null}
@@ -382,12 +382,12 @@ export default function HomePage() {
 
       <Section className="bg-[#f5f1eb] py-14 lg:py-20">
         <Container className="max-w-3xl">
-          <Eyebrow>Questions</Eyebrow>
+          <Eyebrow>{tr('Questions')}</Eyebrow>
           <div className="divide-y divide-[#e4ddd4]">
             {faqs.slice(0, 5).map((f) => (
               <details key={f.question} className="group py-4">
-                <summary className="cursor-pointer list-none font-display text-lg font-semibold tracking-[-0.01em]">{f.question}</summary>
-                <p className="mt-2 text-sm leading-7 text-[#686a70]">{f.answer}</p>
+                <summary className="cursor-pointer list-none font-display text-lg font-semibold tracking-[-0.01em]">{tr(f.question)}</summary>
+                <p className="mt-2 text-sm leading-7 text-[#686a70]">{tr(f.answer)}</p>
               </details>
             ))}
           </div>
@@ -396,11 +396,11 @@ export default function HomePage() {
 
       <Section className="py-16">
         <Container className="text-center">
-          <h2 className="font-display text-3xl font-semibold tracking-[-0.03em] sm:text-4xl">Ready to start your design?</h2>
+          <h2 className="font-display text-3xl font-semibold tracking-[-0.03em] sm:text-4xl">{tr('Ready to start your design?')}</h2>
           <div className="mt-6 flex flex-col items-center justify-center gap-3 sm:flex-row">
             <button type="button" onClick={() => openQuickStart()} className="button-coral">{t('cta.start')}</button>
             <LinkButton variant="outline" href="/quote">{t('cta.enquiry')}</LinkButton>
-            <LinkButton variant="outline" href={whatsappLink(settings, 'Hello Shrishti Creation Point, I would like to start a design project.')} external>Chat on WhatsApp</LinkButton>
+            <LinkButton variant="outline" href={whatsappLink(settings, 'Hello Shrishti Creation Point, I would like to start a design project.')} external>{tr('Chat on WhatsApp')}</LinkButton>
           </div>
         </Container>
       </Section>

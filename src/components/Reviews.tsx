@@ -3,8 +3,9 @@ import { useLang } from '@/lib/i18n';
 import { useReviews, type ReviewTarget } from '@/lib/reviews';
 
 export function Stars({ value, size = 16 }: { value: number; size?: number }) {
+  const { tr } = useLang();
   return (
-    <span className="inline-flex" role="img" aria-label={`${value} out of 5 stars`}>
+    <span className="inline-flex" role="img" aria-label={tr('{n} out of 5 stars', { n: value })}>
       {[1, 2, 3, 4, 5].map((n) => <Star key={n} size={size} className={n <= Math.round(value) ? 'fill-[#f5a524] text-[#f5a524]' : 'text-[#d9d2c8]'} />)}
     </span>
   );
@@ -12,7 +13,7 @@ export function Stars({ value, size = 16 }: { value: number; size?: number }) {
 
 /** Reviews and rating for one thing (the studio, a service, a portfolio piece or a business type). Only reviews the studio approved are shown. */
 export function ReviewsPanel({ target, targetId, label, compact = false }: { target: ReviewTarget; targetId: string; label: string; compact?: boolean }) {
-  const { t } = useLang();
+  const { t, tr, lang } = useLang();
   const { state } = useReviews(target, targetId, undefined);
 
   const { summary } = state;
@@ -27,8 +28,8 @@ export function ReviewsPanel({ target, targetId, label, compact = false }: { tar
       </div>
 
       {state.status === 'loading' ? <p className="mt-4 text-sm text-[#8a8b90]">…</p> : null}
-      {state.status === 'unavailable' ? <p className="mt-4 text-sm text-[#8a8b90]">Reviews will open here shortly.</p> : null}
-      {state.status === 'sample' ? <p className="mt-4 text-sm text-[#8a8b90]">Reviews are shown on the live site once customers have written them.</p> : null}
+      {state.status === 'unavailable' ? <p className="mt-4 text-sm text-[#8a8b90]">{tr('Reviews will open here shortly.')}</p> : null}
+      {state.status === 'sample' ? <p className="mt-4 text-sm text-[#8a8b90]">{tr('Reviews are shown on the live site once customers have written them.')}</p> : null}
       {state.status === 'ready' && state.items.length === 0 ? <p className="mt-4 text-sm text-[#686a70]">{t('reviews.empty')}</p> : null}
 
       {state.items.length ? (
@@ -38,7 +39,7 @@ export function ReviewsPanel({ target, targetId, label, compact = false }: { tar
               <Stars value={r.rating} size={14} />
               {r.title ? <p className="mt-2 text-sm font-bold">{r.title}</p> : null}
               {r.body ? <p className="mt-1 text-sm leading-6 text-[#4f5157]">{r.body}</p> : null}
-              <p className="mt-2 text-[11px] font-semibold text-[#8a8b90]">{r.displayName} · {new Date(r.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</p>
+              <p className="mt-2 text-[11px] font-semibold text-[#8a8b90]">{r.displayName} · {new Date(r.createdAt).toLocaleDateString(lang === 'hi' ? 'hi-IN' : 'en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</p>
             </li>
           ))}
         </ul>
