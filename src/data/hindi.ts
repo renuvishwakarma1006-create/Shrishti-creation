@@ -7,6 +7,7 @@ import { HINDI_BUSINESS } from './hindiBusiness';
 import { HINDI_GALLERY } from './hindiGallery';
 import { HINDI_INFO } from './hindiInfo';
 import { HINDI_MISC } from './hindiMisc';
+import { HINDI_CHAT } from './hindiChat';
 import { HINDI_CATEGORIES } from './hindiCatalogue';
 import { SERVICE_CATEGORIES } from './services';
 import { BUSINESS_TYPES } from './businesses';
@@ -17,4 +18,4 @@ SERVICE_CATEGORIES.forEach((c) => { const hi = HINDI_CATEGORIES[c.id]; if (hi) N
 BUSINESS_TYPES.forEach((b) => { NAMES[b.name] = b.hindi; });
 
 /** English sentence -> Hindi. Missing entries fall back to the English text. */
-export const HINDI: Record<string, string> = { ...NAMES, ...HINDI_SHELL, ...HINDI_HOME, ...HINDI_SERVICES, ...HINDI_ORDERS, ...HINDI_CATALOG, ...HINDI_BUSINESS, ...HINDI_GALLERY, ...HINDI_INFO, ...HINDI_MISC };
+export const HINDI: Record<string, string> = { ...NAMES, ...HINDI_SHELL, ...HINDI_HOME, ...HINDI_SERVICES, ...HINDI_ORDERS, ...HINDI_CATALOG, ...HINDI_BUSINESS, ...HINDI_GALLERY, ...HINDI_INFO, ...HINDI_MISC, ...HINDI_CHAT };

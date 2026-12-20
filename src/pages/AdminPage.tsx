@@ -1,5 +1,6 @@
 import { friendlyAuthError } from '@/lib/authValidation';
 import { OverviewDashboard } from '@/components/adminOverview';
+import { AdminAssistantSection } from '@/components/adminAssistant';
 import { AdminNotificationsSection, AdminOrdersSection, AdminPaymentsSection, AdminQuotationsSection, AdminServicesSection, AdminReviewsSection, AdminTemplatesSection } from '@/components/adminExtras';
 import { usePreviewSrc } from '@/lib/usePreviewSrc';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
@@ -312,10 +313,10 @@ function AdminGate({
 
 /* ------------------------------------------------------------------ dashboard */
 
-type SectionId = 'overview' | 'reviews' | 'templates' | 'services' | 'orders' | 'quotations' | 'payments' | 'notifications' | 'products' | 'categories' | 'portfolio' | 'enquiries' | 'designs' | 'settings';
+type SectionId = 'overview' | 'assistant' | 'reviews' | 'templates' | 'services' | 'orders' | 'quotations' | 'payments' | 'notifications' | 'products' | 'categories' | 'portfolio' | 'enquiries' | 'designs' | 'settings';
 
 const NAV_GROUPS: { title: string; ids: SectionId[] }[] = [
-  { title: 'Menu', ids: ['overview', 'enquiries', 'orders', 'quotations', 'payments', 'designs'] },
+  { title: 'Menu', ids: ['overview', 'enquiries', 'assistant', 'orders', 'quotations', 'payments', 'designs'] },
   { title: 'Website', ids: ['services', 'templates', 'portfolio', 'products', 'categories', 'reviews'] },
   { title: 'General', ids: ['notifications', 'settings'] },
 ];
@@ -333,6 +334,7 @@ const sections: { id: SectionId; label: string; icon: typeof LayoutDashboard }[]
   { id: 'notifications', label: 'Notifications', icon: Package },
   { id: 'portfolio', label: 'Portfolio', icon: ImagePlus },
   { id: 'enquiries', label: 'Enquiries', icon: MessageCircle },
+  { id: 'assistant', label: 'AI assistant', icon: Sparkles },
   { id: 'designs', label: 'Design records', icon: ImagePlus },
   { id: 'settings', label: 'Settings', icon: Settings2 },
 ];
@@ -463,6 +465,7 @@ function AdminDashboard({ profile, onSignOut }: { profile: AdminProfile | null; 
           {section === 'notifications' ? <AdminNotificationsSection /> : null}
           {section === 'portfolio' ? <PortfolioSection /> : null}
           {section === 'enquiries' ? <EnquiriesSection /> : null}
+          {section === 'assistant' ? <AdminAssistantSection /> : null}
           {section === 'designs' ? <DesignsSection /> : null}
           {section === 'settings' ? <SettingsSection /> : null}
         </main>

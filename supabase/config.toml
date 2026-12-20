@@ -31,3 +31,8 @@ verify_jwt = false
 # upload-design: stores a customer picture in a private bucket; it checks origin, file type and size and throttles itself.
 [functions.upload-design]
 verify_jwt = false
+
+# chat: the website's AI shopping assistant. It checks the origin allow-list, a private per-chat token, sizes and rate
+# limits itself, and holds ANTHROPIC_API_KEY as a function secret. JWT verification is off for the same reason as design-preview.
+[functions.chat]
+verify_jwt = false

@@ -10,6 +10,7 @@ import { mailLink, telLink, whatsappLink } from '@/lib/whatsapp';
 import { BrandMark, Container } from '@/components/ui';
 import { useCart } from '@/lib/cart';
 import { QuickStartHost, openQuickStart } from '@/components/QuickStart';
+import { ChatAssistant } from '@/components/ChatAssistant';
 import type { WebsiteSettings } from '@/lib/types';
 
 /** One shell for every page: promo bar, sticky header, page content, footer and WhatsApp button. */
@@ -272,6 +273,7 @@ export function Layout({ children }: { children: ReactNode }) {
       <main>{children}</main>
       <Footer />
       <WhatsAppFab settings={settings} />
+      <ChatAssistant />
       <QuickStartHost />
     </div>
   );
