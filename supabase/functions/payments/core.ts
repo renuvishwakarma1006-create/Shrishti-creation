@@ -2,8 +2,9 @@
  * Razorpay payment logic. Secrets come only from Edge Function secrets (RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET, RAZORPAY_WEBHOOK_SECRET).
  *
  * Rules enforced here:
- *  - A payment becomes `paid` ONLY from a webhook whose HMAC-SHA256 signature over the RAW body checks out.
- *    The customer's browser returning from checkout never marks anything paid.
+ *  - A payment becomes `paid` ONLY when (a) a webhook's HMAC-SHA256 signature over the RAW body checks out, or (b) on the
+ *    customer's return the checkout signature checks out AND Razorpay, asked server to server, confirms the capture (confirmPayment).
+ *    The browser's word alone never marks anything paid.
  *  - The amount reported by Razorpay must equal the amount stored when the order was created (paise).
  *  - Each webhook event id is recorded once; a repeat delivery changes nothing.
  *  - No card data ever reaches this code.
@@ -30,7 +31,7 @@ export async function verifyWebhookSignature(rawBody: string, signature: string 
   return safeEqual(await hmacSha256Hex(secret, rawBody), signature.trim().toLowerCase());
 }
 
-/** Checkout return signature: HMAC of "order_id|payment_id". Useful as an extra check; it still never marks an order paid by itself. */
+/** Checkout return signature: HMAC of "order_id|payment_id". Never marks an order paid by itself (see confirmPayment). */
 export async function verifyCheckoutSignature(orderId: string, paymentId: string, signature: string | null, secret: string): Promise<boolean> {
   if (!signature || !secret) return false;
   return safeEqual(await hmacSha256Hex(secret, `${orderId}|${paymentId}`), signature.trim().toLowerCase());

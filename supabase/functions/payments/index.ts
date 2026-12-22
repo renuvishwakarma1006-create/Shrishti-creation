@@ -22,7 +22,7 @@ const store: PaymentStore = {
     const { error } = await db.from('payments').update({ ...patch, updated_at: new Date().toISOString() }).eq('provider_order_id', id);
     if (error) throw new Error(error.message);
     if (patch.status === 'paid') {
-      // Confirmed by the signed webhook only: move the order forward so the studio can start work.
+      // Confirmed by the signed webhook or by Razorpay itself (confirmPayment): move the order forward so the studio can start work.
       const { data } = await db.from('payments').select('order_id').eq('provider_order_id', id).maybeSingle();
       if (data?.order_id) await db.from('orders').update({ status: 'confirmed' }).eq('id', data.order_id).in('status', ['enquiry_received', 'awaiting_quotation', 'awaiting_confirmation']);
     }
