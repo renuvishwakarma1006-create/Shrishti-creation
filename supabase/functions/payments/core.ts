@@ -152,6 +152,12 @@ export async function confirmPayment(fetchFn: FetchLike, keyId: string, keySecre
   return { paid: true, note: 'paid' };
 }
 
+/** Which Razorpay keys are in use, for the owner's Admin screen. Says only test / live / not set; never returns a key. */
+export function gatewayMode(keyId: string | undefined, keySecret: string | undefined, webhookSecret: string | undefined): { mode: 'live' | 'test' | 'not-set'; webhook: boolean } {
+  const mode = !keyId || !keySecret ? 'not-set' : keyId.startsWith('rzp_live_') ? 'live' : 'test';
+  return { mode, webhook: Boolean(webhookSecret) };
+}
+
 /** Short, human order reference shown on the receipt, e.g. SCP-9F04DC0D. */
 export const orderReference = (orderId: string | null): string | null => (orderId ? `SCP-${orderId.replace(/-/g, '').slice(0, 8).toUpperCase()}` : null);
 

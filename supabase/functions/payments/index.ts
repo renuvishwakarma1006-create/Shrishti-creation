@@ -2,7 +2,7 @@
 // Secrets (Supabase dashboard only): RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET, RAZORPAY_WEBHOOK_SECRET.
 // Deployed with verify_jwt off: Razorpay cannot send a Supabase JWT; the HMAC signature authenticates webhooks, and the private link secret authenticates customers.)
 import { createClient } from 'npm:@supabase/supabase-js@2';
-import { confirmPayment, createRazorpayOrder, handleWebhook, hashToken, looksLikeToken, orderReference, planPayment, priceCart, type PaymentStore } from './core.ts';
+import { confirmPayment, createRazorpayOrder, gatewayMode, handleWebhook, hashToken, looksLikeToken, orderReference, planPayment, priceCart, type PaymentStore } from './core.ts';
 
 const db = createClient(Deno.env.get('SUPABASE_URL') ?? '', Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '', { auth: { persistSession: false, autoRefreshToken: false } });
 
@@ -84,6 +84,7 @@ async function customerAction(rawBody: string): Promise<Response> {
   let body: { action?: string; token?: string; orderId?: string; paymentId?: string; signature?: string };
   try { body = JSON.parse(rawBody); } catch { return reply(400, { error: 'Invalid request.', code: 'bad-request' }); }
   if (body.action === 'checkout-cart') return checkoutCart(rawBody);
+  if (body.action === 'gateway-status') return reply(200, gatewayMode(Deno.env.get('RAZORPAY_KEY_ID'), Deno.env.get('RAZORPAY_KEY_SECRET'), Deno.env.get('RAZORPAY_WEBHOOK_SECRET')));
   if (!looksLikeToken(body.token)) return reply(404, { error: 'This payment link is not valid. Please ask the studio for a new one.', code: 'no-quotation' });
   const quote = await findQuote(body.token);
   if (!quote) return reply(404, { error: 'This payment link is not valid. Please ask the studio for a new one.', code: 'no-quotation' });

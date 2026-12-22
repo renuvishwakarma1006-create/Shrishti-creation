@@ -436,6 +436,20 @@ export function AdminTemplatesSection() {
 /* ------------------------------------------------------------------ payments (read only; money is handled in Razorpay) */
 type PayRow = { id: string; order_id: string; provider_order_id: string; provider_payment_id: string | null; amount_paise: number; status: string; refund_status: string; created_at: string };
 
+/** Shows the owner whether Razorpay runs with Live or Test keys (the server says only which, never a key). */
+function GatewayStatus() {
+  const [s, setS] = useState<{ mode: 'live' | 'test' | 'not-set'; webhook: boolean } | null>(null);
+  useEffect(() => {
+    if (!supabase) return;
+    void supabase.functions.invoke('payments', { body: { action: 'gateway-status' } }).then(({ data }) => { if (data && typeof (data as { mode?: string }).mode === 'string') setS(data as never); });
+  }, []);
+  if (!s) return null;
+  if (s.mode === 'live' && s.webhook) return <div className="mb-4" data-testid="gateway-status"><StateMessage tone="success">Razorpay is in LIVE mode: customers pay real money. Webhook secret is set.</StateMessage></div>;
+  if (s.mode === 'live') return <div className="mb-4" data-testid="gateway-status"><StateMessage tone="error">Razorpay is in LIVE mode but RAZORPAY_WEBHOOK_SECRET is not set in Supabase. Payments still confirm on the customer's return, but add the webhook as a backup.</StateMessage></div>;
+  if (s.mode === 'test') return <div className="mb-4" data-testid="gateway-status"><StateMessage tone="info">Razorpay is in TEST mode: no real money can be collected. To go live, put the Live RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET and RAZORPAY_WEBHOOK_SECRET in Supabase → Edge Functions → Secrets.</StateMessage></div>;
+  return <div className="mb-4" data-testid="gateway-status"><StateMessage tone="error">Razorpay keys are not set in Supabase, so online payment is off.</StateMessage></div>;
+}
+
 export function AdminPaymentsSection() {
   const [rows, setRows] = useState<PayRow[]>([]);
   const [state, setState] = useState<'loading' | 'ready' | 'pending'>('loading');
@@ -455,6 +469,7 @@ export function AdminPaymentsSection() {
   if (state === 'pending') return <Panel title="Payments" subtitle="Razorpay payments for approved quotations"><StateMessage tone="info">{PENDING4}</StateMessage></Panel>;
   return (
     <Panel title="Payments" subtitle="A payment is marked paid only after Razorpay confirms it to the server. Refunds are made in the Razorpay dashboard; their status appears here.">
+      <GatewayStatus />
       {error ? <div className="mb-4"><StateMessage tone="error">{error}</StateMessage></div> : null}
       <div className="divide-y divide-[#f0ece6]" data-testid="payments-list">
         {rows.map((p) => (

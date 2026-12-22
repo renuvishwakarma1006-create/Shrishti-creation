@@ -174,3 +174,10 @@ test('confirmPayment refuses: not captured, wrong amount, wrong currency, other 
   assert.equal((await confirmPayment(rzp({}).fn as never, 'key', KS, { orderId: 'x', paymentId: PAY, signature: 'a' }, store)).note, 'bad-ids');
 });
 test('orderReference gives a short reference', () => { assert.equal(orderReference('9f04dc0d-3b9a-49bc-99c8-707aa36f1473'), 'SCP-9F04DC0D'); assert.equal(orderReference(null), null); });
+import { gatewayMode } from '../core.ts';
+test('gatewayMode reports live / test / not-set and never a key', () => {
+  assert.deepEqual(gatewayMode('rzp_live_abc', 's', 'w'), { mode: 'live', webhook: true });
+  assert.deepEqual(gatewayMode('rzp_test_abc', 's', undefined), { mode: 'test', webhook: false });
+  assert.deepEqual(gatewayMode(undefined, 's', 'w'), { mode: 'not-set', webhook: true });
+  assert.ok(!JSON.stringify(gatewayMode('rzp_live_abc', 'secret', 'w')).includes('rzp_'));
+});
