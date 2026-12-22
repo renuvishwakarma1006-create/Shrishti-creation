@@ -38,6 +38,7 @@ async function newPage({ signedIn = true, admin = false, w = 1440, h = 900, revi
     if (p === '/rest/v1/enquiries' && req.method() === 'GET') return reply(200, admin ? [{ id: 'e1', created_at: '2026-12-17T10:00:00Z', customer_name: 'Asha', customer_phone: '9876543210', product_id: 'p', product_name: 'Visiting cards', template_name: 'Customer own design', quantity: '100', print_options: [], notes: 'Same as my old card', preview_url: 'https://drive.google.com/file/d/abc/view', product_image: '', product_details: '', design_file: 'enquiry/3f2b8c1a-0d4e-4b7a-9c11-5e6f7a8b9c0d.jpg', channel: 'whatsapp', status: 'new' }] : []);
     if (p.startsWith('/storage/v1/object/sign/design-uploads/')) return reply(200, { signedURL: '/object/sign/design-uploads/enquiry/3f2b8c1a-0d4e-4b7a-9c11-5e6f7a8b9c0d.jpg?token=t' });
     if (p === '/rest/v1/admin_profiles') return reply(200, admin ? { id: ADMIN, email: 'studio@example.com', display_name: 'Studio', role: 'owner' } : []);
+    if (p === '/functions/v1/payments' && body?.action === 'gateway-status') return reply(200, { mode: 'test', webhook: true });
     if (p.startsWith('/rest/v1/')) return reply(200, []);
     if (p.startsWith('/auth/v1/user')) return reply(200, { id: admin ? ADMIN : '00000000-0000-0000-0000-00000000000a', email: 'asha@example.com' });
     return reply(404, {});
@@ -131,6 +132,8 @@ for (const [w, h] of [[1440, 900], [1024, 800], [390, 800]]) {
   ok('approving sends a status update', posts.some((x) => x.method === 'PATCH'));
   await page.getByRole('button', { name: /^Enquiries/ }).click(); await page.waitForTimeout(800);
   ok('admin Enquiries shows the customer design link and the uploaded picture', (await page.locator('[data-testid="enquiry-design"] a[href="https://drive.google.com/file/d/abc/view"]').count()) === 1 && (await page.locator('[data-testid="enquiry-design"] img').count()) === 1);
+  await page.getByRole('button', { name: /^Payments/ }).click(); await page.waitForSelector('[data-testid="gateway-status"]');
+  ok('admin Payments says whether Razorpay is in Test or Live mode', /TEST mode/.test(await page.locator('[data-testid="gateway-status"]').innerText()));
   await page.getByRole('button', { name: /^Templates/ }).click(); await page.waitForTimeout(500);
   ok('admin Templates groups templates under their category', /Restaurant menu card/.test(await text(page)) && /Business & printing/.test(await text(page)));
   await page.getByRole('button', { name: /Add template/ }).click(); await page.getByLabel('Canva template link (https)').fill('javascript:alert(1)'); await page.getByLabel('Title').fill('x');

@@ -150,7 +150,7 @@ function PickModal({ design, onClose }: { design: Design | null; onClose: () => 
               <Field label={tr('What should we change? (optional)')}><TextArea rows={3} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder={tr('Names, dates, colours, quantity...')} /></Field>
               <input type="text" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" value={website} onChange={(e) => setWebsite(e.target.value)} className="absolute -left-[9999px] h-0 w-0 opacity-0" />
               {error ? <StateMessage tone="error">{error}</StateMessage> : null}
-              <button type="submit" disabled={busy} className="button-coral w-full rounded-full px-5 py-3 text-sm font-bold text-white disabled:opacity-60">{busy ? tr('Sending…') : tr('Send enquiry with this design')}</button>
+              <button type="submit" disabled={busy} className="button-coral w-full justify-center rounded-full px-5 py-3 text-sm font-bold text-white disabled:opacity-60">{busy ? tr('Sending…') : tr('Send enquiry with this design')}</button>
             </form>
           )}
         </div>

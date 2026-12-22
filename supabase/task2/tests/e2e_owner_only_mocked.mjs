@@ -153,13 +153,15 @@ async function payPage(mode) {
     const json = (status, body) => route.fulfill({ status, headers: { 'access-control-allow-origin': '*', 'content-type': 'application/json' }, body: JSON.stringify(body) });
     if (b.token !== TOKEN) return json(404, { error: 'This payment link is not valid. Please ask the studio for a new one.', code: 'no-quotation' });
     const quote = { service_title: 'Wedding card', customer_name: 'Asha', base_amount: 1200, rush_charge: 100, extra_design_charge: 0, total_amount: 1300, quantity_note: '200 cards', notes: '', status: mode === 'expired' ? 'expired' : 'sent', valid_until: null };
-    if (b.action === 'get-quote') return json(200, { quote, orderStatus: 'awaiting_confirmation', payment: state.paid ? { status: 'paid', reference: 'pay_TEST1', refundStatus: 'none' } : null });
+    if (b.action === 'get-quote') return json(200, { quote, orderStatus: 'awaiting_confirmation', orderRef: 'SCP-9F04DC0D', payment: state.paid ? { status: 'paid', reference: 'pay_TEST1', refundStatus: 'none', paidAt: '2026-12-22T10:00:00Z' } : null });
     if (b.action === 'payment-status') return json(200, { status: state.paid ? 'paid' : 'created' });
     if (b.action === 'create-order') return json(200, { keyId: 'rzp_test_x', orderId: 'order_X', amountPaise: 130000 });
+    // The server says paid only when it really is (here: when the fake Razorpay marked it); a forged return is refused.
+    if (b.action === 'verify-payment') return json(200, { verified: state.paid, note: state.paid ? 'paid' : 'bad-signature' });
     return json(400, { error: 'bad', code: 'bad-request' });
   });
   await page.addInitScript((m) => {
-    window.Razorpay = function (o) { this.o = o; this.cb = {}; this.on = (ev, cb) => { this.cb[ev] = cb; }; this.open = () => { window.__rz = o; setTimeout(() => { if (m === 'fail') this.cb['payment.failed'](); else if (m === 'cancel') o.modal.ondismiss(); else { window.__markPaid(); o.handler({ razorpay_payment_id: 'pay_TEST1', razorpay_order_id: 'order_X', razorpay_signature: 'sig' }); } }, 50); }; };
+    window.Razorpay = function (o) { this.o = o; this.cb = {}; this.on = (ev, cb) => { this.cb[ev] = cb; }; this.open = () => { window.__rz = o; setTimeout(() => { if (m === 'fail') this.cb['payment.failed'](); else if (m === 'cancel') o.modal.ondismiss(); else if (m === 'forged') o.handler({ razorpay_payment_id: 'pay_FAKE1', razorpay_order_id: 'order_X', razorpay_signature: 'forged' }); else { window.__markPaid(); o.handler({ razorpay_payment_id: 'pay_TEST1', razorpay_order_id: 'order_X', razorpay_signature: 'sig' }); } }, 50); }; };
   }, mode);
   await page.exposeFunction('__markPaid', () => { state.paid = true; });
   await page.goto(BASE + '/pay/' + TOKEN);
@@ -173,6 +175,13 @@ async function payPage(mode) {
   ok('checkout opens with the server order, test key and amount in paise (no secret in the browser)', rz.order_id === 'order_X' && rz.key === 'rzp_test_x' && rz.amount === 130000 && !JSON.stringify(rz).includes('secret'));
   ok('browser never sends an amount to the server', calls.every((c) => !('amount' in c) && !('amountPaise' in c)));
   ok('paid state shows the payment reference after server confirmation', /pay_TEST1/.test(await page.locator('[data-testid="pay-paid"]').innerText()) && (await page.locator('[data-testid="pay-button"]').count()) === 0);
+  ok('the checkout return is sent to the server for verification (order, payment id, signature)', calls.some((c) => c.action === 'verify-payment' && c.orderId === 'order_X' && c.paymentId === 'pay_TEST1' && c.signature === 'sig'));
+  const receipt = await page.locator('[data-testid="receipt"]').innerText();
+  ok('receipt shows success, order reference, payment id, customer and amount', /Payment successful/.test(receipt) && /SCP-9F04DC0D/.test(receipt) && /pay_TEST1/.test(receipt) && /Asha/.test(receipt) && /1,300/.test(receipt));
+  ok('receipt can be viewed / printed (Save as PDF)', (await page.locator('[data-testid="print-receipt"]').count()) === 1);
+  await done(page); }
+{ const { page } = await payPage('forged'); await page.waitForSelector('[data-testid="pay-button"]'); await page.locator('[data-testid="pay-button"]').click(); await page.waitForSelector('[data-testid="pay-notice"]', { timeout: 45000 });
+  ok('a forged checkout return never shows paid (only "being confirmed")', /being confirmed/i.test(await page.locator('[data-testid="pay-notice"]').innerText()) && (await page.locator('[data-testid="pay-paid"]').count()) === 0 && (await page.locator('[data-testid="receipt"]').count()) === 0);
   await done(page); }
 { const { page } = await payPage('fail'); await page.waitForSelector('[data-testid="pay-button"]'); await page.locator('[data-testid="pay-button"]').click(); await page.waitForSelector('[data-testid="pay-notice"]');
   ok('failed payment shows a calm message and allows another try', /did not go through/i.test(await page.locator('[data-testid="pay-notice"]').innerText()) && (await page.locator('[data-testid="pay-button"]').count()) === 1);

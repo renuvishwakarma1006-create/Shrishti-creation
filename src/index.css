@@ -293,3 +293,10 @@ html[lang='hi'] :where(h1, h2, h3, h4, p, a, button, li, label, dt, dd, summary,
   footer a { padding-block: 0.35rem; }
   nav[aria-label] ol a { display: inline-block; padding-block: 0.6rem; }
 }
+
+/* Printing the payment page prints only the receipt (Save as PDF downloads it). */
+@media print {
+  body * { visibility: hidden; }
+  #receipt, #receipt * { visibility: visible; }
+  #receipt { position: absolute; inset: 0 auto auto 0; width: 100%; border: 0; }
+}

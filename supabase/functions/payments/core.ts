@@ -2,8 +2,9 @@
  * Razorpay payment logic. Secrets come only from Edge Function secrets (RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET, RAZORPAY_WEBHOOK_SECRET).
  *
  * Rules enforced here:
- *  - A payment becomes `paid` ONLY from a webhook whose HMAC-SHA256 signature over the RAW body checks out.
- *    The customer's browser returning from checkout never marks anything paid.
+ *  - A payment becomes `paid` ONLY when (a) a webhook's HMAC-SHA256 signature over the RAW body checks out, or (b) on the
+ *    customer's return the checkout signature checks out AND Razorpay, asked server to server, confirms the capture (confirmPayment).
+ *    The browser's word alone never marks anything paid.
  *  - The amount reported by Razorpay must equal the amount stored when the order was created (paise).
  *  - Each webhook event id is recorded once; a repeat delivery changes nothing.
  *  - No card data ever reaches this code.
@@ -30,7 +31,7 @@ export async function verifyWebhookSignature(rawBody: string, signature: string 
   return safeEqual(await hmacSha256Hex(secret, rawBody), signature.trim().toLowerCase());
 }
 
-/** Checkout return signature: HMAC of "order_id|payment_id". Useful as an extra check; it still never marks an order paid by itself. */
+/** Checkout return signature: HMAC of "order_id|payment_id". Never marks an order paid by itself (see confirmPayment). */
 export async function verifyCheckoutSignature(orderId: string, paymentId: string, signature: string | null, secret: string): Promise<boolean> {
   if (!signature || !secret) return false;
   return safeEqual(await hmacSha256Hex(secret, `${orderId}|${paymentId}`), signature.trim().toLowerCase());
@@ -111,7 +112,7 @@ export async function hashToken(token: string): Promise<string> {
 }
 export const looksLikeToken = (token: unknown): token is string => typeof token === 'string' && /^[a-f0-9]{64}$/.test(token);
 
-type FetchLike = (url: string, init: { method: string; headers: Record<string, string>; body: string }) => Promise<{ ok: boolean; status: number; json(): Promise<unknown> }>;
+type FetchLike = (url: string, init: { method: string; headers: Record<string, string>; body?: string }) => Promise<{ ok: boolean; status: number; json(): Promise<unknown> }>;
 
 /** Creates the order at Razorpay (server to server, secret key never reaches the browser). */
 export async function createRazorpayOrder(fetchFn: FetchLike, keyId: string, keySecret: string, input: { amountPaise: number; receipt: string }): Promise<string> {
@@ -125,6 +126,40 @@ export async function createRazorpayOrder(fetchFn: FetchLike, keyId: string, key
   return data.id;
 }
 
+
+export type ConfirmResult = { paid: boolean; note: string };
+
+/**
+ * Called when the customer returns from Razorpay Checkout. Marks the payment paid only when ALL hold:
+ *  - the checkout signature (HMAC of "order_id|payment_id" with the key secret) is valid;
+ *  - the order is one this server created;
+ *  - Razorpay itself, asked server to server, reports the payment as captured, for that order, in INR, for the exact amount stored.
+ * Anything else changes nothing (the signed webhook remains the second, independent way to mark it paid).
+ */
+export async function confirmPayment(fetchFn: FetchLike, keyId: string, keySecret: string, input: { orderId: string; paymentId: string; signature: string | null }, store: PaymentStore): Promise<ConfirmResult> {
+  if (!/^order_[A-Za-z0-9]{6,40}$/.test(input.orderId) || !/^pay_[A-Za-z0-9]{6,40}$/.test(input.paymentId)) return { paid: false, note: 'bad-ids' };
+  if (!(await verifyCheckoutSignature(input.orderId, input.paymentId, input.signature, keySecret))) { await store.log('warn', 'checkout return rejected: bad signature'); return { paid: false, note: 'bad-signature' }; }
+  const record = await store.getPayment(input.orderId);
+  if (!record) return { paid: false, note: 'unknown-order' };
+  if (record.status === 'paid') return { paid: true, note: 'already-paid' };
+  const res = await fetchFn(`https://api.razorpay.com/v1/payments/${input.paymentId}`, { method: 'GET', headers: { authorization: `Basic ${btoa(`${keyId}:${keySecret}`)}` } });
+  if (!res.ok) return { paid: false, note: `razorpay-${res.status}` };
+  const p = (await res.json()) as { id?: string; order_id?: string; status?: string; amount?: number; currency?: string };
+  if (p.id !== input.paymentId || p.order_id !== input.orderId) { await store.log('error', 'checkout return: payment does not belong to this order'); return { paid: false, note: 'order-mismatch' }; }
+  if (p.currency !== 'INR' || p.amount !== record.amount_paise) { await store.log('error', 'checkout return: amount mismatch, not marked paid'); return { paid: false, note: 'amount-mismatch' }; }
+  if (p.status !== 'captured') return { paid: false, note: `not-captured:${p.status ?? 'unknown'}` };
+  await store.updatePayment(input.orderId, { status: 'paid', provider_payment_id: p.id });
+  return { paid: true, note: 'paid' };
+}
+
+/** Which Razorpay keys are in use, for the owner's Admin screen. Says only test / live / not set; never returns a key. */
+export function gatewayMode(keyId: string | undefined, keySecret: string | undefined, webhookSecret: string | undefined): { mode: 'live' | 'test' | 'not-set'; webhook: boolean } {
+  const mode = !keyId || !keySecret ? 'not-set' : keyId.startsWith('rzp_live_') ? 'live' : 'test';
+  return { mode, webhook: Boolean(webhookSecret) };
+}
+
+/** Short, human order reference shown on the receipt, e.g. SCP-9F04DC0D. */
+export const orderReference = (orderId: string | null): string | null => (orderId ? `SCP-${orderId.replace(/-/g, '').slice(0, 8).toUpperCase()}` : null);
 
 /* ------------------------------------------------------------------ cart (fixed-price items only; the server sets every price) */
 export type CartItemIn = { serviceId: unknown; quantity: unknown };
