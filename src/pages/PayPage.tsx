@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Check, Loader2, MessageCircle } from 'lucide-react';
+import { Check, Loader2, MessageCircle, Printer } from 'lucide-react';
 import { useCatalog } from '@/lib/store';
 import { useLang } from '@/lib/i18n';
 import { getQuote, pay, PayError, type QuoteView } from '@/lib/payments';
@@ -70,7 +70,26 @@ export default function PayPage({ token }: { token: string }) {
         </div>
         {notice ? <div className="mt-5" data-testid="pay-notice"><StateMessage tone={notice.tone}>{notice.text}</StateMessage></div> : null}
         {paid ? (
+          <>
           <div className="mt-6 flex items-center gap-3 rounded-2xl bg-[#e8f7ee] p-5 text-sm text-[#1c8a4a]" data-testid="pay-paid"><Check size={20} /> {tr('Paid. Payment reference: {ref}.', { ref: view.payment?.reference || tr('being confirmed') })}</div>
+          <section id="receipt" data-testid="receipt" className="mt-6 rounded-2xl border border-[#eadfd3] bg-white p-6 text-sm">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div><p className="font-display text-xl font-semibold">{database.settings.studioName}</p><p className="mt-1 text-xs text-[#686a70]">{[database.settings.addressLine1, database.settings.addressLine2].filter(Boolean).join(', ')}</p><p className="text-xs text-[#686a70]">{[database.settings.phone, database.settings.email].filter(Boolean).join(' · ')}</p></div>
+              <p className="rounded-full bg-[#e8f7ee] px-3 py-1 text-xs font-bold text-[#1c8a4a]">{tr('Payment successful')}</p>
+            </div>
+            <h2 className="mt-5 text-xs font-bold uppercase tracking-[0.16em] text-[#8a8b90]">{tr('Payment receipt')}</h2>
+            <dl className="mt-3 space-y-2">
+              {view.orderRef ? <div className="flex justify-between gap-4"><dt>{tr('Order reference')}</dt><dd className="font-bold" data-testid="receipt-ref">{view.orderRef}</dd></div> : null}
+              {view.payment?.reference ? <div className="flex justify-between gap-4"><dt>{tr('Razorpay payment ID')}</dt><dd className="break-all text-right">{view.payment.reference}</dd></div> : null}
+              {view.payment?.paidAt ? <div className="flex justify-between gap-4"><dt>{tr('Paid on')}</dt><dd>{new Date(view.payment.paidAt).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}</dd></div> : null}
+              <div className="flex justify-between gap-4"><dt>{tr('Customer')}</dt><dd>{q.customer_name}</dd></div>
+              <div className="flex justify-between gap-4"><dt>{tr('Items')}</dt><dd className="text-right">{q.service_title}</dd></div>
+              <div className="flex justify-between gap-4 border-t border-[#f0ece6] pt-3 text-base font-bold"><dt>{tr('Amount paid')}</dt><dd>{rupees(q.total_amount)}</dd></div>
+            </dl>
+            <p className="mt-4 text-[11px] text-[#99999e]">{tr('Paid online through Razorpay. Keep this receipt for your records.')}</p>
+          </section>
+          <button type="button" onClick={() => window.print()} className="button-outline mt-4 print:hidden" data-testid="print-receipt"><Printer size={15} /> {tr('View / print receipt')}</button>
+          </>
         ) : payable ? (
           <button type="button" onClick={() => void onPay()} disabled={busy} data-testid="pay-button" className="button-coral mt-6 w-full justify-center rounded-full px-6 py-4 text-sm font-bold text-white disabled:opacity-60">{busy ? tr('Opening payment…') : view.payment?.status === 'failed' ? tr('Try again: pay {amount}', { amount: rupees(q.total_amount) }) : tr('Pay {amount}', { amount: rupees(q.total_amount) })}</button>
         ) : (

@@ -3,15 +3,17 @@ import { supabase } from '@/lib/supabase';
 /**
  * Browser side of online payment (Razorpay Standard Checkout). No account: the customer opens a private link the studio
  * created. The amount is decided on the server from the studio's quotation; the browser only asks to pay and opens
- * Razorpay's own checkout. A payment counts as paid only after the signed webhook updated the database, which this file
- * waits for. No keys live here (the public key id comes from the server).
+ * Razorpay's own checkout. A payment counts as paid only after the server marked it paid: on the customer's return the server
+ * checks the signature and asks Razorpay itself (verify-payment); the signed webhook is the second, independent way. This file
+ * waits for one of them. No keys live here (the public key id comes from the server).
  */
 export class PayError extends Error { code: string; constructor(message: string, code: string) { super(message); this.code = code; } }
 
 export type QuoteView = {
   quote: { service_title: string; customer_name: string; base_amount: number; rush_charge: number; extra_design_charge: number; total_amount: number; quantity_note: string; notes: string; status: string; valid_until: string | null };
   orderStatus: string | null;
-  payment: { status: string; reference: string | null; refundStatus: string } | null;
+  orderRef?: string | null;
+  payment: { status: string; reference: string | null; refundStatus: string; paidAt?: string | null } | null;
 };
 
 async function call<T>(body: Record<string, unknown>): Promise<T> {
@@ -28,6 +30,7 @@ async function call<T>(body: Record<string, unknown>): Promise<T> {
 export const getQuote = (token: string) => call<QuoteView>({ action: 'get-quote', token });
 const createOrder = (token: string) => call<{ keyId: string; orderId: string; amountPaise: number }>({ action: 'create-order', token });
 const paymentStatus = (token: string) => call<{ status: string }>({ action: 'payment-status', token });
+const verifyPayment = (token: string, r: RazorpayResponse) => call<{ verified: boolean }>({ action: 'verify-payment', token, orderId: r.razorpay_order_id, paymentId: r.razorpay_payment_id, signature: r.razorpay_signature });
 
 /** Pulls the secret out of a pasted link or code. */
 export const tokenFromInput = (value: string): string | null => {
@@ -68,7 +71,10 @@ export async function pay(token: string, prefill: { name?: string }): Promise<'p
       prefill: { name: prefill.name ?? '' },
       // UPI first: on a phone Razorpay opens the customer's UPI app with the amount filled in, and they only enter their PIN.
       config: { display: { blocks: { upi: { name: 'Pay with UPI', instruments: [{ method: 'upi' }] } }, sequence: ['block.upi'], preferences: { show_default_blocks: true } } },
-      handler: () => { void waitForPaid(token).then((ok) => resolve(ok ? 'paid' : 'pending')).catch(reject); },
+      // The browser's word is never enough: the server re-checks with Razorpay, and otherwise we wait for the signed webhook.
+      handler: (r: RazorpayResponse) => {
+        void verifyPayment(token, r).then((v) => (v.verified ? true : waitForPaid(token)), () => waitForPaid(token)).then((ok) => resolve(ok ? 'paid' : 'pending')).catch(reject);
+      },
       modal: { ondismiss: () => resolve('dismissed') },
     });
     rz.on('payment.failed', () => reject(new PayError('The payment did not go through. You were not charged; please try again.', 'failed')));

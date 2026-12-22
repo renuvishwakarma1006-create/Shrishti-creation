@@ -136,3 +136,41 @@ test('priceCart refuses unpriced, inactive, unknown, duplicate and bad quantitie
   assert.equal(code([{ serviceId: 'a', quantity: 1.5 }] as never[]), 'bad-cart');
   assert.equal(code([] as never[]), 'bad-cart');
 });
+
+import { confirmPayment, orderReference } from '../core.ts';
+const KS = 'key-secret';
+const checkoutSig = (orderId: string, paymentId: string) => createHmac('sha256', KS).update(`${orderId}|${paymentId}`).digest('hex');
+const rzp = (body: Record<string, unknown>, ok = true) => { const calls: string[] = []; const fn = async (url: string) => { calls.push(url); return { ok, status: ok ? 200 : 500, json: async () => body }; }; return { fn, calls }; };
+const ORD = 'order_ABC123'; const PAY = 'pay_XYZ789';
+
+test('confirmPayment marks paid only when signature, order, currency, amount and captured status all match', async () => {
+  const { store, payments } = fakeStore([{ id: ORD, amount: 700 }]);
+  const r = rzp({ id: PAY, order_id: ORD, status: 'captured', amount: 700, currency: 'INR' });
+  assert.deepEqual(await confirmPayment(r.fn as never, 'key', KS, { orderId: ORD, paymentId: PAY, signature: checkoutSig(ORD, PAY) }, store), { paid: true, note: 'paid' });
+  assert.equal(payments.get(ORD)!.status, 'paid'); assert.equal(payments.get(ORD)!.provider_payment_id, PAY);
+  assert.equal(r.calls[0], `https://api.razorpay.com/v1/payments/${PAY}`);
+});
+test('confirmPayment never marks paid on a forged signature (and does not even ask Razorpay)', async () => {
+  const { store, payments } = fakeStore([{ id: ORD, amount: 700 }]);
+  const r = rzp({ id: PAY, order_id: ORD, status: 'captured', amount: 700, currency: 'INR' });
+  const out = await confirmPayment(r.fn as never, 'key', KS, { orderId: ORD, paymentId: PAY, signature: 'f'.repeat(64) }, store);
+  assert.equal(out.paid, false); assert.equal(out.note, 'bad-signature'); assert.equal(r.calls.length, 0); assert.equal(payments.get(ORD)!.status, 'created');
+});
+test('confirmPayment refuses: not captured, wrong amount, wrong currency, other order, unknown order, Razorpay error', async () => {
+  const cases: [Record<string, unknown>, string, boolean?][] = [
+    [{ id: PAY, order_id: ORD, status: 'authorized', amount: 700, currency: 'INR' }, 'not-captured:authorized'],
+    [{ id: PAY, order_id: ORD, status: 'captured', amount: 100, currency: 'INR' }, 'amount-mismatch'],
+    [{ id: PAY, order_id: ORD, status: 'captured', amount: 700, currency: 'USD' }, 'amount-mismatch'],
+    [{ id: PAY, order_id: 'order_OTHER1', status: 'captured', amount: 700, currency: 'INR' }, 'order-mismatch'],
+    [{}, 'razorpay-500', false],
+  ];
+  for (const [body, note, ok] of cases) {
+    const { store, payments } = fakeStore([{ id: ORD, amount: 700 }]);
+    const out = await confirmPayment(rzp(body, ok ?? true).fn as never, 'key', KS, { orderId: ORD, paymentId: PAY, signature: checkoutSig(ORD, PAY) }, store);
+    assert.deepEqual(out, { paid: false, note }); assert.equal(payments.get(ORD)!.status, 'created');
+  }
+  const { store } = fakeStore([]);
+  assert.equal((await confirmPayment(rzp({}).fn as never, 'key', KS, { orderId: ORD, paymentId: PAY, signature: checkoutSig(ORD, PAY) }, store)).note, 'unknown-order');
+  assert.equal((await confirmPayment(rzp({}).fn as never, 'key', KS, { orderId: 'x', paymentId: PAY, signature: 'a' }, store)).note, 'bad-ids');
+});
+test('orderReference gives a short reference', () => { assert.equal(orderReference('9f04dc0d-3b9a-49bc-99c8-707aa36f1473'), 'SCP-9F04DC0D'); assert.equal(orderReference(null), null); });

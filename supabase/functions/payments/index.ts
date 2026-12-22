@@ -2,7 +2,7 @@
 // Secrets (Supabase dashboard only): RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET, RAZORPAY_WEBHOOK_SECRET.
 // Deployed with verify_jwt off: Razorpay cannot send a Supabase JWT; the HMAC signature authenticates webhooks, and the private link secret authenticates customers.)
 import { createClient } from 'npm:@supabase/supabase-js@2';
-import { createRazorpayOrder, handleWebhook, hashToken, looksLikeToken, planPayment, priceCart, verifyCheckoutSignature, type PaymentStore } from './core.ts';
+import { confirmPayment, createRazorpayOrder, handleWebhook, hashToken, looksLikeToken, orderReference, planPayment, priceCart, type PaymentStore } from './core.ts';
 
 const db = createClient(Deno.env.get('SUPABASE_URL') ?? '', Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '', { auth: { persistSession: false, autoRefreshToken: false } });
 
@@ -40,8 +40,8 @@ async function findQuote(token: string) {
 }
 
 async function latestPayment(quotationId: string) {
-  const { data } = await db.from('payments').select('status, provider_order_id, provider_payment_id, refund_status, created_at').eq('quotation_id', quotationId).order('created_at', { ascending: false }).limit(5);
-  const rows = (data ?? []) as { status: string; provider_order_id: string; provider_payment_id: string | null; refund_status: string }[];
+  const { data } = await db.from('payments').select('status, provider_order_id, provider_payment_id, refund_status, created_at, updated_at').eq('quotation_id', quotationId).order('created_at', { ascending: false }).limit(5);
+  const rows = (data ?? []) as { status: string; provider_order_id: string; provider_payment_id: string | null; refund_status: string; updated_at: string }[];
   return rows.find((r) => r.status === 'paid') ?? rows[0] ?? null;
 }
 
@@ -91,7 +91,7 @@ async function customerAction(rawBody: string): Promise<Response> {
   if (body.action === 'get-quote') {
     const pay = await latestPayment(quote.id);
     const { data: order } = quote.order_id ? await db.from('orders').select('status').eq('id', quote.order_id).maybeSingle() : { data: null };
-    return reply(200, { quote: { ...quote, id: undefined, order_id: undefined }, orderStatus: order?.status ?? null, payment: pay ? { status: pay.status, reference: pay.provider_payment_id, refundStatus: pay.refund_status } : null });
+    return reply(200, { quote: { ...quote, id: undefined, order_id: undefined }, orderStatus: order?.status ?? null, orderRef: orderReference(quote.order_id), payment: pay ? { status: pay.status, reference: pay.provider_payment_id, refundStatus: pay.refund_status, paidAt: pay.status === 'paid' ? pay.updated_at : null } : null });
   }
   if (body.action === 'payment-status') {
     const pay = await latestPayment(quote.id);
@@ -118,9 +118,18 @@ async function customerAction(rawBody: string): Promise<Response> {
     }
   }
   if (body.action === 'verify-payment') {
-    // A fast check of the checkout return signature. The payment becomes paid ONLY from the signed webhook.
-    const ok = await verifyCheckoutSignature(String(body.orderId ?? ''), String(body.paymentId ?? ''), body.signature ?? null, keySecret);
-    return reply(200, { verified: ok });
+    // The customer's return from Razorpay. Paid only after the signature checks out AND Razorpay itself confirms a captured
+    // payment for this order and amount (confirmPayment). The order must be one created for THIS private link.
+    const orderId = String(body.orderId ?? '');
+    const { data: own } = await db.from('payments').select('id').eq('quotation_id', quote.id).eq('provider_order_id', orderId).maybeSingle();
+    if (!own) return reply(200, { verified: false, note: 'unknown-order' });
+    try {
+      const r = await confirmPayment(fetch as never, keyId, keySecret, { orderId, paymentId: String(body.paymentId ?? ''), signature: body.signature ?? null }, store);
+      return reply(200, { verified: r.paid, note: r.note });
+    } catch (e) {
+      await store.log('error', `verify-payment failed: ${e instanceof Error ? e.message : 'unknown'}`);
+      return reply(200, { verified: false, note: 'check-failed' });
+    }
   }
   return reply(400, { error: 'Unknown action.', code: 'bad-request' });
 }
