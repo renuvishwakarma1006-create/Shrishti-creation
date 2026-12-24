@@ -1,4 +1,5 @@
 import type { Service, ServiceCategory } from './services';
+import { HINDI_SAMPLE_CATEGORIES, HINDI_SAMPLE_TEXT } from './hindiSamples';
 
 /** Hindi titles for the built-in services and categories, keyed by the English text. */
 export const HINDI_SERVICE_TITLES: Record<string, string> = {
@@ -47,6 +48,9 @@ const DESCRIBE: Record<string, (t: string) => string> = {
 
 /** Seed English text -> Hindi, used only while the row still carries the original English wording (so owner edits are respected). */
 export function hindiService(seed: Service | undefined, service: Service): Service {
+  // The studio's sample designs (added from the database) carry their own Hindi text.
+  const sampleTitle = HINDI_SAMPLE_TEXT[service.title];
+  if (sampleTitle) return { ...service, title: sampleTitle, description: HINDI_SAMPLE_TEXT[service.description] ?? service.description };
   const title = HINDI_SERVICE_TITLES[service.title];
   if (!title) return service;
   const seedMatch = seed && seed.description === service.description;
@@ -60,6 +64,8 @@ export function hindiService(seed: Service | undefined, service: Service): Servi
 }
 
 export function hindiCategory(seed: ServiceCategory | undefined, category: ServiceCategory): ServiceCategory {
+  const sample = HINDI_SAMPLE_CATEGORIES[category.id];
+  if (sample) return { ...category, name: sample.name, description: sample.description };
   const hi = HINDI_CATEGORIES[category.id];
   if (!hi || !seed) return category;
   return { ...category, name: seed.name === category.name ? hi.name : category.name, description: seed.description === category.description ? hi.description : category.description };
