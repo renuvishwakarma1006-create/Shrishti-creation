@@ -1,6 +1,7 @@
 import { friendlyAuthError } from '@/lib/authValidation';
 import { OverviewDashboard } from '@/components/adminOverview';
 import { AdminAssistantSection } from '@/components/adminAssistant';
+import { AdminProductManagerSection } from '@/components/adminProducts';
 import { AdminNotificationsSection, AdminOrdersSection, AdminPaymentsSection, AdminQuotationsSection, AdminServicesSection, AdminReviewsSection, AdminTemplatesSection } from '@/components/adminExtras';
 import { usePreviewSrc } from '@/lib/usePreviewSrc';
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
@@ -313,11 +314,11 @@ function AdminGate({
 
 /* ------------------------------------------------------------------ dashboard */
 
-type SectionId = 'overview' | 'assistant' | 'reviews' | 'templates' | 'services' | 'orders' | 'quotations' | 'payments' | 'notifications' | 'products' | 'categories' | 'portfolio' | 'enquiries' | 'designs' | 'settings';
+type SectionId = 'overview' | 'assistant' | 'productManager' | 'reviews' | 'templates' | 'services' | 'orders' | 'quotations' | 'payments' | 'notifications' | 'products' | 'categories' | 'portfolio' | 'enquiries' | 'designs' | 'settings';
 
 const NAV_GROUPS: { title: string; ids: SectionId[] }[] = [
   { title: 'Menu', ids: ['overview', 'enquiries', 'assistant', 'orders', 'quotations', 'payments', 'designs'] },
-  { title: 'Website', ids: ['services', 'templates', 'portfolio', 'products', 'categories', 'reviews'] },
+  { title: 'Website', ids: ['productManager', 'services', 'templates', 'portfolio', 'products', 'categories', 'reviews'] },
   { title: 'General', ids: ['notifications', 'settings'] },
 ];
 
@@ -325,6 +326,7 @@ const sections: { id: SectionId; label: string; icon: typeof LayoutDashboard }[]
   { id: 'overview', label: 'Overview', icon: LayoutDashboard },
   { id: 'products', label: 'Print products', icon: Package },
   { id: 'categories', label: 'Categories', icon: Layers },
+  { id: 'productManager', label: 'Product Manager', icon: Upload },
   { id: 'services', label: 'Services', icon: Sparkles },
   { id: 'templates', label: 'Templates', icon: Layers },
   { id: 'reviews', label: 'Reviews', icon: MessageCircle },
@@ -456,6 +458,7 @@ function AdminDashboard({ profile, onSignOut }: { profile: AdminProfile | null; 
           {section === 'overview' ? <OverviewDashboard onOpen={setSection} /> : null}
           {section === 'products' ? <ProductsSection /> : null}
           {section === 'categories' ? <CategoriesSection /> : null}
+          {section === 'productManager' ? <AdminProductManagerSection /> : null}
           {section === 'services' ? <AdminServicesSection /> : null}
           {section === 'templates' ? <AdminTemplatesSection /> : null}
           {section === 'reviews' ? <AdminReviewsSection /> : null}

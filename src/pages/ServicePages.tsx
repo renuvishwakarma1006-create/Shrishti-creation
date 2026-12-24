@@ -14,6 +14,9 @@ import type { Service, ServiceCategory } from '@/data/services';
 import type { Enquiry } from '@/lib/types';
 import { Badge, Breadcrumbs, Container, EmptyState, Eyebrow, Field, LinkButton, Section, Select, StateMessage, TextArea, TextInput } from '@/components/ui';
 
+/** Sample designs are banners, labels and gates of every shape: show the whole design instead of cropping it. */
+const fitFor = (src: string) => (src.startsWith('/designs/samples/') ? 'object-contain bg-[#efece6] p-2' : 'object-cover');
+
 /** Public service catalogue: categories, category pages, service detail, and the quote / order request form. */
 
 function ServiceTile({ service, category }: { service: Service; category?: ServiceCategory }) {
@@ -22,7 +25,7 @@ function ServiceTile({ service, category }: { service: Service; category?: Servi
   return (
     <Link to={`/services/${service.categoryId}/${service.id}`} className="group block overflow-hidden rounded-[1.25rem] border border-[#ebe5de] bg-white transition hover:-translate-y-1 hover:shadow-[0_18px_40px_rgba(42,31,24,0.08)]">
       <div className="relative aspect-[1.6] overflow-hidden" style={{ background: `linear-gradient(135deg, ${accent}, ${accent}cc 55%, #ffaf70)` }}>
-        {service.image ? <img src={service.image} alt={service.title} loading="lazy" className="absolute inset-0 h-full w-full object-cover" /> : (
+        {service.image ? <img src={service.image} alt={service.title} loading="lazy" className={`absolute inset-0 h-full w-full ${fitFor(service.image)}`} /> : (
           <span className="absolute bottom-3 left-4 font-display text-4xl font-semibold tracking-[-0.04em] text-white/25">{service.title.slice(0, 1)}</span>
         )}
       </div>
@@ -129,7 +132,7 @@ export function ServiceDetailPage({ categoryId, serviceId }: { categoryId: strin
           <Breadcrumbs items={[{ label: tr('Home'), to: '/' }, { label: tr('Services'), to: '/services' }, { label: category.name, to: `/services/${category.id}` }, { label: service.title }]} />
           <div className="mt-8 grid gap-10 lg:grid-cols-[1fr_1fr]">
             <div className="relative aspect-[1.3] overflow-hidden rounded-[1.75rem]" style={{ background: `linear-gradient(135deg, ${category.accent}, ${category.accent}cc 55%, #ffaf70)` }}>
-              {service.image ? <img src={service.image} alt={service.title} className="absolute inset-0 h-full w-full object-cover" /> : <span className="absolute bottom-5 left-6 font-display text-8xl font-semibold tracking-[-0.05em] text-white/25">{service.title.slice(0, 1)}</span>}
+              {service.image ? <img src={service.image} alt={service.title} className={`absolute inset-0 h-full w-full ${fitFor(service.image)}`} /> : <span className="absolute bottom-5 left-6 font-display text-8xl font-semibold tracking-[-0.05em] text-white/25">{service.title.slice(0, 1)}</span>}
             </div>
             <div>
               <Badge tone="coral">{category.name}</Badge>
