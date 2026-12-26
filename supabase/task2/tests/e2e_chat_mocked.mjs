@@ -1,6 +1,6 @@
 // AI shopping assistant: launcher, cards, cart, checkout/enquiry forms, Hindi, mobile, offline, errors, admin section.
 // The chat Edge Function is mocked here (its server rules are unit-tested in supabase/functions/chat/tests).
-// Usage: node e2e_chat_mocked.mjs <dist-built-with-mock-env AND VITE_CHAT_ASSISTANT=on> (without the flag the button never appears)
+// Usage: node e2e_chat_mocked.mjs <dist-built-with-mock-env> (a build with VITE_CHAT_ASSISTANT=off never shows the button)
 import { createRequire } from 'node:module';
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path';
 const { chromium } = createRequire('/opt/node-tools/node_modules/')('playwright');

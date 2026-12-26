@@ -28,9 +28,10 @@ export function ChatAssistant() {
   const [loaded, setLoaded] = useState(false);
   // The button appears only while the studio has the assistant switched on (or a chat is already in progress).
   const [enabled, setEnabled] = useState<boolean>(() => readChatToken() !== null);
-  // While the assistant is parked (build without VITE_CHAT_ASSISTANT=on) the site never asks the chat function, so page views cost nothing.
+  // The site asks the chat function once per tab (cached 5 minutes) whether the studio has the assistant on and an AI key set.
+  // A build with VITE_CHAT_ASSISTANT=off never asks, so the button stays away entirely.
   useEffect(() => {
-    if (import.meta.env.VITE_CHAT_ASSISTANT !== 'on' && !readChatToken()) return undefined;
+    if (import.meta.env.VITE_CHAT_ASSISTANT === 'off' && !readChatToken()) return undefined;
     let live = true; void chatEnabled().then((v) => { if (live && v) setEnabled(true); }); return () => { live = false; };
   }, []);
   const listRef = useRef<HTMLDivElement>(null);
