@@ -1,0 +1,4 @@
+-- Migration 018: images as JPG, and only well-photographed wedding cards kept.
+-- Cards were straightened (perspective corrected) and cropped; blurry, overlapping or badly angled ones removed.
+update public.services set image = replace(image, '.webp', '.jpg') where image like '/designs/samples/%.webp' or image like '/designs/cards/%.webp';
+delete from public.services where 'catalogue-card' = any(tags) and workflow_status = 'pending_approval' and id not in ('wc-01', 'wc-03', 'wc-07', 'wc-08', 'wc-09', 'wc-10', 'wc-11', 'wc-12', 'wc-13', 'wc-17', 'wc-22', 'wc-24', 'wc-25', 'wc-26', 'wc-29', 'wc-30', 'wc-31', 'wc-34', 'wc-35', 'wc-36', 'wc-37', 'wc-38', 'wc-41', 'wc-42', 'wc-43', 'wc-46', 'wc-47', 'wc-60', 'wc-61', 'wc-62', 'wc-66', 'wc-67', 'wc-68', 'wc-69', 'wc-70', 'wc-71', 'wc-72', 'wc-74', 'wc-75');

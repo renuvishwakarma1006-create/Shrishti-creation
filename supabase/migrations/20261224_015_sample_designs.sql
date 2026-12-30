@@ -9,7 +9,7 @@ insert into public.service_categories (id, name, description, accent, sort_order
   ('book-covers', 'Book & notebook covers', 'Cover designs for school, coaching and workbooks with your name and logo.', '#1e2024', 10, 'inactive')
 on conflict (id) do nothing;
 insert into public.services (id, category_id, title, description, image, price_from, price_note, delivery_note, workflow_status, price_mode, tags, sort_order)
-select v.id, v.cat, v.title, 'Sample design from our studio. We make it for you with your own business name, photos, colours, contact details and size, then print it. The studio confirms the price.', '/designs/samples/' || v.id || '.webp', null, '', '', 'pending_approval', 'contact', array['sample-design'], v.ord
+select v.id, v.cat, v.title, 'Sample design from our studio. We make it for you with your own business name, photos, colours, contact details and size, then print it. The studio confirms the price.', '/designs/samples/' || v.id || '.jpg', null, '', '', 'pending_approval', 'contact', array['sample-design'], v.ord
 from (values
   ('sd-000', 'flex-advertising', 'Cattle feed shop flex banner', 100),
   ('sd-001', 'business-printing', 'Cattle feed pamphlet', 101),

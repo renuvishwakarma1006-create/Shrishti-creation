@@ -94,3 +94,11 @@ export const HINDI_SAMPLE_PHRASES: Record<string, string> = {
   'Entry gates & welcome arches': 'प्रवेश द्वार और स्वागत गेट',
   'Book & notebook covers': 'किताब और कॉपी कवर',
 };
+
+/** Wedding cards photographed from the studio's catalogue (migration 017): one English title pattern and one description. */
+export const CARD_DESCRIPTION_EN = 'Wedding card from our studio catalogue (photo of the actual card). Choose this design and we print it with your names, family details and dates. The studio confirms the price.';
+export const CARD_DESCRIPTION_HI = 'हमारे स्टूडियो के कैटलॉग का शादी कार्ड (असली कार्ड की फ़ोटो)। यह डिज़ाइन चुनिए, हम इसे आपके नाम, परिवार की जानकारी और तारीख़ों के साथ प्रिंट करेंगे। कीमत स्टूडियो बताएगा।';
+export function hindiCardTitle(title: string): string | null {
+  const m = /^Wedding card – design (WC-\d+)$/.exec(title);
+  return m ? `शादी कार्ड – डिज़ाइन ${m[1]}` : null;
+}
