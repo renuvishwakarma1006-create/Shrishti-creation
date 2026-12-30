@@ -13,3 +13,10 @@ test('no sample title or text names a client', () => {
   const all = Object.keys(HINDI_SAMPLE_TEXT).join(' ') + Object.values(HINDI_SAMPLE_TEXT).join(' ');
   for (const word of ['GETS', 'Hero', 'Raymond', 'Birla', 'Bajaj', 'Mewada', 'Geetanjali', 'Radharani', 'Sankalp']) assert.ok(!all.includes(word), word);
 });
+
+test('catalogue wedding-card titles get Hindi', async () => {
+  const { hindiCardTitle, CARD_DESCRIPTION_HI } = await import('../../src/data/hindiSamples.ts');
+  assert.equal(hindiCardTitle('Wedding card – design WC-07'), 'शादी कार्ड – डिज़ाइन WC-07');
+  assert.equal(hindiCardTitle('Tea stall banner'), null);
+  assert.ok(CARD_DESCRIPTION_HI.length > 20);
+});

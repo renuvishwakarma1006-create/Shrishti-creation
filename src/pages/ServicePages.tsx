@@ -15,7 +15,7 @@ import type { Enquiry } from '@/lib/types';
 import { Badge, Breadcrumbs, Container, EmptyState, Eyebrow, Field, LinkButton, Section, Select, StateMessage, TextArea, TextInput } from '@/components/ui';
 
 /** Sample designs are banners, labels and gates of every shape: show the whole design instead of cropping it. */
-const fitFor = (src: string) => (src.startsWith('/designs/samples/') ? 'object-contain bg-[#efece6] p-2' : 'object-cover');
+const fitFor = (src: string) => (src.startsWith('/designs/samples/') || src.startsWith('/designs/cards/') ? 'object-contain bg-[#efece6] p-2' : 'object-cover');
 
 /** Public service catalogue: categories, category pages, service detail, and the quote / order request form. */
 
