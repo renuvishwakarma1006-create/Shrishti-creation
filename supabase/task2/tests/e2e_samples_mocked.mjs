@@ -4,7 +4,7 @@ import { createRequire } from 'node:module';
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path';
 const { chromium } = createRequire('/opt/node-tools/node_modules/')('playwright');
 const DIST = process.argv[2]; const PORT = 4612;
-const mime = { '.html':'text/html','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.png':'image/png','.webp':'image/webp','.json':'application/json' };
+const mime = { '.html':'text/html','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.png':'image/png','.webp':'image/webp','.jpg':'image/jpeg','.json':'application/json' };
 const srv = http.createServer((q, r) => { let f = path.join(DIST, decodeURIComponent(q.url.split('?')[0])); if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) f = path.join(DIST, 'index.html'); r.writeHead(200, { 'content-type': mime[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r); }).listen(PORT);
 const BASE = `http://localhost:${PORT}`;
 const cors = { 'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'*' };
@@ -14,7 +14,7 @@ const cats = [
   { id: 'flex-advertising', name: 'Flex & advertising', description: 'Flex', accent: '#1e2024', sort_order: 4, status: 'active' },
   { id: 'packaging-labels', name: 'Packaging & labels', description: 'Bag, packet and water bottle label designs with your brand.', accent: '#1e2024', sort_order: 8, status: 'active' },
 ];
-const svc = (id, cat, title, ord) => ({ id, category_id: cat, title, description: DESC, image: `/designs/samples/${id}.webp`, price_from: null, price_note: '', canva_spec: null, delivery_note: '', status: 'active', sort_order: ord });
+const svc = (id, cat, title, ord) => ({ id, category_id: cat, title, description: DESC, image: `/designs/samples/${id}.jpg`, price_from: null, price_note: '', canva_spec: null, delivery_note: '', status: 'active', sort_order: ord });
 const services = [svc('sd-093', 'flex-advertising', 'Tea stall banner', 169), svc('sd-099', 'packaging-labels', 'Mineral water bottle label', 175), svc('sd-043', 'packaging-labels', 'Cattle feed bag – green', 137)];
 const browser = await chromium.launch();
 async function newPage(lang) {
@@ -29,7 +29,7 @@ async function newPage(lang) {
   });
   return page;
 }
-const files = fs.readdirSync(path.join(DIST, 'designs/samples')).filter((f) => f.endsWith('.webp'));
+const files = fs.readdirSync(path.join(DIST, 'designs/samples')).filter((f) => f.endsWith('.jpg'));
 ok(`80 sample pictures ship with the site (found ${files.length})`, files.length === 80);
 { const page = await newPage('en'); await page.goto(BASE + '/services'); await page.waitForTimeout(900);
   const body = await page.locator('body').innerText();
