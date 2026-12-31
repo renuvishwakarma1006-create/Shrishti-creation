@@ -62,7 +62,7 @@ export default function DesignGalleryPage() {
             <button key={g} type="button" role="tab" aria-selected={group === g} data-testid="gallery-filter" onClick={() => setGroup(g)} className={`rounded-full border px-4 py-2 text-xs font-bold transition ${group === g ? 'border-[#e42b52] bg-[#e42b52] text-white' : 'border-[#e4ddd4] bg-white hover:border-[#e42b52]'}`}>{tr(g)}</button>
           ))}
         </div>
-        {sample ? <p className="mt-4 text-[11px] text-[#99999e]" data-testid="gallery-sample-note">{tr('Sample designs shown for illustration. The studio adds its own designs here.')}</p> : null}
+        {sample ? <p className="mt-4 text-[11px] text-[#99999e]" data-testid="gallery-sample-note">{tr('Designs made by our studio. Pick one and we make it with your details.')}</p> : null}
         <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-4" data-testid="gallery-grid">
           {shown.map((d) => (
             <article key={d.id} className="card-3d overflow-hidden rounded-2xl border border-[#eadfd3] bg-white shadow-[0_18px_40px_-26px_rgba(30,32,36,.45)]" data-testid="gallery-card">

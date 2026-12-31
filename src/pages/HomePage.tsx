@@ -244,7 +244,7 @@ export default function HomePage() {
               </Link>
             ))}
           </div>
-          <p className="mt-4 text-[11px] text-[#99999e]">{tr('Pictures are sample illustrations, not finished client work.')}</p>
+          <p className="mt-4 text-[11px] text-[#99999e]">{tr('Pictures show designs made by our studio.')}</p>
         </Container>
       </Section>
 

@@ -55,7 +55,7 @@ export const HINDI_HOME: Record<string, string> = {
   'Quick start': 'तुरंत शुरू करें',
   'Start any job in one step.': 'कोई भी काम एक ही कदम में शुरू कीजिए।',
   'Pick what you need, tell us in a line or two, and send. No sign-up and no browsing through pages. We reply with a personal quotation before anything is printed or charged.': 'जो चाहिए चुनिए, एक-दो लाइन में बताइए और भेज दीजिए। न साइन-अप, न पन्ने खंगालना। कुछ भी प्रिंट या चार्ज होने से पहले हम आपको अपना कोटेशन भेजते हैं।',
-  'Pictures are sample illustrations, not finished client work.': 'तस्वीरें नमूने के चित्र हैं, ग्राहकों का तैयार काम नहीं।',
+  'Pictures show designs made by our studio.': 'तस्वीरों में हमारे स्टूडियो के बनाए डिज़ाइन हैं।',
   'What we do': 'हम क्या करते हैं',
   'Every kind of design and print job, in one studio.': 'हर तरह का डिज़ाइन और प्रिंट का काम, एक ही स्टूडियो में।',
   'All services': 'सभी सेवाएँ',
