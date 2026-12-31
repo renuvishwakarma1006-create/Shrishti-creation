@@ -1,3 +1,4 @@
+import { realDesignFor } from '@/lib/realDesigns';
 /**
  * Self-hosted design mockups.
  *
@@ -440,6 +441,12 @@ export function svgToDataUri(svg: string): string {
 }
 
 export function mockupDataUri(description: string, options: MockupOptions = {}): string {
+  // Real studio work instead of a drawn placeholder (see realDesigns.ts).
+  return realDesignFor(description, options.title);
+}
+
+/** The drawn SVG placeholder, kept only for tools that need an offline picture. */
+export function drawnMockupDataUri(description: string, options: MockupOptions = {}): string {
   return svgToDataUri(renderMockup(description, options));
 }
 

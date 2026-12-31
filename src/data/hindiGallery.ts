@@ -6,7 +6,7 @@ export const HINDI_GALLERY: Record<string, string> = {
   'We make it yours.': 'हम उसे आपका बनाते हैं।',
   'Browse designs made by the studio. Choose the one you like, send an enquiry with it attached, or pass it on over WhatsApp. No sign-up.': 'स्टूडियो के बनाए डिज़ाइन देखिए। जो पसंद आए उसे चुनिए, उसके साथ पूछताछ भेजिए, या व्हाट्सऐप पर आगे भेजिए। साइन-अप नहीं।',
   'Design groups': 'डिज़ाइन समूह',
-  'Sample designs shown for illustration. The studio adds its own designs here.': 'चित्रण के लिए नमूना डिज़ाइन दिखाए गए हैं। स्टूडियो यहाँ अपने डिज़ाइन जोड़ता है।',
+  'Designs made by our studio. Pick one and we make it with your details.': 'हमारे स्टूडियो के बनाए डिज़ाइन। कोई एक चुनिए, हम उसे आपकी जानकारी के साथ बनाएँगे।',
   'Pick this design': 'यह डिज़ाइन चुनें',
   'Share {name} on WhatsApp': '{name} को व्हाट्सऐप पर भेजें',
   'No designs in this group yet.': 'इस समूह में अभी कोई डिज़ाइन नहीं।',

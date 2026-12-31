@@ -1,4 +1,4 @@
-import { studioImage } from '@/lib/images';
+import { slotPlaceholder, studioImage } from '@/lib/images';
 import type { DesignTemplate, TemplateElement } from '@/lib/types';
 
 /**
@@ -61,7 +61,7 @@ export const templates: DesignTemplate[] = [
       t('date', 'Date & time', { left: 48, top: 440, text: '12 December 2026 · 7:00 pm', fontSize: 16, fontWeight: '600', fill: INK, editable: true }),
       t('venue', 'Venue', { left: 48, top: 470, text: 'Your venue · Your city', fontSize: 14, fill: MUTED, editable: true }),
       t('footer', 'Master footer', { left: 48, top: 636, text: 'DESIGN + PRINT · SHUJALPUR MANDI', fontSize: 10, fontWeight: 'bold', charSpacing: 120, fill: MUTED }),
-      img('logo', 'Logo', { left: 386, top: 600, width: 72, height: 72, role: 'logo', src: studioImage('minimal monogram logo mark for a design studio, coral and charcoal on white background, simple vector look', 'square') }),
+      img('logo', 'Logo', { left: 386, top: 600, width: 72, height: 72, role: 'logo', src: slotPlaceholder('minimal monogram logo mark for a design studio, coral and charcoal on white background, simple vector look', 'square') }),
     ],
   },
   {
@@ -93,7 +93,7 @@ export const templates: DesignTemplate[] = [
       t('message', 'Message', { left: 60, top: 396, text: 'We would be honoured by your presence as we begin this new chapter together.', fontSize: 14, lineHeight: 1.5, width: 380, fill: MUTED, editable: true }),
       t('rsvp', 'RSVP details', { left: 60, top: 486, text: 'RSVP · Plus one welcome', fontSize: 13, fontWeight: '600', fill: INK, editable: true }),
       t('footer', 'Master footer', { left: 60, top: 604, text: 'SHRISHTI CREATION POINT · WEDDING STATIONERY', fontSize: 9, fontWeight: 'bold', charSpacing: 130, fill: MUTED }),
-      img('photo', 'Photo', { left: 300, top: 470, width: 140, height: 110, role: 'photo', src: studioImage('soft floral illustration in coral and cream, delicate line art, minimal wedding motif, square crop', 'square') }),
+      img('photo', 'Photo', { left: 300, top: 470, width: 140, height: 110, role: 'photo', src: slotPlaceholder('soft floral illustration in coral and cream, delicate line art, minimal wedding motif, square crop', 'square') }),
     ],
   },
   {
@@ -125,7 +125,7 @@ export const templates: DesignTemplate[] = [
       t('contact', 'Contact details', { left: 292, top: 216, text: '8435307499\nhello@shrishticreationpoint.in\nShri Nagar Colony, Shujalpur mandi', fontSize: 13, lineHeight: 1.6, width: 320, fill: MUTED, editable: true }),
       t('tagline', 'Tagline', { left: 292, top: 128, text: 'Creative designs.\nProfessional printing.', fontSize: 20, fontFamily: SERIF, lineHeight: 1.2, fill: INK, editable: true }),
       shape('contact-rule', 'Master rule', { left: 292, top: 196, width: 60, height: 2, fill: CORAL }),
-      img('logo', 'Logo', { left: 292, top: 60, width: 120, height: 60, role: 'logo', src: studioImage('simple geometric logo mark in coral and charcoal for a printing studio, flat vector on white', 'landscape_4_3') }),
+      img('logo', 'Logo', { left: 292, top: 60, width: 120, height: 60, role: 'logo', src: slotPlaceholder('simple geometric logo mark in coral and charcoal for a printing studio, flat vector on white', 'landscape_4_3') }),
     ],
   },
   {
@@ -155,7 +155,7 @@ export const templates: DesignTemplate[] = [
       shape('rule', 'Master rule', { left: 48, top: 152, width: 70, height: 2, fill: INK }),
       t('contact', 'Contact details', { left: 48, top: 186, text: '8435307499\nhello@shrishticreationpoint.in', fontSize: 13, lineHeight: 1.7, width: 300, fill: MUTED, editable: true }),
       t('footer', 'Master footer', { left: 48, top: 358, text: 'SHRISHTI CREATION POINT · DESIGN + PRINT', fontSize: 9, fontWeight: 'bold', charSpacing: 110, fill: PEACH }),
-      img('logo', 'Logo', { left: 600, top: 250, width: 72, height: 72, role: 'logo', src: studioImage('minimal circular monogram logo in charcoal on a peach background, flat vector mark', 'square') }),
+      img('logo', 'Logo', { left: 600, top: 250, width: 72, height: 72, role: 'logo', src: slotPlaceholder('minimal circular monogram logo in charcoal on a peach background, flat vector mark', 'square') }),
     ],
   },
   {
@@ -186,7 +186,7 @@ export const templates: DesignTemplate[] = [
       t('details', 'Details', { left: 40, top: 452, text: 'Add your dates, terms and any small print here.', fontSize: 14, lineHeight: 1.5, width: 380, fill: 'rgba(255,255,255,0.72)', editable: true }),
       t('cta', 'Call to action', { left: 40, top: 540, text: 'Call 8435307499 to book', fontSize: 15, fontWeight: 'bold', fill: '#ffffff', editable: true }),
       t('footer', 'Master footer', { left: 40, top: 640, text: 'DESIGN + PRINT · SHUJALPUR MANDI', fontSize: 9, fontWeight: 'bold', charSpacing: 120, fill: 'rgba(255,255,255,0.45)' }),
-      img('photo', 'Product photo', { left: 320, top: 110, width: 140, height: 100, role: 'photo', src: studioImage('product shot of printed flyers and promotional cards stacked, bright studio lighting, landscape crop', 'landscape_4_3') }),
+      img('photo', 'Product photo', { left: 320, top: 110, width: 140, height: 100, role: 'photo', src: slotPlaceholder('product shot of printed flyers and promotional cards stacked, bright studio lighting, landscape crop', 'landscape_4_3') }),
     ],
   },
   {
@@ -215,8 +215,8 @@ export const templates: DesignTemplate[] = [
       t('price', 'Price or offer', { left: 60, top: 240, text: '₹199', fontSize: 52, fontWeight: 'bold', fill: CORAL, editable: true }),
       t('caption', 'Caption', { left: 60, top: 330, text: 'Home delivery available in Shujalpur. Order on WhatsApp before 6 pm.', fontSize: 14, lineHeight: 1.5, width: 240, fill: MUTED, editable: true }),
       t('footer', 'Master footer', { left: 60, top: 530, text: 'SHRISHTI CREATION POINT', fontSize: 10, fontWeight: 'bold', charSpacing: 120, fill: INK }),
-      img('photo', 'Product photo', { left: 350, top: 120, width: 200, height: 280, role: 'photo', src: studioImage('appetising indian sweets plated on a dark surface, top down food photography, portrait crop', 'portrait_4_3') }),
-      img('logo', 'Logo', { left: 350, top: 440, width: 80, height: 80, role: 'logo', src: studioImage('minimal round logo mark in coral on cream background, flat vector', 'square') }),
+      img('photo', 'Product photo', { left: 350, top: 120, width: 200, height: 280, role: 'photo', src: slotPlaceholder('appetising indian sweets plated on a dark surface, top down food photography, portrait crop', 'portrait_4_3') }),
+      img('logo', 'Logo', { left: 350, top: 440, width: 80, height: 80, role: 'logo', src: slotPlaceholder('minimal round logo mark in coral on cream background, flat vector', 'square') }),
     ],
   },
   {
@@ -246,7 +246,7 @@ export const templates: DesignTemplate[] = [
       t('subtitle', 'Subtitle', { left: 40, top: 340, text: 'A short subtitle that explains the book', fontSize: 15, fontStyle: 'italic', width: 340, fill: MUTED, editable: true }),
       t('author', 'Author name', { left: 40, top: 566, text: 'Author name', fontSize: 16, fontWeight: 'bold', fill: INK, editable: true }),
       t('footer', 'Master footer', { left: 40, top: 626, text: 'PRINTED IN INDIA', fontSize: 9, fontWeight: 'bold', charSpacing: 140, fill: MUTED }),
-      img('cover-art', 'Cover artwork', { left: 300, top: 120, width: 140, height: 180, role: 'photo', src: studioImage('abstract editorial cover artwork with coral and charcoal shapes on paper texture, portrait crop', 'portrait_4_3') }),
+      img('cover-art', 'Cover artwork', { left: 300, top: 120, width: 140, height: 180, role: 'photo', src: slotPlaceholder('abstract editorial cover artwork with coral and charcoal shapes on paper texture, portrait crop', 'portrait_4_3') }),
     ],
   },
   {
@@ -278,7 +278,7 @@ export const templates: DesignTemplate[] = [
       shape('rule-2', 'Master rule', { left: 40, top: 500, width: 420, height: 1, fill: 'rgba(255,255,255,0.18)' }),
       t('note', 'Footer note', { left: 40, top: 528, text: 'Prices include taxes. Please inform us about allergies.', fontSize: 12, fill: 'rgba(255,255,255,0.5)', editable: true }),
       t('footer', 'Master footer', { left: 40, top: 632, text: 'PRINTED BY SHRISHTI CREATION POINT', fontSize: 9, fontWeight: 'bold', charSpacing: 120, fill: 'rgba(255,255,255,0.35)' }),
-      img('logo', 'Logo', { left: 400, top: 100, width: 60, height: 60, role: 'logo', src: studioImage('elegant monogram logo in gold on a dark background for a restaurant, flat vector', 'square') }),
+      img('logo', 'Logo', { left: 400, top: 100, width: 60, height: 60, role: 'logo', src: slotPlaceholder('elegant monogram logo in gold on a dark background for a restaurant, flat vector', 'square') }),
     ],
   },
   {
@@ -306,7 +306,7 @@ export const templates: DesignTemplate[] = [
       t('wish', 'Wish message', { left: 56, top: 240, text: 'Wishing you light, warmth and prosperity this festive season.', fontSize: 15, lineHeight: 1.5, width: 260, fill: 'rgba(255,255,255,0.86)', editable: true }),
       t('from', 'From line', { left: 56, top: 400, text: 'With love, your family name', fontSize: 13, fontWeight: 'bold', fill: PEACH, editable: true }),
       t('footer', 'Master footer', { left: 56, top: 540, text: 'SHRISHTI CREATION POINT · FESTIVE CREATIVE', fontSize: 9, fontWeight: 'bold', charSpacing: 120, fill: 'rgba(255,255,255,0.45)' }),
-      img('logo', 'Logo', { left: 430, top: 420, width: 110, height: 110, role: 'logo', src: studioImage('festive diya lamp illustration in gold line art on a transparent looking background, square crop', 'square') }),
+      img('logo', 'Logo', { left: 430, top: 420, width: 110, height: 110, role: 'logo', src: slotPlaceholder('festive diya lamp illustration in gold line art on a transparent looking background, square crop', 'square') }),
     ],
   },
 ];

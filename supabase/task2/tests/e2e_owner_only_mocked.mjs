@@ -3,7 +3,7 @@ import { createRequire } from 'node:module';
 import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path';
 const { chromium } = createRequire('/opt/node-tools/node_modules/')('playwright');
 const DIST = process.argv[2]; const PORT = 4593;
-const mime = { '.html':'text/html','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.png':'image/png','.json':'application/json' };
+const mime = { '.html':'text/html','.js':'text/javascript','.css':'text/css','.svg':'image/svg+xml','.png':'image/png', '.jpg': 'image/jpeg','.json':'application/json' };
 const srv = http.createServer((q, r) => { let f = path.join(DIST, q.url.split('?')[0]); if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) f = path.join(DIST, 'index.html'); r.writeHead(200, { 'content-type': mime[path.extname(f)] || 'text/html' }); r.end(fs.readFileSync(f)); }).listen(PORT);
 const BASE = `http://localhost:${PORT}`;
 const cors = { 'access-control-allow-origin':'*','access-control-allow-headers':'*','access-control-allow-methods':'*' };
@@ -117,7 +117,7 @@ for (const gone of ['/login', '/signup', '/account', '/canva/done', '/canva/call
   await page.waitForSelector('[data-testid="pick-done"]');
   const sentDesign = page.enquiries[page.enquiries.length - 1];
   ok('enquiry is sent with the picked design attached', sentDesign && sentDesign.templateName === 'Gallery design' && /Picked design/.test(sentDesign.notes) && sentDesign.productName.length > 0);
-  ok('the picked design photo goes with the enquiry (uploaded privately, sent as designFile)', page.uploads.length === 1 && typeof page.uploads[0].image === 'string' && page.uploads[0].image.length > 100 && sentDesign.designFile === 'enquiry/3f2b8c1a-0d4e-4b7a-9c11-5e6f7a8b9c0d.jpg');
+  ok('the picked design picture goes with the enquiry (a studio picture is linked, a page-only picture is uploaded)', (/\/designs\/(samples|cards)\/[a-z0-9-]+\.jpg$/.test(sentDesign.productImage) && page.uploads.length === 0) || (page.uploads.length === 1 && sentDesign.designFile === 'enquiry/3f2b8c1a-0d4e-4b7a-9c11-5e6f7a8b9c0d.jpg'));
   ok('confirmation offers WhatsApp', (await page.locator('[data-testid="pick-done"] a[href*="wa.me"]').count()) === 1);
   await done(page); }
 { const page = await newPage(); await page.goto(BASE + '/'); await page.waitForSelector('[data-testid="home-gallery"]');
